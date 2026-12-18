@@ -1,3 +1,10 @@
 <resources>
-    <string name="app_name">chrema</string>
+    <string name="app_name">Chrema</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_accounts">Accounts</string>
+    <string name="nav_settings">Settings</string>
+    <string name="dashboard_hide_balance">Hide balance</string>
+    <string name="dashboard_show_balance">Show balance</string>
+    <string name="dashboard_balance_hidden">••••••••</string>
 </resources>

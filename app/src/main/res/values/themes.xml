@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Chrema" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Chrema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/chrema_surface_light</item>
+    </style>
 </resources>
