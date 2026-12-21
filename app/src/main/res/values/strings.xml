@@ -7,4 +7,26 @@
     <string name="home_hide_balance">Hide balance</string>
     <string name="home_show_balance">Show balance</string>
     <string name="home_balance_hidden">••••••••</string>
+    <string name="home_net_worth_title">Net worth</string>
+    <string name="home_net_worth_empty">No net worth history yet</string>
+    <string name="home_net_worth_delta_with_percent">%1$s (%2$s)</string>
+    <string name="home_net_worth_period_1w">Past 1W</string>
+    <string name="home_net_worth_period_1m">Past 1M</string>
+    <string name="home_net_worth_period_6m">Past 6M</string>
+    <string name="home_net_worth_period_1y">Past 1Y</string>
+    <string name="home_net_worth_period_max">All time</string>
+    <string name="home_net_worth_chart_description">Net worth line chart from %1$s to %2$s, latest value %3$s</string>
+    <string name="home_net_worth_chart_description_hidden">Net worth line chart from %1$s to %2$s, values hidden</string>
+    <string name="home_net_worth_chart_description_single">Net worth on %1$s, value %2$s</string>
+    <string name="home_net_worth_chart_description_single_hidden">Net worth on %1$s, value hidden</string>
+    <string name="home_net_worth_range_1w">1W</string>
+    <string name="home_net_worth_range_1m">1M</string>
+    <string name="home_net_worth_range_6m">6M</string>
+    <string name="home_net_worth_range_1y">1Y</string>
+    <string name="home_net_worth_range_max">Max</string>
+    <string name="home_net_worth_range_1w_description">1 week</string>
+    <string name="home_net_worth_range_1m_description">1 month</string>
+    <string name="home_net_worth_range_6m_description">6 months</string>
+    <string name="home_net_worth_range_1y_description">1 year</string>
+    <string name="home_net_worth_range_max_description">All time</string>
 </resources>

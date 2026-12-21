@@ -1,12 +1,8 @@
 package com.example.chrema.feature.home
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,29 +38,40 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
-import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.ui.theme.ChremaTheme
-import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.Locale
 
 @Immutable
 data class HomeUiState(
     val userName: String = "Budi",
-    val totalBalance: BigDecimal = BigDecimal("1000000"),
     val isBalanceVisible: Boolean = true,
+    val selectedNetWorthRange: NetWorthRange = NetWorthRange.ONE_MONTH,
+    val netWorthHistory: List<NetWorthPoint> = sampleDailyNetWorthHistory(
+        endDate = DEFAULT_PREVIEW_END_DATE,
+    ),
 )
 
 fun EntryProviderScope<NavKey>.homeEntry() {
     entry<HomeNavKey> {
         var isBalanceVisible by rememberSaveable { mutableStateOf(true) }
-        val uiState = remember(isBalanceVisible) {
-            HomeUiState(isBalanceVisible = isBalanceVisible)
+        var selectedNetWorthRange by rememberSaveable { mutableStateOf(NetWorthRange.ONE_MONTH) }
+        val netWorthHistory = remember {
+            sampleDailyNetWorthHistory(endDate = LocalDate.now())
+        }
+        val uiState = remember(isBalanceVisible, selectedNetWorthRange, netWorthHistory) {
+            HomeUiState(
+                isBalanceVisible = isBalanceVisible,
+                selectedNetWorthRange = selectedNetWorthRange,
+                netWorthHistory = netWorthHistory,
+            )
         }
 
         HomeScreen(
             uiState = uiState,
             onToggleBalanceVisibility = { isBalanceVisible = !isBalanceVisible },
+            onSelectNetWorthRange = { selectedNetWorthRange = it },
         )
     }
 }
@@ -73,6 +80,7 @@ fun EntryProviderScope<NavKey>.homeEntry() {
 fun HomeScreen(
     uiState: HomeUiState,
     onToggleBalanceVisibility: () -> Unit,
+    onSelectNetWorthRange: (NetWorthRange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -91,9 +99,6 @@ fun HomeScreen(
             Locale.getDefault()
         }
     }
-    val formattedBalance = remember(uiState.totalBalance, locale) {
-        formatCurrency(amount = uiState.totalBalance, locale = locale)
-    }
 
     LazyColumn(
         state = listState,
@@ -103,10 +108,19 @@ fun HomeScreen(
         stickyHeader(key = "home_header") {
             HomeStickyHeader(
                 userName = uiState.userName,
-                formattedBalance = formattedBalance,
                 isBalanceVisible = uiState.isBalanceVisible,
                 isScrolled = isScrolled,
                 onToggleBalanceVisibility = onToggleBalanceVisibility,
+            )
+        }
+
+        item(key = "net_worth_chart") {
+            NetWorthChartSection(
+                points = uiState.netWorthHistory,
+                selectedRange = uiState.selectedNetWorthRange,
+                onSelectRange = onSelectNetWorthRange,
+                isBalanceVisible = uiState.isBalanceVisible,
+                locale = locale,
             )
         }
 
@@ -129,7 +143,6 @@ fun HomeScreen(
 @Composable
 private fun HomeStickyHeader(
     userName: String,
-    formattedBalance: String,
     isBalanceVisible: Boolean,
     isScrolled: Boolean,
     onToggleBalanceVisibility: () -> Unit,
@@ -149,10 +162,6 @@ private fun HomeStickyHeader(
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "homeHeaderDividerAlpha",
     )
-    val hiddenBalanceText = stringResource(R.string.home_balance_hidden)
-    val balanceTextStyle = MaterialTheme.typography.headlineMediumEmphasized.copy(
-        fontFeatureSettings = "tnum",
-    )
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -162,40 +171,18 @@ private fun HomeStickyHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(
+                Text(
+                    text = userName,
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = userName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-
-                    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-                    AnimatedContent(
-                        targetState = isBalanceVisible,
-                        transitionSpec = {
-                            fadeIn(animationSpec = fadeSpec) togetherWith
-                                fadeOut(animationSpec = fadeSpec)
-                        },
-                        label = "homeBalanceVisibility",
-                    ) { visible ->
-                        Text(
-                            text = if (visible) formattedBalance else hiddenBalanceText,
-                            style = balanceTextStyle,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
+                )
 
                 FilledTonalIconButton(onClick = onToggleBalanceVisibility) {
                     Icon(
@@ -254,6 +241,7 @@ private fun HomeScreenPreview() {
             HomeScreen(
                 uiState = HomeUiState(isBalanceVisible = true),
                 onToggleBalanceVisibility = {},
+                onSelectNetWorthRange = {},
             )
         }
     }
@@ -267,6 +255,7 @@ private fun HomeScreenHiddenPreview() {
             HomeScreen(
                 uiState = HomeUiState(isBalanceVisible = false),
                 onToggleBalanceVisibility = {},
+                onSelectNetWorthRange = {},
             )
         }
     }
