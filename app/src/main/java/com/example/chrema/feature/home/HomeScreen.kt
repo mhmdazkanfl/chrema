@@ -41,7 +41,6 @@ import com.example.chrema.R
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.ui.theme.ChremaTheme
 import java.time.LocalDate
-import java.time.YearMonth
 import java.util.Locale
 
 @Immutable
@@ -52,8 +51,9 @@ data class HomeUiState(
     val netWorthHistory: List<NetWorthPoint> = sampleDailyNetWorthHistory(
         endDate = DEFAULT_PREVIEW_END_DATE,
     ),
-    val expenseIncomeSummary: ExpenseIncomeSummary = sampleMonthlyExpenseIncomeSummary(
-        period = YearMonth.from(DEFAULT_PREVIEW_END_DATE),
+    val expenseIncomeSummary: ExpenseIncomeSummary = sampleExpenseIncomeSummary(
+        filter = CashFlowDateFilter.OneMonth,
+        referenceDate = DEFAULT_PREVIEW_END_DATE,
     ),
 )
 
@@ -61,11 +61,22 @@ fun EntryProviderScope<NavKey>.homeEntry() {
     entry<HomeNavKey> {
         var isBalanceVisible by rememberSaveable { mutableStateOf(true) }
         var selectedNetWorthRange by rememberSaveable { mutableStateOf(NetWorthRange.ONE_MONTH) }
-        val netWorthHistory = remember {
-            sampleDailyNetWorthHistory(endDate = LocalDate.now())
+        var selectedCashFlowFilter by rememberSaveable(stateSaver = CashFlowDateFilterSaver) {
+            mutableStateOf(CashFlowDateFilter.OneMonth)
         }
-        val expenseIncomeSummary = remember {
-            sampleMonthlyExpenseIncomeSummary(period = YearMonth.now())
+        val today = remember { LocalDate.now() }
+        val netWorthHistory = remember(today) {
+            sampleDailyNetWorthHistory(endDate = today)
+        }
+        val cashFlowHistory = remember(today) {
+            sampleDailyCashFlowHistory(endDate = today)
+        }
+        val expenseIncomeSummary = remember(cashFlowHistory, selectedCashFlowFilter, today) {
+            summarizeCashFlow(
+                entries = cashFlowHistory,
+                filter = selectedCashFlowFilter,
+                referenceDate = today,
+            )
         }
         val uiState = remember(
             isBalanceVisible,
@@ -85,6 +96,7 @@ fun EntryProviderScope<NavKey>.homeEntry() {
             uiState = uiState,
             onToggleBalanceVisibility = { isBalanceVisible = !isBalanceVisible },
             onSelectNetWorthRange = { selectedNetWorthRange = it },
+            onSelectCashFlowFilter = { selectedCashFlowFilter = it },
         )
     }
 }
@@ -94,6 +106,7 @@ fun HomeScreen(
     uiState: HomeUiState,
     onToggleBalanceVisibility: () -> Unit,
     onSelectNetWorthRange: (NetWorthRange) -> Unit,
+    onSelectCashFlowFilter: (CashFlowDateFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -140,6 +153,7 @@ fun HomeScreen(
         item(key = "expense_income") {
             ExpenseIncomeSection(
                 summary = uiState.expenseIncomeSummary,
+                onSelectFilter = onSelectCashFlowFilter,
                 isBalanceVisible = uiState.isBalanceVisible,
                 locale = locale,
             )
@@ -263,6 +277,7 @@ private fun HomeScreenPreview() {
                 uiState = HomeUiState(isBalanceVisible = true),
                 onToggleBalanceVisibility = {},
                 onSelectNetWorthRange = {},
+                onSelectCashFlowFilter = {},
             )
         }
     }
@@ -277,6 +292,7 @@ private fun HomeScreenHiddenPreview() {
                 uiState = HomeUiState(isBalanceVisible = false),
                 onToggleBalanceVisibility = {},
                 onSelectNetWorthRange = {},
+                onSelectCashFlowFilter = {},
             )
         }
     }

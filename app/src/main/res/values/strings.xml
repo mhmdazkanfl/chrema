@@ -41,4 +41,24 @@
     <string name="home_income_card_description_hidden">Income for %1$s, amount hidden</string>
     <string name="home_net_cash_flow_description">Net cash flow for %1$s, %2$s</string>
     <string name="home_net_cash_flow_description_hidden">Net cash flow for %1$s, amount hidden</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_apply">Apply</string>
+    <string name="home_cash_flow_date_picker_title">Select period</string>
+    <string name="home_cash_flow_change_period">Change cash flow period, currently %1$s</string>
+    <string name="home_cash_flow_period_today">Today</string>
+    <string name="home_cash_flow_period_1w">1 week</string>
+    <string name="home_cash_flow_period_1w_short">Past 1W</string>
+    <string name="home_cash_flow_period_1m">1 month</string>
+    <string name="home_cash_flow_period_1m_short">Past 1M</string>
+    <string name="home_cash_flow_period_1y">1 year</string>
+    <string name="home_cash_flow_period_1y_short">Past 1Y</string>
+    <string name="home_cash_flow_period_max">Max</string>
+    <string name="home_cash_flow_period_max_subtitle">All time</string>
+    <string name="home_cash_flow_period_custom_range">Custom range</string>
+    <string name="home_cash_flow_period_custom_range_subtitle">Pick start and end dates</string>
+    <string name="home_cash_flow_period_custom_day">Custom day</string>
+    <string name="home_cash_flow_period_custom_day_subtitle">Pick a specific date</string>
+    <string name="home_cash_flow_date_range_format">%1$s – %2$s</string>
+    <string name="home_cash_flow_custom_range_title">Select date range</string>
+    <string name="home_cash_flow_custom_day_title">Select date</string>
 </resources>

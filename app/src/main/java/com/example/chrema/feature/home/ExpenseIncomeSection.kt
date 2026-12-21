@@ -1,7 +1,6 @@
 package com.example.chrema.feature.home
 
 import android.content.res.Configuration
-import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,15 +12,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -29,7 +34,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -52,24 +60,34 @@ import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
+import java.time.LocalDate
 import java.util.Locale
 
 @Immutable
 data class ExpenseIncomeSummary(
-    val period: YearMonth,
+    val filter: CashFlowDateFilter,
     val expense: BigDecimal,
     val income: BigDecimal,
+    val referenceDate: LocalDate = DEFAULT_PREVIEW_END_DATE,
 )
+
+private enum class CashFlowDialogStep {
+    NONE,
+    FILTER_LIST,
+    CUSTOM_RANGE,
+    CUSTOM_DAY,
+}
 
 @Composable
 fun ExpenseIncomeSection(
     summary: ExpenseIncomeSummary,
+    onSelectFilter: (CashFlowDateFilter) -> Unit,
     isBalanceVisible: Boolean,
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
+    var activeDialog by rememberSaveable { mutableStateOf(CashFlowDialogStep.NONE) }
+
     val safeExpense = remember(summary.expense) {
         summary.expense.coerceAtLeast(BigDecimal.ZERO)
     }
@@ -98,13 +116,11 @@ fun ExpenseIncomeSection(
         if (hasActivity) (1f - expenseRatio).coerceIn(0f, 1f) else 0f
     }
 
-    val periodFormatter = remember(locale) {
-        val pattern = DateFormat.getBestDateTimePattern(locale, "yMMM")
-        DateTimeFormatter.ofPattern(pattern, locale)
-    }
-    val periodLabel = remember(summary.period, periodFormatter) {
-        summary.period.format(periodFormatter)
-    }
+    val periodLabel = formatCashFlowFilterButtonLabel(
+        filter = summary.filter,
+        referenceDate = summary.referenceDate,
+        locale = locale,
+    )
 
     val formattedExpense = remember(safeExpense, locale) {
         formatCurrency(amount = safeExpense, locale = locale)
@@ -139,6 +155,10 @@ fun ExpenseIncomeSection(
     }
 
     val hiddenText = stringResource(R.string.home_balance_hidden)
+    val periodButtonDescription = stringResource(
+        R.string.home_cash_flow_change_period,
+        periodLabel,
+    )
     val expenseDescription = if (isBalanceVisible) {
         stringResource(R.string.home_expense_card_description, periodLabel, formattedExpense)
     } else {
@@ -163,7 +183,7 @@ fun ExpenseIncomeSection(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -172,15 +192,13 @@ fun ExpenseIncomeSection(
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
             )
 
-            Text(
-                text = periodLabel,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFeatureSettings = "tnum",
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+            CashFlowPeriodButton(
+                label = periodLabel,
+                accessibilityDescription = periodButtonDescription,
+                onClick = { activeDialog = CashFlowDialogStep.FILTER_LIST },
             )
         }
 
@@ -237,6 +255,98 @@ fun ExpenseIncomeSection(
                 accessibilityDescription = netDescription,
             )
         }
+    }
+
+    when (activeDialog) {
+        CashFlowDialogStep.NONE -> Unit
+
+        CashFlowDialogStep.FILTER_LIST -> {
+            CashFlowDateFilterDialog(
+                selectedFilter = summary.filter,
+                referenceDate = summary.referenceDate,
+                locale = locale,
+                onDismissRequest = { activeDialog = CashFlowDialogStep.NONE },
+                onSelectPreset = { preset ->
+                    onSelectFilter(preset)
+                    activeDialog = CashFlowDialogStep.NONE
+                },
+                onOpenCustomRange = { activeDialog = CashFlowDialogStep.CUSTOM_RANGE },
+                onOpenCustomDay = { activeDialog = CashFlowDialogStep.CUSTOM_DAY },
+            )
+        }
+
+        CashFlowDialogStep.CUSTOM_RANGE -> {
+            val currentRange = summary.filter as? CashFlowDateFilter.CustomRange
+            val initialStart = currentRange?.startDate ?: summary.referenceDate.minusDays(6)
+            val initialEnd = currentRange?.endDate ?: summary.referenceDate
+
+            CashFlowCustomRangeDialog(
+                initialStartDate = initialStart,
+                initialEndDate = initialEnd,
+                onConfirm = { startDate, endDate ->
+                    onSelectFilter(
+                        CashFlowDateFilter.CustomRange(
+                            startDate = startDate,
+                            endDate = endDate,
+                        ),
+                    )
+                    activeDialog = CashFlowDialogStep.NONE
+                },
+                onDismissRequest = { activeDialog = CashFlowDialogStep.FILTER_LIST },
+            )
+        }
+
+        CashFlowDialogStep.CUSTOM_DAY -> {
+            val currentDay = summary.filter as? CashFlowDateFilter.CustomDay
+            val initialDate = currentDay?.date ?: summary.referenceDate
+
+            CashFlowCustomDayDialog(
+                initialDate = initialDate,
+                onConfirm = { selectedDate ->
+                    onSelectFilter(CashFlowDateFilter.CustomDay(date = selectedDate))
+                    activeDialog = CashFlowDialogStep.NONE
+                },
+                onDismissRequest = { activeDialog = CashFlowDialogStep.FILTER_LIST },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CashFlowPeriodButton(
+    label: String,
+    accessibilityDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        modifier = modifier
+            .heightIn(min = ButtonDefaults.ExtraSmallContainerHeight)
+            .semantics { contentDescription = accessibilityDescription },
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_calendar_today),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMediumEmphasized.copy(
+                fontFeatureSettings = "tnum",
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.width(2.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+            contentDescription = null,
+            modifier = Modifier.size(16.dp),
+        )
     }
 }
 
@@ -540,12 +650,13 @@ private val NetFooterCardShape = RoundedCornerShape(
     bottomEnd = OUTER_CARD_CORNER,
 )
 
-fun sampleMonthlyExpenseIncomeSummary(
-    period: YearMonth = YearMonth.now(),
-): ExpenseIncomeSummary = ExpenseIncomeSummary(
-    period = period,
-    expense = BigDecimal("258000"),
-    income = BigDecimal("320000"),
+fun sampleExpenseIncomeSummary(
+    filter: CashFlowDateFilter = CashFlowDateFilter.OneMonth,
+    referenceDate: LocalDate = LocalDate.now(),
+): ExpenseIncomeSummary = summarizeCashFlow(
+    entries = sampleDailyCashFlowHistory(endDate = referenceDate),
+    filter = filter,
+    referenceDate = referenceDate,
 )
 
 @Preview(name = "Cash Flow - Positive Light", showBackground = true)
@@ -559,9 +670,11 @@ private fun ExpenseIncomeSectionPreview() {
     ChremaTheme {
         Surface {
             ExpenseIncomeSection(
-                summary = sampleMonthlyExpenseIncomeSummary(
-                    period = YearMonth.from(DEFAULT_PREVIEW_END_DATE),
+                summary = sampleExpenseIncomeSummary(
+                    filter = CashFlowDateFilter.OneMonth,
+                    referenceDate = DEFAULT_PREVIEW_END_DATE,
                 ),
+                onSelectFilter = {},
                 isBalanceVisible = true,
                 locale = Locale.US,
             )
@@ -569,17 +682,22 @@ private fun ExpenseIncomeSectionPreview() {
     }
 }
 
-@Preview(name = "Cash Flow - Negative Net", showBackground = true)
+@Preview(name = "Cash Flow - Custom Range", showBackground = true)
 @Composable
-private fun ExpenseIncomeSectionNegativePreview() {
+private fun ExpenseIncomeSectionCustomRangePreview() {
     ChremaTheme {
         Surface {
             ExpenseIncomeSection(
                 summary = ExpenseIncomeSummary(
-                    period = YearMonth.from(DEFAULT_PREVIEW_END_DATE),
+                    filter = CashFlowDateFilter.CustomRange(
+                        startDate = DEFAULT_PREVIEW_END_DATE.minusDays(10),
+                        endDate = DEFAULT_PREVIEW_END_DATE,
+                    ),
                     expense = BigDecimal("412500"),
                     income = BigDecimal("320000"),
+                    referenceDate = DEFAULT_PREVIEW_END_DATE,
                 ),
+                onSelectFilter = {},
                 isBalanceVisible = true,
                 locale = Locale.US,
             )
@@ -593,9 +711,11 @@ private fun ExpenseIncomeSectionHiddenPreview() {
     ChremaTheme {
         Surface {
             ExpenseIncomeSection(
-                summary = sampleMonthlyExpenseIncomeSummary(
-                    period = YearMonth.from(DEFAULT_PREVIEW_END_DATE),
+                summary = sampleExpenseIncomeSummary(
+                    filter = CashFlowDateFilter.OneMonth,
+                    referenceDate = DEFAULT_PREVIEW_END_DATE,
                 ),
+                onSelectFilter = {},
                 isBalanceVisible = false,
                 locale = Locale.US,
             )
@@ -610,10 +730,12 @@ private fun ExpenseIncomeSectionEmptyPreview() {
         Surface {
             ExpenseIncomeSection(
                 summary = ExpenseIncomeSummary(
-                    period = YearMonth.from(DEFAULT_PREVIEW_END_DATE),
+                    filter = CashFlowDateFilter.Today,
                     expense = BigDecimal.ZERO,
                     income = BigDecimal.ZERO,
+                    referenceDate = DEFAULT_PREVIEW_END_DATE,
                 ),
+                onSelectFilter = {},
                 isBalanceVisible = true,
                 locale = Locale.US,
             )
