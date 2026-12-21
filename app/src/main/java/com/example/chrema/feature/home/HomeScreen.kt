@@ -1,4 +1,4 @@
-package com.example.chrema.feature.dashboard
+package com.example.chrema.feature.home
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
@@ -43,26 +43,26 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
-import com.example.chrema.navigation.DashboardNavKey
+import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.ui.theme.ChremaTheme
 import java.math.BigDecimal
 import java.util.Locale
 
 @Immutable
-data class DashboardUiState(
+data class HomeUiState(
     val userName: String = "Budi",
     val totalBalance: BigDecimal = BigDecimal("1000000"),
     val isBalanceVisible: Boolean = true,
 )
 
-fun EntryProviderScope<NavKey>.dashboardEntry() {
-    entry<DashboardNavKey> {
+fun EntryProviderScope<NavKey>.homeEntry() {
+    entry<HomeNavKey> {
         var isBalanceVisible by rememberSaveable { mutableStateOf(true) }
         val uiState = remember(isBalanceVisible) {
-            DashboardUiState(isBalanceVisible = isBalanceVisible)
+            HomeUiState(isBalanceVisible = isBalanceVisible)
         }
 
-        DashboardScreen(
+        HomeScreen(
             uiState = uiState,
             onToggleBalanceVisibility = { isBalanceVisible = !isBalanceVisible },
         )
@@ -70,8 +70,8 @@ fun EntryProviderScope<NavKey>.dashboardEntry() {
 }
 
 @Composable
-fun DashboardScreen(
-    uiState: DashboardUiState,
+fun HomeScreen(
+    uiState: HomeUiState,
     onToggleBalanceVisibility: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -100,8 +100,8 @@ fun DashboardScreen(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {
-        stickyHeader(key = "dashboard_header") {
-            DashboardStickyHeader(
+        stickyHeader(key = "home_header") {
+            HomeStickyHeader(
                 userName = uiState.userName,
                 formattedBalance = formattedBalance,
                 isBalanceVisible = uiState.isBalanceVisible,
@@ -127,7 +127,7 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun DashboardStickyHeader(
+private fun HomeStickyHeader(
     userName: String,
     formattedBalance: String,
     isBalanceVisible: Boolean,
@@ -142,14 +142,14 @@ private fun DashboardStickyHeader(
             MaterialTheme.colorScheme.surface
         },
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "dashboardHeaderContainerColor",
+        label = "homeHeaderContainerColor",
     )
     val dividerAlpha by animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "dashboardHeaderDividerAlpha",
+        label = "homeHeaderDividerAlpha",
     )
-    val hiddenBalanceText = stringResource(R.string.dashboard_balance_hidden)
+    val hiddenBalanceText = stringResource(R.string.home_balance_hidden)
     val balanceTextStyle = MaterialTheme.typography.headlineMediumEmphasized.copy(
         fontFeatureSettings = "tnum",
     )
@@ -185,7 +185,7 @@ private fun DashboardStickyHeader(
                             fadeIn(animationSpec = fadeSpec) togetherWith
                                 fadeOut(animationSpec = fadeSpec)
                         },
-                        label = "dashboardBalanceVisibility",
+                        label = "homeBalanceVisibility",
                     ) { visible ->
                         Text(
                             text = if (visible) formattedBalance else hiddenBalanceText,
@@ -208,9 +208,9 @@ private fun DashboardStickyHeader(
                         ),
                         contentDescription = stringResource(
                             if (isBalanceVisible) {
-                                R.string.dashboard_hide_balance
+                                R.string.home_hide_balance
                             } else {
-                                R.string.dashboard_show_balance
+                                R.string.home_show_balance
                             },
                         ),
                     )
@@ -248,11 +248,11 @@ private val PLACEHOLDER_LOREM_IPSUM_PARAGRAPHS = listOf(
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
-private fun DashboardScreenPreview() {
+private fun HomeScreenPreview() {
     ChremaTheme {
         Surface {
-            DashboardScreen(
-                uiState = DashboardUiState(isBalanceVisible = true),
+            HomeScreen(
+                uiState = HomeUiState(isBalanceVisible = true),
                 onToggleBalanceVisibility = {},
             )
         }
@@ -261,11 +261,11 @@ private fun DashboardScreenPreview() {
 
 @Preview(name = "Light - Hidden", showBackground = true)
 @Composable
-private fun DashboardScreenHiddenPreview() {
+private fun HomeScreenHiddenPreview() {
     ChremaTheme {
         Surface {
-            DashboardScreen(
-                uiState = DashboardUiState(isBalanceVisible = false),
+            HomeScreen(
+                uiState = HomeUiState(isBalanceVisible = false),
                 onToggleBalanceVisibility = {},
             )
         }

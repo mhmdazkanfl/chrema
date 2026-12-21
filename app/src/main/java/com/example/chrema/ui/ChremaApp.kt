@@ -19,10 +19,10 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.example.chrema.feature.accounts.accountsEntry
-import com.example.chrema.feature.dashboard.dashboardEntry
+import com.example.chrema.feature.home.homeEntry
 import com.example.chrema.feature.settings.settingsEntry
 import com.example.chrema.feature.transactions.transactionsEntry
-import com.example.chrema.navigation.DashboardNavKey
+import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.Navigator
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
 import com.example.chrema.navigation.TopLevelDestination
@@ -32,14 +32,14 @@ import com.example.chrema.ui.theme.ChremaTheme
 @Composable
 fun ChremaApp(modifier: Modifier = Modifier) {
     val navigationState = rememberNavigationState(
-        startRoute = DashboardNavKey,
+        startRoute = HomeNavKey,
         topLevelRoutes = TOP_LEVEL_NAV_KEYS,
     )
     val navigator = remember(navigationState) { Navigator(navigationState) }
 
     val entryProvider = remember {
         entryProvider {
-            dashboardEntry()
+            homeEntry()
             transactionsEntry()
             accountsEntry()
             settingsEntry()

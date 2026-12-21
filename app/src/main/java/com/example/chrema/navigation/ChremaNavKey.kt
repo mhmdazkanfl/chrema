@@ -7,7 +7,7 @@ import com.example.chrema.R
 import kotlinx.serialization.Serializable
 
 @Serializable
-data object DashboardNavKey : NavKey
+data object HomeNavKey : NavKey
 
 @Serializable
 data object TransactionsNavKey : NavKey
@@ -25,7 +25,7 @@ enum class TopLevelDestination(
     @param:DrawableRes val unselectedIconRes: Int,
 ) {
     HOME(
-        navKey = DashboardNavKey,
+        navKey = HomeNavKey,
         labelRes = R.string.nav_home,
         selectedIconRes = R.drawable.ic_home_filled,
         unselectedIconRes = R.drawable.ic_home_outlined,
