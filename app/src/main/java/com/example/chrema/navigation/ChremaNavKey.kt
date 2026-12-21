@@ -24,11 +24,11 @@ enum class TopLevelDestination(
     @param:DrawableRes val selectedIconRes: Int,
     @param:DrawableRes val unselectedIconRes: Int,
 ) {
-    DASHBOARD(
+    HOME(
         navKey = DashboardNavKey,
-        labelRes = R.string.nav_dashboard,
-        selectedIconRes = R.drawable.ic_dashboard_filled,
-        unselectedIconRes = R.drawable.ic_dashboard_outlined,
+        labelRes = R.string.nav_home,
+        selectedIconRes = R.drawable.ic_home_filled,
+        unselectedIconRes = R.drawable.ic_home_outlined,
     ),
     TRANSACTIONS(
         navKey = TransactionsNavKey,
