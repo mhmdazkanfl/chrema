@@ -3,7 +3,7 @@
 - Use Jetpack Navigation 3
 - Prefer Material 3 Expressive UI and components
 - Format monetary values with `formatCurrency()` using the device locale and apply `fontFeatureSettings = "tnum"` for tabular numerals.
-- Use Google Material Symbols with this configuration:
+- Use Google Material Symbols for the icons with this configuration:
   - Weight: 300
   - Grade: 0
   - Optical Size: 20px
@@ -11,3 +11,4 @@
 - Do not add `material-icons-extended`.
 - Write latest idiomatic Kotlin with zero compiler/lint warnings with best practices and proper conventions.
 - Write latest idiomatic Android best practices and proper conventions.
+- For now, do not write any test code.
