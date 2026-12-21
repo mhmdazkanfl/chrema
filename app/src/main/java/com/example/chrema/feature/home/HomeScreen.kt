@@ -41,6 +41,7 @@ import com.example.chrema.R
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.ui.theme.ChremaTheme
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
 
 @Immutable
@@ -51,6 +52,9 @@ data class HomeUiState(
     val netWorthHistory: List<NetWorthPoint> = sampleDailyNetWorthHistory(
         endDate = DEFAULT_PREVIEW_END_DATE,
     ),
+    val expenseIncomeSummary: ExpenseIncomeSummary = sampleMonthlyExpenseIncomeSummary(
+        period = YearMonth.from(DEFAULT_PREVIEW_END_DATE),
+    ),
 )
 
 fun EntryProviderScope<NavKey>.homeEntry() {
@@ -60,11 +64,20 @@ fun EntryProviderScope<NavKey>.homeEntry() {
         val netWorthHistory = remember {
             sampleDailyNetWorthHistory(endDate = LocalDate.now())
         }
-        val uiState = remember(isBalanceVisible, selectedNetWorthRange, netWorthHistory) {
+        val expenseIncomeSummary = remember {
+            sampleMonthlyExpenseIncomeSummary(period = YearMonth.now())
+        }
+        val uiState = remember(
+            isBalanceVisible,
+            selectedNetWorthRange,
+            netWorthHistory,
+            expenseIncomeSummary,
+        ) {
             HomeUiState(
                 isBalanceVisible = isBalanceVisible,
                 selectedNetWorthRange = selectedNetWorthRange,
                 netWorthHistory = netWorthHistory,
+                expenseIncomeSummary = expenseIncomeSummary,
             )
         }
 
@@ -119,6 +132,14 @@ fun HomeScreen(
                 points = uiState.netWorthHistory,
                 selectedRange = uiState.selectedNetWorthRange,
                 onSelectRange = onSelectNetWorthRange,
+                isBalanceVisible = uiState.isBalanceVisible,
+                locale = locale,
+            )
+        }
+
+        item(key = "expense_income") {
+            ExpenseIncomeSection(
+                summary = uiState.expenseIncomeSummary,
                 isBalanceVisible = uiState.isBalanceVisible,
                 locale = locale,
             )

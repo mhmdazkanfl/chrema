@@ -29,4 +29,16 @@
     <string name="home_net_worth_range_6m_description">6 months</string>
     <string name="home_net_worth_range_1y_description">1 year</string>
     <string name="home_net_worth_range_max_description">All time</string>
+    <string name="home_cash_flow_title">Cash flow</string>
+    <string name="home_expense_label">Expense</string>
+    <string name="home_income_label">Income</string>
+    <string name="home_net_cash_flow_label">Net cash flow</string>
+    <string name="home_cash_flow_share">%1$s of total</string>
+    <string name="home_cash_flow_no_activity">No activity yet</string>
+    <string name="home_expense_card_description">Expense for %1$s, %2$s</string>
+    <string name="home_expense_card_description_hidden">Expense for %1$s, amount hidden</string>
+    <string name="home_income_card_description">Income for %1$s, %2$s</string>
+    <string name="home_income_card_description_hidden">Income for %1$s, amount hidden</string>
+    <string name="home_net_cash_flow_description">Net cash flow for %1$s, %2$s</string>
+    <string name="home_net_cash_flow_description_hidden">Net cash flow for %1$s, amount hidden</string>
 </resources>
