@@ -16,14 +16,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.HorizontalDivider
@@ -31,21 +35,29 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -53,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,17 +73,18 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
 import com.example.chrema.core.format.LocaleCurrencyFormatSpec
-import com.example.chrema.core.format.LocaleCurrencyVisualTransformation
-import com.example.chrema.core.format.formatCurrency
-import com.example.chrema.core.format.sanitizeCurrencyInput
+import com.example.chrema.core.format.LocaleCurrencyInputTransformation
+import com.example.chrema.core.format.LocaleCurrencyOutputTransformation
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.navigation.AddAccountNavKey
 import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.ui.theme.ChremaTheme
-import java.math.BigDecimal
 import java.util.Locale
 
 private val FORM_HORIZONTAL_PADDING = 20.dp
+private val MENU_SHADOW_HORIZONTAL_PADDING = 8.dp
+private val MENU_SHADOW_TOP_PADDING = 4.dp
+private val MENU_SHADOW_BOTTOM_PADDING = 12.dp
 
 fun EntryProviderScope<NavKey>.addAccountEntry(
     onNavigateBack: () -> Unit,
@@ -112,14 +126,14 @@ private fun AccountFormRoute(
 
     AddAccountScreen(
         uiState = uiState,
+        nameState = addAccountViewModel.nameState,
+        balanceState = addAccountViewModel.balanceState,
+        descriptionState = addAccountViewModel.descriptionState,
+        newGroupNameState = addAccountViewModel.newGroupNameState,
         onNavigateBack = onNavigateBack,
-        onNameChange = addAccountViewModel::onNameChange,
         onGroupSelected = addAccountViewModel::onGroupSelected,
-        onDescriptionChange = addAccountViewModel::onDescriptionChange,
-        onBalanceInputChange = addAccountViewModel::onBalanceInputChange,
         onOpenCreateGroupDialog = addAccountViewModel::onOpenCreateGroupDialog,
         onDismissCreateGroupDialog = addAccountViewModel::onDismissCreateGroupDialog,
-        onNewGroupNameChange = addAccountViewModel::onNewGroupNameChange,
         onConfirmCreateGroup = addAccountViewModel::onConfirmCreateGroup,
         onSaveAccount = addAccountViewModel::onSaveAccount,
     )
@@ -128,14 +142,14 @@ private fun AccountFormRoute(
 @Composable
 fun AddAccountScreen(
     uiState: AddAccountUiState,
+    nameState: TextFieldState,
+    balanceState: TextFieldState,
+    descriptionState: TextFieldState,
+    newGroupNameState: TextFieldState,
     onNavigateBack: () -> Unit,
-    onNameChange: (String) -> Unit,
     onGroupSelected: (Long?) -> Unit,
-    onDescriptionChange: (String) -> Unit,
-    onBalanceInputChange: (String) -> Unit,
     onOpenCreateGroupDialog: () -> Unit,
     onDismissCreateGroupDialog: () -> Unit,
-    onNewGroupNameChange: (String) -> Unit,
     onConfirmCreateGroup: () -> Unit,
     onSaveAccount: () -> Unit,
     modifier: Modifier = Modifier,
@@ -157,11 +171,21 @@ fun AddAccountScreen(
     val currencySpec = remember(locale) {
         LocaleCurrencyFormatSpec.forLocale(locale)
     }
-    val currencyVisualTransformation = remember(currencySpec) {
-        LocaleCurrencyVisualTransformation(currencySpec)
+    val currencyInputTransformation = remember(currencySpec) {
+        LocaleCurrencyInputTransformation(currencySpec)
     }
-    val zeroBalancePlaceholder = remember(locale) {
-        formatCurrency(amount = BigDecimal.ZERO, locale = locale)
+    val currencyOutputTransformation = remember(currencySpec) {
+        LocaleCurrencyOutputTransformation(
+            spec = currencySpec,
+            includeAffixes = false,
+        )
+    }
+    val zeroBalancePlaceholder = remember(currencySpec) {
+        if (currencySpec.maxFractionDigits > 0) {
+            "0${currencySpec.decimalSeparator}${"0".repeat(currencySpec.maxFractionDigits)}"
+        } else {
+            "0"
+        }
     }
 
     var isGroupDropdownExpanded by remember { mutableStateOf(value = false) }
@@ -192,8 +216,8 @@ fun AddAccountScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             OutlinedTextField(
-                value = uiState.name,
-                onValueChange = onNameChange,
+                state = nameState,
+                labelPosition = TextFieldLabelPosition.Inside(),
                 label = { Text(text = stringResource(R.string.add_account_name_label)) },
                 placeholder = { Text(text = stringResource(R.string.add_account_name_placeholder)) },
                 isError = uiState.nameError != null,
@@ -207,8 +231,9 @@ fun AddAccountScreen(
                         )
                     }
                 },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                colors = OutlinedTextFieldDefaults.tonalColors(),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Next,
@@ -233,11 +258,19 @@ fun AddAccountScreen(
             )
 
             OutlinedTextField(
-                value = uiState.balanceInput,
-                onValueChange = { raw ->
-                    onBalanceInputChange(sanitizeCurrencyInput(raw = raw, spec = currencySpec))
-                },
+                state = balanceState,
+                labelPosition = TextFieldLabelPosition.Inside(),
                 label = { Text(text = stringResource(R.string.add_account_balance_label)) },
+                prefix = if (currencySpec.currencySymbol.isNotEmpty()) {
+                    {
+                        Text(
+                            text = currencySpec.currencySymbol,
+                            modifier = Modifier.padding(end = 4.dp),
+                        )
+                    }
+                } else {
+                    null
+                },
                 placeholder = {
                     Text(
                         text = zeroBalancePlaceholder,
@@ -245,7 +278,8 @@ fun AddAccountScreen(
                     )
                 },
                 textStyle = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                visualTransformation = currencyVisualTransformation,
+                inputTransformation = currencyInputTransformation,
+                outputTransformation = currencyOutputTransformation,
                 isError = uiState.balanceError != null,
                 supportingText = uiState.balanceError?.let { error ->
                     {
@@ -257,8 +291,9 @@ fun AddAccountScreen(
                         )
                     }
                 },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                colors = OutlinedTextFieldDefaults.tonalColors(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Next,
@@ -267,15 +302,18 @@ fun AddAccountScreen(
             )
 
             OutlinedTextField(
-                value = uiState.description,
-                onValueChange = onDescriptionChange,
+                state = descriptionState,
+                labelPosition = TextFieldLabelPosition.Inside(),
                 label = { Text(text = stringResource(R.string.add_account_description_label)) },
                 placeholder = {
                     Text(text = stringResource(R.string.add_account_description_placeholder))
                 },
-                minLines = 3,
-                maxLines = 5,
-                shape = MaterialTheme.shapes.medium,
+                lineLimits = TextFieldLineLimits.MultiLine(
+                    minHeightInLines = 3,
+                    maxHeightInLines = 5,
+                ),
+                shape = OutlinedTextFieldDefaults.roundedShape,
+                colors = OutlinedTextFieldDefaults.tonalColors(),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Default,
@@ -316,10 +354,9 @@ fun AddAccountScreen(
 
     if (uiState.isCreateGroupDialogOpen) {
         CreateAccountGroupDialog(
-            groupName = uiState.newGroupName,
+            groupNameState = newGroupNameState,
             error = uiState.createGroupError,
             isCreating = uiState.isCreatingGroup,
-            onGroupNameChange = onNewGroupNameChange,
             onDismissRequest = onDismissCreateGroupDialog,
             onConfirm = onConfirmCreateGroup,
         )
@@ -384,7 +421,6 @@ private fun AddAccountTopBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AccountGroupDropdownField(
     groups: List<AccountGroup>,
@@ -395,6 +431,16 @@ private fun AccountGroupDropdownField(
     onCreateNewGroup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
+    val selectedGroupText = selectedGroup?.name.orEmpty()
+    val groupFieldState = rememberTextFieldState(initialText = selectedGroupText)
+    LaunchedEffect(selectedGroupText) {
+        if (groupFieldState.text.toString() != selectedGroupText) {
+            groupFieldState.setTextAndPlaceCursorAtEnd(selectedGroupText)
+        }
+    }
+
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -407,9 +453,9 @@ private fun AccountGroupDropdownField(
         modifier = modifier,
     ) {
         OutlinedTextField(
-            value = selectedGroup?.name.orEmpty(),
-            onValueChange = {},
+            state = groupFieldState,
             readOnly = true,
+            labelPosition = TextFieldLabelPosition.Inside(),
             label = { Text(text = stringResource(R.string.add_account_group_label)) },
             placeholder = { Text(text = stringResource(R.string.add_account_group_placeholder)) },
             trailingIcon = {
@@ -419,98 +465,120 @@ private fun AccountGroupDropdownField(
                     modifier = Modifier.rotate(chevronRotation),
                 )
             },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = OutlinedTextFieldDefaults.roundedShape,
+            colors = OutlinedTextFieldDefaults.tonalColors(),
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .onSizeChanged { size -> anchorWidthPx = size.width },
         )
 
-        ExposedDropdownMenu(
+        DropdownMenuPopup(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
-            shape = MaterialTheme.shapes.large,
+            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+                dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
+                offset = DpOffset(x = -MENU_SHADOW_HORIZONTAL_PADDING, y = 0.dp),
+            ),
+            modifier = Modifier
+                .exposedDropdownSize(matchAnchorWidth = false)
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = MENU_SHADOW_HORIZONTAL_PADDING,
+                    top = MENU_SHADOW_TOP_PADDING,
+                    end = MENU_SHADOW_HORIZONTAL_PADDING,
+                    bottom = MENU_SHADOW_BOTTOM_PADDING,
+                ),
         ) {
-            val isNoneSelected = selectedGroup == null
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.add_account_group_none),
-                        style = if (isNoneSelected) {
-                            MaterialTheme.typography.titleSmallEmphasized
-                        } else {
-                            MaterialTheme.typography.bodyLarge
-                        },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                },
-                trailingIcon = if (isNoneSelected) {
-                    {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                } else {
-                    null
-                },
-                onClick = { onSelectGroup(null) },
-            )
+            val selectableCount = groups.size + 1
+            val groupModifier = if (anchorWidthPx > 0) {
+                Modifier.width(with(density) { anchorWidthPx.toDp() })
+            } else {
+                Modifier.fillMaxWidth()
+            }
 
-            groups.forEach { group ->
-                val isSelected = selectedGroup?.id == group.id
-                DropdownMenuItem(
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 0, count = 2),
+                modifier = groupModifier,
+            ) {
+                val isNoneSelected = selectedGroup == null
+                SelectableDropdownMenuItem(
+                    selected = isNoneSelected,
+                    onClick = { onSelectGroup(null) },
                     text = {
                         Text(
-                            text = group.name,
-                            style = if (isSelected) {
-                                MaterialTheme.typography.titleSmallEmphasized
-                            } else {
-                                MaterialTheme.typography.bodyLarge
-                            },
+                            text = stringResource(R.string.add_account_group_none),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    trailingIcon = if (isSelected) {
-                        {
+                    shapes = MenuDefaults.itemShape(index = 0, count = selectableCount),
+                    selectedLeadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                        )
+                    },
+                )
+
+                groups.forEachIndexed { index, group ->
+                    val isSelected = selectedGroup?.id == group.id
+                    SelectableDropdownMenuItem(
+                        selected = isSelected,
+                        onClick = { onSelectGroup(group.id) },
+                        text = {
+                            Text(
+                                text = group.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        shapes = MenuDefaults.itemShape(
+                            index = index + 1,
+                            count = selectableCount,
+                        ),
+                        selectedLeadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
                             )
-                        }
-                    } else {
-                        null
-                    },
-                    onClick = { onSelectGroup(group.id) },
-                )
+                        },
+                    )
+                }
             }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
+            Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
 
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.add_account_group_create_action),
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                onClick = onCreateNewGroup,
-            )
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 1, count = 2),
+                modifier = groupModifier,
+            ) {
+                DropdownMenuItem(
+                    onClick = onCreateNewGroup,
+                    text = {
+                        Text(
+                            text = stringResource(R.string.add_account_group_create_action),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    shape = MenuDefaults.standaloneItemShape,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add),
+                            contentDescription = null,
+                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                        )
+                    },
+                    colors = MenuDefaults.itemColors(
+                        textColor = MaterialTheme.colorScheme.primary,
+                        leadingIconColor = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            }
         }
     }
 }
@@ -518,10 +586,9 @@ private fun AccountGroupDropdownField(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateAccountGroupDialog(
-    groupName: String,
+    groupNameState: TextFieldState,
     error: CreateGroupError?,
     isCreating: Boolean,
-    onGroupNameChange: (String) -> Unit,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
@@ -558,8 +625,8 @@ private fun CreateAccountGroupDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedTextField(
-                    value = groupName,
-                    onValueChange = onGroupNameChange,
+                    state = groupNameState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
                     label = { Text(text = stringResource(R.string.create_group_name_label)) },
                     placeholder = {
                         Text(text = stringResource(R.string.create_group_name_placeholder))
@@ -578,15 +645,14 @@ private fun CreateAccountGroupDialog(
                             )
                         }
                     },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    colors = OutlinedTextFieldDefaults.tonalColors(),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Done,
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { onConfirm() },
-                    ),
+                    onKeyboardAction = { onConfirm() },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -630,23 +696,22 @@ private fun AddAccountScreenPreview() {
         Surface {
             AddAccountScreen(
                 uiState = AddAccountUiState(
-                    name = "Main Checking",
                     selectedGroupId = 1,
-                    description = "Primary everyday account",
-                    balanceInput = "5250.50",
                     groups = listOf(
                         AccountGroup(id = 1, name = "Bank"),
                         AccountGroup(id = 2, name = "Cash"),
                     ),
                 ),
+                nameState = rememberTextFieldState(initialText = "Main Checking"),
+                balanceState = rememberTextFieldState(initialText = "5250.50"),
+                descriptionState = rememberTextFieldState(
+                    initialText = "Primary everyday account",
+                ),
+                newGroupNameState = rememberTextFieldState(),
                 onNavigateBack = {},
-                onNameChange = {},
                 onGroupSelected = {},
-                onDescriptionChange = {},
-                onBalanceInputChange = {},
                 onOpenCreateGroupDialog = {},
                 onDismissCreateGroupDialog = {},
-                onNewGroupNameChange = {},
                 onConfirmCreateGroup = {},
                 onSaveAccount = {},
             )

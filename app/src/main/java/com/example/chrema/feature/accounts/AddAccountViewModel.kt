@@ -1,6 +1,10 @@
 package com.example.chrema.feature.accounts
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -36,16 +41,12 @@ enum class CreateGroupError {
 data class AddAccountUiState(
     val isEditMode: Boolean = false,
     val isLoadingAccount: Boolean = false,
-    val name: String = "",
     val selectedGroupId: Long? = null,
-    val description: String = "",
-    val balanceInput: String = "",
     val groups: List<AccountGroup> = emptyList(),
     val nameError: AddAccountNameError? = null,
     val balanceError: AddAccountBalanceError? = null,
     val isSaving: Boolean = false,
     val isCreateGroupDialogOpen: Boolean = false,
-    val newGroupName: String = "",
     val createGroupError: CreateGroupError? = null,
     val isCreatingGroup: Boolean = false,
     val isSaved: Boolean = false,
@@ -56,15 +57,11 @@ data class AddAccountUiState(
 
 private data class AddAccountFormState(
     val isLoadingAccount: Boolean = false,
-    val name: String = "",
     val selectedGroupId: Long? = null,
-    val description: String = "",
-    val balanceInput: String = "",
     val nameError: AddAccountNameError? = null,
     val balanceError: AddAccountBalanceError? = null,
     val isSaving: Boolean = false,
     val isCreateGroupDialogOpen: Boolean = false,
-    val newGroupName: String = "",
     val createGroupError: CreateGroupError? = null,
     val isCreatingGroup: Boolean = false,
     val isSaved: Boolean = false,
@@ -80,18 +77,55 @@ class AddAccountViewModel(
         AddAccountFormState(isLoadingAccount = isEditMode),
     )
 
+    val nameState: TextFieldState = TextFieldState()
+    val balanceState: TextFieldState = TextFieldState()
+    val descriptionState: TextFieldState = TextFieldState()
+    val newGroupNameState: TextFieldState = TextFieldState()
+
     init {
+        viewModelScope.launch {
+            snapshotFlow { nameState.text.toString() }
+                .drop(1)
+                .collect {
+                    if (formState.value.nameError != null) {
+                        formState.update { current -> current.copy(nameError = null) }
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            snapshotFlow { balanceState.text.toString() }
+                .drop(1)
+                .collect {
+                    if (formState.value.balanceError != null) {
+                        formState.update { current -> current.copy(balanceError = null) }
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            snapshotFlow { newGroupNameState.text.toString() }
+                .drop(1)
+                .collect {
+                    if (formState.value.createGroupError != null) {
+                        formState.update { current -> current.copy(createGroupError = null) }
+                    }
+                }
+        }
+
         if (editingAccountId != null) {
             viewModelScope.launch {
                 val account = accountsRepository.getAccount(editingAccountId)
+                if (account != null) {
+                    nameState.setTextAndPlaceCursorAtEnd(account.name)
+                    descriptionState.setTextAndPlaceCursorAtEnd(account.description)
+                    balanceState.setTextAndPlaceCursorAtEnd(account.balance.toPlainString())
+                }
                 formState.update { current ->
                     if (account != null) {
                         current.copy(
                             isLoadingAccount = false,
-                            name = account.name,
                             selectedGroupId = account.groupId,
-                            description = account.description,
-                            balanceInput = account.balance.toPlainString(),
                         )
                     } else {
                         current.copy(isLoadingAccount = false)
@@ -108,16 +142,12 @@ class AddAccountViewModel(
         AddAccountUiState(
             isEditMode = isEditMode,
             isLoadingAccount = form.isLoadingAccount,
-            name = form.name,
             selectedGroupId = form.selectedGroupId,
-            description = form.description,
-            balanceInput = form.balanceInput,
             groups = groups,
             nameError = form.nameError,
             balanceError = form.balanceError,
             isSaving = form.isSaving,
             isCreateGroupDialogOpen = form.isCreateGroupDialogOpen,
-            newGroupName = form.newGroupName,
             createGroupError = form.createGroupError,
             isCreatingGroup = form.isCreatingGroup,
             isSaved = form.isSaved,
@@ -131,64 +161,28 @@ class AddAccountViewModel(
         ),
     )
 
-    fun onNameChange(value: String) {
-        formState.update { current ->
-            current.copy(
-                name = value,
-                nameError = null,
-            )
-        }
-    }
-
     fun onGroupSelected(groupId: Long?) {
         formState.update { current ->
             current.copy(selectedGroupId = groupId)
         }
     }
 
-    fun onDescriptionChange(value: String) {
-        formState.update { current ->
-            current.copy(description = value)
-        }
-    }
-
-    fun onBalanceInputChange(sanitizedValue: String) {
-        formState.update { current ->
-            current.copy(
-                balanceInput = sanitizedValue,
-                balanceError = null,
-            )
-        }
-    }
-
     fun onOpenCreateGroupDialog() {
+        newGroupNameState.clearText()
         formState.update { current ->
             current.copy(
                 isCreateGroupDialogOpen = true,
-                newGroupName = "",
                 createGroupError = null,
             )
         }
     }
 
     fun onDismissCreateGroupDialog() {
-        formState.update { current ->
-            if (current.isCreatingGroup) {
-                current
-            } else {
-                current.copy(
-                    isCreateGroupDialogOpen = false,
-                    newGroupName = "",
-                    createGroupError = null,
-                )
-            }
-        }
-    }
-
-    fun onNewGroupNameChange(value: String) {
+        if (formState.value.isCreatingGroup) return
+        newGroupNameState.clearText()
         formState.update { current ->
             current.copy(
-                newGroupName = value,
+                isCreateGroupDialogOpen = false,
                 createGroupError = null,
             )
         }
@@ -198,7 +192,7 @@ class AddAccountViewModel(
         val current = formState.value
         if (current.isCreatingGroup) return
 
-        val trimmedName = current.newGroupName.trim()
+        val trimmedName = newGroupNameState.text.toString().trim()
         if (trimmedName.isEmpty()) {
             formState.update { state ->
                 state.copy(createGroupError = CreateGroupError.BLANK)
@@ -216,11 +210,11 @@ class AddAccountViewModel(
 
             when (val result = accountsRepository.createAccountGroup(trimmedName)) {
                 is CreateAccountGroupResult.Success -> {
+                    newGroupNameState.clearText()
                     formState.update { state ->
                         state.copy(
                             selectedGroupId = result.group.id,
                             isCreateGroupDialogOpen = false,
-                            newGroupName = "",
                             createGroupError = null,
                             isCreatingGroup = false,
                         )
@@ -252,8 +246,9 @@ class AddAccountViewModel(
         val current = formState.value
         if (current.isLoadingAccount || current.isSaving || current.isSaved) return
 
-        val trimmedName = current.name.trim()
-        val parsedBalance = parseCurrencyInput(current.balanceInput)
+        val trimmedName = nameState.text.toString().trim()
+        val parsedBalance = parseCurrencyInput(balanceState.text.toString())
+        val trimmedDescription = descriptionState.text.toString().trim()
         val groupId = current.selectedGroupId
 
         val nameError = if (trimmedName.isEmpty()) AddAccountNameError.BLANK else null
@@ -278,14 +273,14 @@ class AddAccountViewModel(
                     accountId = editingAccountId,
                     name = trimmedName,
                     groupId = groupId,
-                    description = current.description.trim(),
+                    description = trimmedDescription,
                     balance = validBalance,
                 )
             } else {
                 accountsRepository.createAccount(
                     name = trimmedName,
                     groupId = groupId,
-                    description = current.description.trim(),
+                    description = trimmedDescription,
                     balance = validBalance,
                 )
             }
