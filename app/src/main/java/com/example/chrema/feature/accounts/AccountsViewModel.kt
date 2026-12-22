@@ -20,7 +20,6 @@ data class AccountsUiState(
     val isLoading: Boolean = true,
     val groups: List<AccountGroupSection> = emptyList(),
     val totalBalance: BigDecimal = BigDecimal.ZERO,
-    val totalAccountCount: Int = 0,
 )
 
 class AccountsViewModel(
@@ -33,12 +32,10 @@ class AccountsViewModel(
             val totalBalance = sections.fold(BigDecimal.ZERO) { total, (_, _, sectionTotal) ->
                 total.add(sectionTotal)
             }
-            val totalAccounts = sections.sumOf { section -> section.accounts.size }
             AccountsUiState(
                 isLoading = false,
                 groups = sections,
                 totalBalance = totalBalance,
-                totalAccountCount = totalAccounts,
             )
         }
         .stateIn(

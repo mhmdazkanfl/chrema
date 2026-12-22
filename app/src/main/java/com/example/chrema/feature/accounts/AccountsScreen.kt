@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -141,8 +140,6 @@ fun AccountsScreen(
                 item(key = "accounts_summary") {
                     TotalBalanceSummaryCard(
                         totalBalance = uiState.totalBalance,
-                        accountCount = uiState.totalAccountCount,
-                        groupCount = uiState.groups.size,
                         locale = locale,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -252,16 +249,12 @@ private fun AccountsStickyHeader(
 @Composable
 private fun TotalBalanceSummaryCard(
     totalBalance: BigDecimal,
-    accountCount: Int,
-    groupCount: Int,
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
     val formattedTotal = remember(totalBalance, locale) {
         formatCurrency(amount = totalBalance, locale = locale)
     }
-    val accountsLabel = pluralStringResource(R.plurals.accounts_count, accountCount, accountCount)
-    val groupsLabel = pluralStringResource(R.plurals.accounts_groups_count, groupCount, groupCount)
 
     Surface(
         modifier = modifier,
@@ -291,12 +284,6 @@ private fun TotalBalanceSummaryCard(
                     minFontSize = 18.sp,
                     maxFontSize = 32.sp,
                 ),
-            )
-
-            Text(
-                text = stringResource(R.string.accounts_summary_counts, accountsLabel, groupsLabel),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
             )
         }
     }
@@ -506,7 +493,6 @@ private fun AccountsScreenPopulatedPreview() {
                 uiState = AccountsUiState(
                     isLoading = false,
                     totalBalance = BigDecimal("14750.50"),
-                    totalAccountCount = 3,
                     groups = listOf(
                         AccountGroupSection(
                             group = AccountGroup(id = 1, name = "Bank"),

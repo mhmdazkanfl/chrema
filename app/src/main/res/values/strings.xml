@@ -73,15 +73,6 @@
     <string name="action_back">Navigate back</string>
     <string name="action_create">Create</string>
     <string name="accounts_total_balance_label">Total available balance</string>
-    <string name="accounts_summary_counts">%1$s · %2$s</string>
-    <plurals name="accounts_count">
-        <item quantity="one">%d account</item>
-        <item quantity="other">%d accounts</item>
-    </plurals>
-    <plurals name="accounts_groups_count">
-        <item quantity="one">%d group</item>
-        <item quantity="other">%d groups</item>
-    </plurals>
     <string name="accounts_add_button">Add account</string>
     <string name="accounts_empty_title">No accounts yet</string>
     <string name="accounts_empty_subtitle">Add your bank accounts, e-wallets, or cash to track your available balance in one place.</string>
