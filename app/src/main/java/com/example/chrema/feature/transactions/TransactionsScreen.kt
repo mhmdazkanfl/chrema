@@ -511,6 +511,12 @@ private fun TransactionsStickyHeader(
                     onClick = onManageCategories,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                 ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_category),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(text = stringResource(R.string.transactions_categories_button))
                 }
 
