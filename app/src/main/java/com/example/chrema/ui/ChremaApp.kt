@@ -34,6 +34,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.chrema.R
 import com.example.chrema.feature.accounts.accountsEntry
+import com.example.chrema.feature.accounts.addAccountEntry
 import com.example.chrema.feature.assets.assetsEntry
 import com.example.chrema.feature.budgets.budgetsEntry
 import com.example.chrema.feature.home.homeEntry
@@ -43,6 +44,7 @@ import com.example.chrema.feature.recurring.recurringBillsEntry
 import com.example.chrema.feature.reports.reportsAnalyticsEntry
 import com.example.chrema.feature.settings.settingsEntry
 import com.example.chrema.feature.transactions.transactionsEntry
+import com.example.chrema.navigation.AddAccountNavKey
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.Navigator
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
@@ -59,14 +61,22 @@ fun ChremaApp(modifier: Modifier = Modifier) {
     )
     val navigator = remember(navigationState) { Navigator(navigationState) }
 
+    val currentRoute = navigationState.backStacks[navigationState.topLevelRoute]?.lastOrNull()
+        ?: navigationState.topLevelRoute
+    val showNavigationBar = currentRoute in TOP_LEVEL_NAV_KEYS
+
     var isMenuExpanded by rememberSaveable { mutableStateOf(value = false) }
     var collapsedBarHeight by remember { mutableStateOf(DEFAULT_COLLAPSED_NAV_BAR_HEIGHT) }
 
-    val entryProvider = remember {
+    val entryProvider = remember(navigator) {
         entryProvider {
             homeEntry()
             transactionsEntry()
-            accountsEntry()
+            accountsEntry {
+                isMenuExpanded = false
+                navigator.navigate(AddAccountNavKey)
+            }
+            addAccountEntry(onNavigateBack = navigator::goBack)
             budgetsEntry()
             assetsEntry()
             liabilitiesEntry()
@@ -80,7 +90,7 @@ fun ChremaApp(modifier: Modifier = Modifier) {
     val menuBackEventState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
     NavigationBackHandler(
         state = menuBackEventState,
-        isBackEnabled = isMenuExpanded,
+        isBackEnabled = isMenuExpanded && showNavigationBar,
     ) {
         isMenuExpanded = false
     }
@@ -89,12 +99,14 @@ fun ChremaApp(modifier: Modifier = Modifier) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             bottomBar = {
-                Spacer(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                        .height(collapsedBarHeight),
-                )
+                if (showNavigationBar) {
+                    Spacer(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
+                            .height(collapsedBarHeight),
+                    )
+                }
             },
         ) { innerPadding ->
             NavDisplay(
@@ -107,7 +119,7 @@ fun ChremaApp(modifier: Modifier = Modifier) {
         }
 
         AnimatedVisibility(
-            visible = isMenuExpanded,
+            visible = isMenuExpanded && showNavigationBar,
             enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
             exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
             modifier = Modifier.fillMaxSize(),
@@ -125,24 +137,26 @@ fun ChremaApp(modifier: Modifier = Modifier) {
             )
         }
 
-        ChremaNavigationBar(
-            selectedDestination = navigationState.topLevelRoute,
-            isMenuExpanded = isMenuExpanded,
-            onSelectTopLevelDestination = { destination ->
-                isMenuExpanded = false
-                navigator.navigate(destination.navKey)
-            },
-            onSelectMenuDestination = { destination ->
-                isMenuExpanded = false
-                navigator.navigate(destination.navKey)
-            },
-            onToggleMenu = { isMenuExpanded = !isMenuExpanded },
-            onSetMenuExpanded = { expanded -> isMenuExpanded = expanded },
-            onCollapsedBarHeightChanged = { measuredHeight ->
-                collapsedBarHeight = measuredHeight
-            },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        if (showNavigationBar) {
+            ChremaNavigationBar(
+                selectedDestination = navigationState.topLevelRoute,
+                isMenuExpanded = isMenuExpanded,
+                onSelectTopLevelDestination = { destination ->
+                    isMenuExpanded = false
+                    navigator.navigate(destination.navKey)
+                },
+                onSelectMenuDestination = { destination ->
+                    isMenuExpanded = false
+                    navigator.navigate(destination.navKey)
+                },
+                onToggleMenu = { isMenuExpanded = !isMenuExpanded },
+                onSetMenuExpanded = { expanded -> isMenuExpanded = expanded },
+                onCollapsedBarHeightChanged = { measuredHeight ->
+                    collapsedBarHeight = measuredHeight
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 }
 

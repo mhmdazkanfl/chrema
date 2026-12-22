@@ -16,6 +16,9 @@ data object TransactionsNavKey : NavKey
 data object AccountsNavKey : NavKey
 
 @Serializable
+data object AddAccountNavKey : NavKey
+
+@Serializable
 data object BudgetsNavKey : NavKey
 
 @Serializable
