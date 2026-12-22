@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
@@ -274,42 +273,26 @@ private fun AccountBalanceOverviewCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Surface(
-                shape = CircleShape,
-                color = contentColor.copy(alpha = 0.12f),
-            ) {
-                Text(
-                    text = account.group.name,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                )
-            }
+            Text(
+                text = stringResource(R.string.account_detail_available_balance),
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor.copy(alpha = 0.8f),
+            )
 
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = stringResource(R.string.account_detail_available_balance),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = contentColor.copy(alpha = 0.8f),
-                )
-
-                Text(
-                    text = formattedBalance,
-                    style = MaterialTheme.typography.headlineLargeEmphasized.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = contentColor,
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 18.sp,
-                        maxFontSize = 32.sp,
-                    ),
-                )
-            }
+            Text(
+                text = formattedBalance,
+                style = MaterialTheme.typography.headlineLargeEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = contentColor,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 18.sp,
+                    maxFontSize = 32.sp,
+                ),
+            )
         }
     }
 }
