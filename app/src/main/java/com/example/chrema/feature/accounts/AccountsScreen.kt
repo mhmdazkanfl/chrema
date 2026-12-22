@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -83,6 +84,7 @@ private val GroupBottomItemShape = RoundedCornerShape(
 fun EntryProviderScope<NavKey>.accountsEntry(
     onAddAccount: () -> Unit,
     onAccountClick: (Long) -> Unit,
+    onManageGroups: () -> Unit,
 ) {
     entry<AccountsNavKey> {
         val accountsViewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
@@ -92,6 +94,7 @@ fun EntryProviderScope<NavKey>.accountsEntry(
             uiState = uiState,
             onAddAccount = onAddAccount,
             onAccountClick = onAccountClick,
+            onManageGroups = onManageGroups,
         )
     }
 }
@@ -101,6 +104,7 @@ fun AccountsScreen(
     uiState: AccountsUiState,
     onAddAccount: () -> Unit,
     onAccountClick: (Long) -> Unit,
+    onManageGroups: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -127,7 +131,10 @@ fun AccountsScreen(
             contentPadding = PaddingValues(bottom = 96.dp),
         ) {
             stickyHeader(key = "accounts_header") {
-                AccountsStickyHeader(isScrolled = isScrolled)
+                AccountsStickyHeader(
+                    isScrolled = isScrolled,
+                    onManageGroups = onManageGroups,
+                )
             }
 
             if (!uiState.isLoading && !uiState.hasAccounts) {
@@ -222,6 +229,7 @@ fun AccountsScreen(
 @Composable
 private fun AccountsStickyHeader(
     isScrolled: Boolean,
+    onManageGroups: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val containerColor by animateColorAsState(
@@ -247,8 +255,9 @@ private fun AccountsStickyHeader(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 14.dp),
+                    .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
                     text = stringResource(R.string.nav_accounts),
@@ -258,6 +267,19 @@ private fun AccountsStickyHeader(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+
+                FilledTonalButton(
+                    onClick = onManageGroups,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_folder),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.accounts_manage_groups_button))
+                }
             }
 
             HorizontalDivider(
@@ -595,6 +617,7 @@ private fun AccountsScreenPopulatedPreview() {
                 ),
                 onAddAccount = {},
                 onAccountClick = {},
+                onManageGroups = {},
             )
         }
     }
@@ -609,6 +632,7 @@ private fun AccountsScreenEmptyPreview() {
                 uiState = AccountsUiState(isLoading = false),
                 onAddAccount = {},
                 onAccountClick = {},
+                onManageGroups = {},
             )
         }
     }

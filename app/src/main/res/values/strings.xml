@@ -72,8 +72,11 @@
     <string name="home_cash_flow_custom_day_title">Select date</string>
     <string name="action_back">Navigate back</string>
     <string name="action_create">Create</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
     <string name="accounts_total_balance_label">Total available balance</string>
     <string name="accounts_add_button">Add account</string>
+    <string name="accounts_manage_groups_button">Groups</string>
     <string name="accounts_empty_title">No accounts yet</string>
     <string name="accounts_empty_subtitle">Add your bank accounts, e-wallets, or cash to track your available balance in one place.</string>
     <string name="add_account_title">Add account</string>
@@ -105,4 +108,22 @@
     <string name="create_group_name_placeholder">e.g. Bank Accounts</string>
     <string name="create_group_error_blank">Enter a group name</string>
     <string name="create_group_error_duplicate">A group with this name already exists</string>
+    <string name="manage_groups_title">Account groups</string>
+    <string name="manage_groups_add_button">New group</string>
+    <string name="manage_groups_empty_title">No account groups yet</string>
+    <string name="manage_groups_empty_subtitle">Create groups to organize your accounts by bank, wallet, or savings goal.</string>
+    <string name="manage_groups_rename_action">Rename %1$s</string>
+    <string name="manage_groups_delete_action">Delete %1$s</string>
+    <string name="manage_groups_rename_dialog_title">Rename account group</string>
+    <string name="manage_groups_delete_dialog_title">Delete \"%1$s\"?</string>
+    <string name="manage_groups_delete_dialog_message_empty">This group has no accounts and will be permanently removed.</string>
+    <string name="manage_groups_no_accounts">No accounts</string>
+    <plurals name="manage_groups_account_count">
+        <item quantity="one">%d account</item>
+        <item quantity="other">%d accounts</item>
+    </plurals>
+    <plurals name="manage_groups_delete_dialog_message_with_accounts">
+        <item quantity="one">%d account in this group will remain and no longer belong to a group.</item>
+        <item quantity="other">%d accounts in this group will remain and no longer belong to a group.</item>
+    </plurals>
 </resources>

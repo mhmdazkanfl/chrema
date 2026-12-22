@@ -37,6 +37,7 @@ import com.example.chrema.feature.accounts.accountDetailEntry
 import com.example.chrema.feature.accounts.accountsEntry
 import com.example.chrema.feature.accounts.addAccountEntry
 import com.example.chrema.feature.accounts.editAccountEntry
+import com.example.chrema.feature.accounts.manageAccountGroupsEntry
 import com.example.chrema.feature.assets.assetsEntry
 import com.example.chrema.feature.budgets.budgetsEntry
 import com.example.chrema.feature.home.homeEntry
@@ -50,6 +51,7 @@ import com.example.chrema.navigation.AccountDetailNavKey
 import com.example.chrema.navigation.AddAccountNavKey
 import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.navigation.HomeNavKey
+import com.example.chrema.navigation.ManageAccountGroupsNavKey
 import com.example.chrema.navigation.Navigator
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
 import com.example.chrema.navigation.rememberNavigationState
@@ -85,6 +87,10 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                     isMenuExpanded = false
                     navigator.navigate(AccountDetailNavKey(accountId))
                 },
+                onManageGroups = {
+                    isMenuExpanded = false
+                    navigator.navigate(ManageAccountGroupsNavKey)
+                },
             )
             accountDetailEntry(
                 onNavigateBack = navigator::goBack,
@@ -94,6 +100,7 @@ fun ChremaApp(modifier: Modifier = Modifier) {
             )
             addAccountEntry(onNavigateBack = navigator::goBack)
             editAccountEntry(onNavigateBack = navigator::goBack)
+            manageAccountGroupsEntry(onNavigateBack = navigator::goBack)
             budgetsEntry()
             assetsEntry()
             liabilitiesEntry()
