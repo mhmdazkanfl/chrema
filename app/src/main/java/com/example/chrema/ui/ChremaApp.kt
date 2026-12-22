@@ -1,33 +1,55 @@
 package com.example.chrema.ui
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarArrangement
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.Text
+import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.example.chrema.R
 import com.example.chrema.feature.accounts.accountsEntry
+import com.example.chrema.feature.assets.assetsEntry
+import com.example.chrema.feature.budgets.budgetsEntry
 import com.example.chrema.feature.home.homeEntry
+import com.example.chrema.feature.investments.investmentsEntry
+import com.example.chrema.feature.liabilities.liabilitiesEntry
+import com.example.chrema.feature.recurring.recurringBillsEntry
+import com.example.chrema.feature.reports.reportsAnalyticsEntry
 import com.example.chrema.feature.settings.settingsEntry
 import com.example.chrema.feature.transactions.transactionsEntry
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.Navigator
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
-import com.example.chrema.navigation.TopLevelDestination
 import com.example.chrema.navigation.rememberNavigationState
 import com.example.chrema.ui.theme.ChremaTheme
+
+private const val MENU_SCRIM_ALPHA = 0.32f
 
 @Composable
 fun ChremaApp(modifier: Modifier = Modifier) {
@@ -37,67 +59,90 @@ fun ChremaApp(modifier: Modifier = Modifier) {
     )
     val navigator = remember(navigationState) { Navigator(navigationState) }
 
+    var isMenuExpanded by rememberSaveable { mutableStateOf(value = false) }
+    var collapsedBarHeight by remember { mutableStateOf(DEFAULT_COLLAPSED_NAV_BAR_HEIGHT) }
+
     val entryProvider = remember {
         entryProvider {
             homeEntry()
             transactionsEntry()
             accountsEntry()
+            budgetsEntry()
+            assetsEntry()
+            liabilitiesEntry()
+            investmentsEntry()
+            recurringBillsEntry()
+            reportsAnalyticsEntry()
             settingsEntry()
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        bottomBar = {
-            ChremaNavigationBar(
-                selectedDestination = navigationState.topLevelRoute,
-                onSelectDestination = { destination ->
-                    navigator.navigate(destination.navKey)
-                },
-            )
-        },
-    ) { innerPadding ->
-        NavDisplay(
-            entries = navigationState.toDecoratedEntries(entryProvider),
-            onBack = navigator::goBack,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        )
-    }
-}
-
-@Composable
-private fun ChremaNavigationBar(
-    selectedDestination: NavKey,
-    onSelectDestination: (TopLevelDestination) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ShortNavigationBar(
-        modifier = modifier,
-        arrangement = ShortNavigationBarArrangement.EqualWeight,
+    val menuBackEventState = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = menuBackEventState,
+        isBackEnabled = isMenuExpanded,
     ) {
-        TopLevelDestination.entries.forEach { destination ->
-            val isSelected = selectedDestination == destination.navKey
-            val label = stringResource(destination.labelRes)
-            val iconRes = if (isSelected) {
-                destination.selectedIconRes
-            } else {
-                destination.unselectedIconRes
-            }
+        isMenuExpanded = false
+    }
 
-            ShortNavigationBarItem(
-                selected = isSelected,
-                onClick = { onSelectDestination(destination) },
-                icon = {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = label,
-                    )
-                },
-                label = { Text(text = label) },
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            bottomBar = {
+                Spacer(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
+                        .height(collapsedBarHeight),
+                )
+            },
+        ) { innerPadding ->
+            NavDisplay(
+                entries = navigationState.toDecoratedEntries(entryProvider),
+                onBack = navigator::goBack,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             )
         }
+
+        AnimatedVisibility(
+            visible = isMenuExpanded,
+            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = MENU_SCRIM_ALPHA))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = stringResource(R.string.nav_menu_close),
+                        onClick = { isMenuExpanded = false },
+                    ),
+            )
+        }
+
+        ChremaNavigationBar(
+            selectedDestination = navigationState.topLevelRoute,
+            isMenuExpanded = isMenuExpanded,
+            onSelectTopLevelDestination = { destination ->
+                isMenuExpanded = false
+                navigator.navigate(destination.navKey)
+            },
+            onSelectMenuDestination = { destination ->
+                isMenuExpanded = false
+                navigator.navigate(destination.navKey)
+            },
+            onToggleMenu = { isMenuExpanded = !isMenuExpanded },
+            onSetMenuExpanded = { expanded -> isMenuExpanded = expanded },
+            onCollapsedBarHeightChanged = { measuredHeight ->
+                collapsedBarHeight = measuredHeight
+            },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }
 

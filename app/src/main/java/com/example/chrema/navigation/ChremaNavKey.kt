@@ -16,6 +16,24 @@ data object TransactionsNavKey : NavKey
 data object AccountsNavKey : NavKey
 
 @Serializable
+data object BudgetsNavKey : NavKey
+
+@Serializable
+data object AssetsNavKey : NavKey
+
+@Serializable
+data object LiabilitiesNavKey : NavKey
+
+@Serializable
+data object InvestmentsNavKey : NavKey
+
+@Serializable
+data object RecurringBillsNavKey : NavKey
+
+@Serializable
+data object ReportsAnalyticsNavKey : NavKey
+
+@Serializable
 data object SettingsNavKey : NavKey
 
 enum class TopLevelDestination(
@@ -36,11 +54,55 @@ enum class TopLevelDestination(
         selectedIconRes = R.drawable.ic_transactions_filled,
         unselectedIconRes = R.drawable.ic_transactions_outlined,
     ),
+}
+
+enum class MenuDestination(
+    val navKey: NavKey,
+    @param:StringRes val labelRes: Int,
+    @param:DrawableRes val selectedIconRes: Int,
+    @param:DrawableRes val unselectedIconRes: Int,
+) {
     ACCOUNTS(
         navKey = AccountsNavKey,
         labelRes = R.string.nav_accounts,
         selectedIconRes = R.drawable.ic_accounts_filled,
         unselectedIconRes = R.drawable.ic_accounts_outlined,
+    ),
+    BUDGETS(
+        navKey = BudgetsNavKey,
+        labelRes = R.string.nav_budgets,
+        selectedIconRes = R.drawable.ic_budgets_filled,
+        unselectedIconRes = R.drawable.ic_budgets_outlined,
+    ),
+    ASSETS(
+        navKey = AssetsNavKey,
+        labelRes = R.string.nav_assets,
+        selectedIconRes = R.drawable.ic_assets_filled,
+        unselectedIconRes = R.drawable.ic_assets_outlined,
+    ),
+    LIABILITIES(
+        navKey = LiabilitiesNavKey,
+        labelRes = R.string.nav_liabilities,
+        selectedIconRes = R.drawable.ic_liabilities_filled,
+        unselectedIconRes = R.drawable.ic_liabilities_outlined,
+    ),
+    INVESTMENTS(
+        navKey = InvestmentsNavKey,
+        labelRes = R.string.nav_investments,
+        selectedIconRes = R.drawable.ic_investments,
+        unselectedIconRes = R.drawable.ic_investments,
+    ),
+    RECURRING_BILLS(
+        navKey = RecurringBillsNavKey,
+        labelRes = R.string.nav_recurring_bills,
+        selectedIconRes = R.drawable.ic_recurring_bills_filled,
+        unselectedIconRes = R.drawable.ic_recurring_bills_outlined,
+    ),
+    REPORTS_ANALYTICS(
+        navKey = ReportsAnalyticsNavKey,
+        labelRes = R.string.nav_reports_analytics,
+        selectedIconRes = R.drawable.ic_reports_analytics_filled,
+        unselectedIconRes = R.drawable.ic_reports_analytics_outlined,
     ),
     SETTINGS(
         navKey = SettingsNavKey,
@@ -50,5 +112,10 @@ enum class TopLevelDestination(
     ),
 }
 
-val TOP_LEVEL_NAV_KEYS: Set<NavKey> =
-    TopLevelDestination.entries.mapTo(linkedSetOf()) { it.navKey }
+val MENU_NAV_KEYS: Set<NavKey> =
+    MenuDestination.entries.mapTo(linkedSetOf()) { it.navKey }
+
+val TOP_LEVEL_NAV_KEYS: Set<NavKey> = buildSet {
+    TopLevelDestination.entries.forEach { add(it.navKey) }
+    MenuDestination.entries.forEach { add(it.navKey) }
+}
