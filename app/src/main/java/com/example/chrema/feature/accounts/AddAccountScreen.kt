@@ -65,6 +65,7 @@ import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.core.format.sanitizeCurrencyInput
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.navigation.AddAccountNavKey
+import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.ui.theme.ChremaTheme
 import java.math.BigDecimal
 import java.util.Locale
@@ -75,29 +76,53 @@ fun EntryProviderScope<NavKey>.addAccountEntry(
     onNavigateBack: () -> Unit,
 ) {
     entry<AddAccountNavKey> {
-        val addAccountViewModel: AddAccountViewModel = viewModel(factory = AddAccountViewModel.Factory)
-        val uiState by addAccountViewModel.uiState.collectAsStateWithLifecycle()
-
-        LaunchedEffect(uiState.isSaved) {
-            if (uiState.isSaved) {
-                onNavigateBack()
-            }
-        }
-
-        AddAccountScreen(
-            uiState = uiState,
+        AccountFormRoute(
+            accountId = null,
             onNavigateBack = onNavigateBack,
-            onNameChange = addAccountViewModel::onNameChange,
-            onGroupSelected = addAccountViewModel::onGroupSelected,
-            onDescriptionChange = addAccountViewModel::onDescriptionChange,
-            onBalanceInputChange = addAccountViewModel::onBalanceInputChange,
-            onOpenCreateGroupDialog = addAccountViewModel::onOpenCreateGroupDialog,
-            onDismissCreateGroupDialog = addAccountViewModel::onDismissCreateGroupDialog,
-            onNewGroupNameChange = addAccountViewModel::onNewGroupNameChange,
-            onConfirmCreateGroup = addAccountViewModel::onConfirmCreateGroup,
-            onSaveAccount = addAccountViewModel::onSaveAccount,
         )
     }
+}
+
+fun EntryProviderScope<NavKey>.editAccountEntry(
+    onNavigateBack: () -> Unit,
+) {
+    entry<EditAccountNavKey> { (accountId) ->
+        AccountFormRoute(
+            accountId = accountId,
+            onNavigateBack = onNavigateBack,
+        )
+    }
+}
+
+@Composable
+private fun AccountFormRoute(
+    accountId: Long?,
+    onNavigateBack: () -> Unit,
+) {
+    val addAccountViewModel: AddAccountViewModel = viewModel(
+        factory = AddAccountViewModel.factory(accountId = accountId),
+    )
+    val uiState by addAccountViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(uiState.isSaved) {
+        if (uiState.isSaved) {
+            onNavigateBack()
+        }
+    }
+
+    AddAccountScreen(
+        uiState = uiState,
+        onNavigateBack = onNavigateBack,
+        onNameChange = addAccountViewModel::onNameChange,
+        onGroupSelected = addAccountViewModel::onGroupSelected,
+        onDescriptionChange = addAccountViewModel::onDescriptionChange,
+        onBalanceInputChange = addAccountViewModel::onBalanceInputChange,
+        onOpenCreateGroupDialog = addAccountViewModel::onOpenCreateGroupDialog,
+        onDismissCreateGroupDialog = addAccountViewModel::onDismissCreateGroupDialog,
+        onNewGroupNameChange = addAccountViewModel::onNewGroupNameChange,
+        onConfirmCreateGroup = addAccountViewModel::onConfirmCreateGroup,
+        onSaveAccount = addAccountViewModel::onSaveAccount,
+    )
 }
 
 @Composable
@@ -147,6 +172,13 @@ fun AddAccountScreen(
             .imePadding(),
     ) {
         AddAccountTopBar(
+            title = stringResource(
+                if (uiState.isEditMode) {
+                    R.string.edit_account_title
+                } else {
+                    R.string.add_account_title
+                },
+            ),
             isScrolled = isScrolled,
             onNavigateBack = onNavigateBack,
         )
@@ -267,7 +299,7 @@ fun AddAccountScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Button(
                     onClick = onSaveAccount,
-                    enabled = !uiState.isSaving,
+                    enabled = !uiState.isSaving && !uiState.isLoadingAccount,
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -275,7 +307,13 @@ fun AddAccountScreen(
                         .heightIn(min = 52.dp),
                 ) {
                     Text(
-                        text = stringResource(R.string.add_account_save_button),
+                        text = stringResource(
+                            if (uiState.isEditMode) {
+                                R.string.edit_account_save_button
+                            } else {
+                                R.string.add_account_save_button
+                            },
+                        ),
                         style = MaterialTheme.typography.titleSmallEmphasized,
                     )
                 }
@@ -297,6 +335,7 @@ fun AddAccountScreen(
 
 @Composable
 private fun AddAccountTopBar(
+    title: String,
     isScrolled: Boolean,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -336,7 +375,7 @@ private fun AddAccountTopBar(
                 }
 
                 Text(
-                    text = stringResource(R.string.add_account_title),
+                    text = title,
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,

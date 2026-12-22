@@ -38,6 +38,8 @@ enum class CreateGroupError {
 
 @Immutable
 data class AddAccountUiState(
+    val isEditMode: Boolean = false,
+    val isLoadingAccount: Boolean = false,
     val name: String = "",
     val selectedGroupId: Long? = null,
     val description: String = "",
@@ -58,6 +60,7 @@ data class AddAccountUiState(
 }
 
 private data class AddAccountFormState(
+    val isLoadingAccount: Boolean = false,
     val name: String = "",
     val selectedGroupId: Long? = null,
     val description: String = "",
@@ -75,15 +78,42 @@ private data class AddAccountFormState(
 
 class AddAccountViewModel(
     private val accountsRepository: AccountsRepository,
+    private val editingAccountId: Long? = null,
 ) : ViewModel() {
 
-    private val formState = MutableStateFlow(AddAccountFormState())
+    private val isEditMode: Boolean = editingAccountId != null
+    private val formState = MutableStateFlow(
+        AddAccountFormState(isLoadingAccount = isEditMode),
+    )
+
+    init {
+        if (editingAccountId != null) {
+            viewModelScope.launch {
+                val account = accountsRepository.getAccount(editingAccountId)
+                formState.update { current ->
+                    if (account != null) {
+                        current.copy(
+                            isLoadingAccount = false,
+                            name = account.name,
+                            selectedGroupId = account.groupId,
+                            description = account.description,
+                            balanceInput = account.balance.toPlainString(),
+                        )
+                    } else {
+                        current.copy(isLoadingAccount = false)
+                    }
+                }
+            }
+        }
+    }
 
     val uiState: StateFlow<AddAccountUiState> = combine(
         formState,
         accountsRepository.observeAccountGroups(),
     ) { form, groups ->
         AddAccountUiState(
+            isEditMode = isEditMode,
+            isLoadingAccount = form.isLoadingAccount,
             name = form.name,
             selectedGroupId = form.selectedGroupId,
             description = form.description,
@@ -102,7 +132,10 @@ class AddAccountViewModel(
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-        initialValue = AddAccountUiState(),
+        initialValue = AddAccountUiState(
+            isEditMode = isEditMode,
+            isLoadingAccount = isEditMode,
+        ),
     )
 
     fun onNameChange(value: String) {
@@ -228,7 +261,7 @@ class AddAccountViewModel(
 
     fun onSaveAccount() {
         val current = formState.value
-        if (current.isSaving || current.isSaved) return
+        if (current.isLoadingAccount || current.isSaving || current.isSaved) return
 
         val trimmedName = current.name.trim()
         val parsedBalance = parseCurrencyInput(current.balanceInput)
@@ -254,12 +287,22 @@ class AddAccountViewModel(
 
         viewModelScope.launch {
             formState.update { state -> state.copy(isSaving = true) }
-            accountsRepository.createAccount(
-                name = trimmedName,
-                groupId = validGroupId,
-                description = current.description.trim(),
-                balance = validBalance,
-            )
+            if (editingAccountId != null) {
+                accountsRepository.updateAccount(
+                    accountId = editingAccountId,
+                    name = trimmedName,
+                    groupId = validGroupId,
+                    description = current.description.trim(),
+                    balance = validBalance,
+                )
+            } else {
+                accountsRepository.createAccount(
+                    name = trimmedName,
+                    groupId = validGroupId,
+                    description = current.description.trim(),
+                    balance = validBalance,
+                )
+            }
             formState.update { state ->
                 state.copy(
                     isSaving = false,
@@ -272,13 +315,14 @@ class AddAccountViewModel(
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
 
-        val Factory: ViewModelProvider.Factory = viewModelFactory {
+        fun factory(accountId: Long? = null): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(
                     this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY],
                 ) as ChremaApplication
                 AddAccountViewModel(
                     accountsRepository = application.appContainer.accountsRepository,
+                    editingAccountId = accountId,
                 )
             }
         }

@@ -19,6 +19,12 @@ data object AccountsNavKey : NavKey
 data object AddAccountNavKey : NavKey
 
 @Serializable
+data class AccountDetailNavKey(val accountId: Long) : NavKey
+
+@Serializable
+data class EditAccountNavKey(val accountId: Long) : NavKey
+
+@Serializable
 data object BudgetsNavKey : NavKey
 
 @Serializable

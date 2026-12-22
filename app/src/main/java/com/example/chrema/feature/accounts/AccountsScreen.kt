@@ -82,6 +82,7 @@ private val GroupBottomItemShape = RoundedCornerShape(
 
 fun EntryProviderScope<NavKey>.accountsEntry(
     onAddAccount: () -> Unit,
+    onAccountClick: (Long) -> Unit,
 ) {
     entry<AccountsNavKey> {
         val accountsViewModel: AccountsViewModel = viewModel(factory = AccountsViewModel.Factory)
@@ -90,6 +91,7 @@ fun EntryProviderScope<NavKey>.accountsEntry(
         AccountsScreen(
             uiState = uiState,
             onAddAccount = onAddAccount,
+            onAccountClick = onAccountClick,
         )
     }
 }
@@ -98,6 +100,7 @@ fun EntryProviderScope<NavKey>.accountsEntry(
 fun AccountsScreen(
     uiState: AccountsUiState,
     onAddAccount: () -> Unit,
+    onAccountClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -159,6 +162,7 @@ fun AccountsScreen(
                     AccountGroupCardSection(
                         section = section,
                         locale = locale,
+                        onAccountClick = onAccountClick,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
@@ -293,6 +297,7 @@ private fun TotalBalanceSummaryCard(
 private fun AccountGroupCardSection(
     section: AccountGroupSection,
     locale: Locale,
+    onAccountClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val formattedGroupTotal = remember(section.totalBalance, locale) {
@@ -339,6 +344,7 @@ private fun AccountGroupCardSection(
                     account = account,
                     locale = locale,
                     shape = shape,
+                    onClick = { onAccountClick(account.id) },
                 )
             }
         }
@@ -350,6 +356,7 @@ private fun AccountRowItem(
     account: Account,
     locale: Locale,
     shape: Shape,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val formattedBalance = remember(account.balance, locale) {
@@ -362,6 +369,7 @@ private fun AccountRowItem(
     }
 
     Surface(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -369,8 +377,8 @@ private fun AccountRowItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
@@ -403,6 +411,13 @@ private fun AccountRowItem(
                 ),
                 color = balanceColor,
                 maxLines = 1,
+            )
+
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -530,6 +545,7 @@ private fun AccountsScreenPopulatedPreview() {
                     ),
                 ),
                 onAddAccount = {},
+                onAccountClick = {},
             )
         }
     }
@@ -543,6 +559,7 @@ private fun AccountsScreenEmptyPreview() {
             AccountsScreen(
                 uiState = AccountsUiState(isLoading = false),
                 onAddAccount = {},
+                onAccountClick = {},
             )
         }
     }

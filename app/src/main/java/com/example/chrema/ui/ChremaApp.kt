@@ -33,8 +33,10 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.example.chrema.R
+import com.example.chrema.feature.accounts.accountDetailEntry
 import com.example.chrema.feature.accounts.accountsEntry
 import com.example.chrema.feature.accounts.addAccountEntry
+import com.example.chrema.feature.accounts.editAccountEntry
 import com.example.chrema.feature.assets.assetsEntry
 import com.example.chrema.feature.budgets.budgetsEntry
 import com.example.chrema.feature.home.homeEntry
@@ -44,7 +46,9 @@ import com.example.chrema.feature.recurring.recurringBillsEntry
 import com.example.chrema.feature.reports.reportsAnalyticsEntry
 import com.example.chrema.feature.settings.settingsEntry
 import com.example.chrema.feature.transactions.transactionsEntry
+import com.example.chrema.navigation.AccountDetailNavKey
 import com.example.chrema.navigation.AddAccountNavKey
+import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.Navigator
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
@@ -72,11 +76,24 @@ fun ChremaApp(modifier: Modifier = Modifier) {
         entryProvider {
             homeEntry()
             transactionsEntry()
-            accountsEntry {
-                isMenuExpanded = false
-                navigator.navigate(AddAccountNavKey)
-            }
+            accountsEntry(
+                onAddAccount = {
+                    isMenuExpanded = false
+                    navigator.navigate(AddAccountNavKey)
+                },
+                onAccountClick = { accountId ->
+                    isMenuExpanded = false
+                    navigator.navigate(AccountDetailNavKey(accountId))
+                },
+            )
+            accountDetailEntry(
+                onNavigateBack = navigator::goBack,
+                onEditAccount = { accountId ->
+                    navigator.navigate(EditAccountNavKey(accountId))
+                },
+            )
             addAccountEntry(onNavigateBack = navigator::goBack)
+            editAccountEntry(onNavigateBack = navigator::goBack)
             budgetsEntry()
             assetsEntry()
             liabilitiesEntry()

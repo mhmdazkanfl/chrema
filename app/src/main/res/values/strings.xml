@@ -89,6 +89,15 @@
     <string name="add_account_description_label">Description</string>
     <string name="add_account_description_placeholder">Optional notes about this account</string>
     <string name="add_account_save_button">Save account</string>
+    <string name="edit_account_title">Edit account</string>
+    <string name="edit_account_save_button">Save changes</string>
+    <string name="account_detail_title">Account</string>
+    <string name="account_detail_edit_button">Edit</string>
+    <string name="account_detail_available_balance">Available balance</string>
+    <string name="account_detail_section_title">Account details</string>
+    <string name="account_detail_no_description">No description added</string>
+    <string name="account_detail_created_label">Created</string>
+    <string name="account_detail_not_found">Account not found</string>
     <string name="create_group_dialog_title">New account group</string>
     <string name="create_group_dialog_subtitle">Group related accounts together, like Bank, Cash, or Savings.</string>
     <string name="create_group_name_label">Group name</string>
