@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.chrema.ChremaApplication
+import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.AccountGroupSection
 import com.example.chrema.data.repository.AccountsRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,24 +19,32 @@ import java.math.BigDecimal
 @Immutable
 data class AccountsUiState(
     val isLoading: Boolean = true,
+    val ungroupedAccounts: List<Account> = emptyList(),
     val groups: List<AccountGroupSection> = emptyList(),
     val totalBalance: BigDecimal = BigDecimal.ZERO,
-)
+) {
+    val hasAccounts: Boolean
+        get() = ungroupedAccounts.isNotEmpty() || groups.isNotEmpty()
+}
 
 class AccountsViewModel(
     accountsRepository: AccountsRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<AccountsUiState> = accountsRepository
-        .observeGroupedAccounts()
-        .map { sections ->
-            val totalBalance = sections.fold(BigDecimal.ZERO) { total, (_, _, sectionTotal) ->
+        .observeAccountsOverview()
+        .map { (ungroupedAccounts, groupedSections) ->
+            val ungroupedTotal = ungroupedAccounts.fold(BigDecimal.ZERO) { total, account ->
+                total.add(account.balance)
+            }
+            val groupedTotal = groupedSections.fold(BigDecimal.ZERO) { total, (_, _, sectionTotal) ->
                 total.add(sectionTotal)
             }
             AccountsUiState(
                 isLoading = false,
-                groups = sections,
-                totalBalance = totalBalance,
+                ungroupedAccounts = ungroupedAccounts,
+                groups = groupedSections,
+                totalBalance = ungroupedTotal.add(groupedTotal),
             )
         }
         .stateIn(

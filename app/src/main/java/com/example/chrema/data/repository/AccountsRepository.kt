@@ -6,6 +6,7 @@ import com.example.chrema.data.local.dao.AccountGroupDao
 import com.example.chrema.data.local.entity.AccountEntity
 import com.example.chrema.data.local.entity.AccountGroupEntity
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 
@@ -16,9 +17,15 @@ data class AccountGroup(
 )
 
 @Immutable
+data class AccountGroupWithCount(
+    val group: AccountGroup,
+    val accountCount: Int,
+)
+
+@Immutable
 data class Account(
     val id: Long,
-    val groupId: Long,
+    val groupId: Long?,
     val name: String,
     val description: String,
     val balance: BigDecimal,
@@ -28,7 +35,7 @@ data class Account(
 data class AccountDetail(
     val id: Long,
     val name: String,
-    val group: AccountGroup,
+    val group: AccountGroup?,
     val description: String,
     val balance: BigDecimal,
     val createdAt: Long,
@@ -41,21 +48,36 @@ data class AccountGroupSection(
     val totalBalance: BigDecimal,
 )
 
+@Immutable
+data class AccountsOverview(
+    val ungroupedAccounts: List<Account> = emptyList(),
+    val groupedSections: List<AccountGroupSection> = emptyList(),
+)
+
 sealed interface CreateAccountGroupResult {
     data class Success(val group: AccountGroup) : CreateAccountGroupResult
     data object BlankName : CreateAccountGroupResult
     data object DuplicateName : CreateAccountGroupResult
 }
 
+sealed interface RenameAccountGroupResult {
+    data object Success : RenameAccountGroupResult
+    data object BlankName : RenameAccountGroupResult
+    data object DuplicateName : RenameAccountGroupResult
+}
+
 interface AccountsRepository {
     fun observeAccountGroups(): Flow<List<AccountGroup>>
-    fun observeGroupedAccounts(): Flow<List<AccountGroupSection>>
+    fun observeAccountGroupsWithCounts(): Flow<List<AccountGroupWithCount>>
+    fun observeAccountsOverview(): Flow<AccountsOverview>
     fun observeAccountDetail(accountId: Long): Flow<AccountDetail?>
     suspend fun getAccount(accountId: Long): Account?
     suspend fun createAccountGroup(name: String): CreateAccountGroupResult
+    suspend fun renameAccountGroup(groupId: Long, newName: String): RenameAccountGroupResult
+    suspend fun deleteAccountGroup(groupId: Long)
     suspend fun createAccount(
         name: String,
-        groupId: Long,
+        groupId: Long?,
         description: String,
         balance: BigDecimal,
     ): Long
@@ -63,7 +85,7 @@ interface AccountsRepository {
     suspend fun updateAccount(
         accountId: Long,
         name: String,
-        groupId: Long,
+        groupId: Long?,
         description: String,
         balance: BigDecimal,
     )
@@ -79,9 +101,28 @@ class OfflineAccountsRepository(
             entities.map { entity -> entity.toDomain() }
         }
 
-    override fun observeGroupedAccounts(): Flow<List<AccountGroupSection>> =
+    override fun observeAccountGroupsWithCounts(): Flow<List<AccountGroupWithCount>> =
         accountGroupDao.observeGroupsWithAccounts().map { groupsWithAccounts ->
-            groupsWithAccounts.mapNotNull { (group, accounts) ->
+            groupsWithAccounts.map { (group, accounts) ->
+                AccountGroupWithCount(
+                    group = group.toDomain(),
+                    accountCount = accounts.size,
+                )
+            }
+        }
+
+    override fun observeAccountsOverview(): Flow<AccountsOverview> =
+        combine(
+            accountDao.observeUngrouped(),
+            accountGroupDao.observeGroupsWithAccounts(),
+        ) { ungroupedEntities, groupsWithAccounts ->
+            val ungroupedAccounts = ungroupedEntities
+                .asSequence()
+                .map { entity -> entity.toDomain() }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { account -> account.name })
+                .toList()
+
+            val groupedSections = groupsWithAccounts.mapNotNull { (group, accounts) ->
                 if (accounts.isEmpty()) {
                     return@mapNotNull null
                 }
@@ -99,6 +140,11 @@ class OfflineAccountsRepository(
                     totalBalance = groupTotal,
                 )
             }
+
+            AccountsOverview(
+                ungroupedAccounts = ungroupedAccounts,
+                groupedSections = groupedSections,
+            )
         }
 
     override fun observeAccountDetail(accountId: Long): Flow<AccountDetail?> =
@@ -107,7 +153,7 @@ class OfflineAccountsRepository(
                 AccountDetail(
                     id = account.id,
                     name = account.name,
-                    group = group.toDomain(),
+                    group = group?.toDomain(),
                     description = account.description,
                     balance = account.balance,
                     createdAt = account.createdAt,
@@ -139,9 +185,35 @@ class OfflineAccountsRepository(
         }
     }
 
+    override suspend fun renameAccountGroup(
+        groupId: Long,
+        newName: String,
+    ): RenameAccountGroupResult {
+        val trimmedName = newName.trim()
+        if (trimmedName.isEmpty()) {
+            return RenameAccountGroupResult.BlankName
+        }
+
+        val existing = accountGroupDao.findByName(trimmedName)
+        if ((existing != null) && (existing.id != groupId)) {
+            return RenameAccountGroupResult.DuplicateName
+        }
+
+        accountGroupDao.updateName(
+            groupId = groupId,
+            name = trimmedName,
+        )
+        return RenameAccountGroupResult.Success
+    }
+
+    override suspend fun deleteAccountGroup(groupId: Long) {
+        accountDao.clearGroup(groupId)
+        accountGroupDao.deleteById(groupId)
+    }
+
     override suspend fun createAccount(
         name: String,
-        groupId: Long,
+        groupId: Long?,
         description: String,
         balance: BigDecimal,
     ): Long = accountDao.insert(
@@ -156,7 +228,7 @@ class OfflineAccountsRepository(
     override suspend fun updateAccount(
         accountId: Long,
         name: String,
-        groupId: Long,
+        groupId: Long?,
         description: String,
         balance: BigDecimal,
     ) {

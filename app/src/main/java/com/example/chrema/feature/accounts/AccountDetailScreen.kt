@@ -337,7 +337,8 @@ private fun AccountDetailsSection(
 
             AccountDetailFieldRow(
                 label = stringResource(R.string.add_account_group_label),
-                value = account.group.name,
+                value = account.group?.name ?: stringResource(R.string.account_detail_no_group),
+                isMuted = account.group == null,
                 shape = DetailMiddleItemShape,
             )
 

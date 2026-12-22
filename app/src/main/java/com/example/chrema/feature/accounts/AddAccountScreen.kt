@@ -130,7 +130,7 @@ fun AddAccountScreen(
     uiState: AddAccountUiState,
     onNavigateBack: () -> Unit,
     onNameChange: (String) -> Unit,
-    onGroupSelected: (Long) -> Unit,
+    onGroupSelected: (Long?) -> Unit,
     onDescriptionChange: (String) -> Unit,
     onBalanceInputChange: (String) -> Unit,
     onOpenCreateGroupDialog: () -> Unit,
@@ -221,13 +221,6 @@ fun AddAccountScreen(
                 selectedGroup = uiState.selectedGroup,
                 expanded = isGroupDropdownExpanded,
                 onExpandedChange = { isGroupDropdownExpanded = it },
-                isError = uiState.groupError != null,
-                errorText = uiState.groupError?.let { error ->
-                    when (error) {
-                        AddAccountGroupError.REQUIRED ->
-                            stringResource(R.string.add_account_group_error_required)
-                    }
-                },
                 onSelectGroup = { groupId ->
                     isGroupDropdownExpanded = false
                     onGroupSelected(groupId)
@@ -398,9 +391,7 @@ private fun AccountGroupDropdownField(
     selectedGroup: AccountGroup?,
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
-    isError: Boolean,
-    errorText: String?,
-    onSelectGroup: (Long) -> Unit,
+    onSelectGroup: (Long?) -> Unit,
     onCreateNewGroup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -428,10 +419,6 @@ private fun AccountGroupDropdownField(
                     modifier = Modifier.rotate(chevronRotation),
                 )
             },
-            isError = isError,
-            supportingText = errorText?.let { text ->
-                { Text(text = text) }
-            },
             singleLine = true,
             shape = MaterialTheme.shapes.medium,
             modifier = Modifier
@@ -444,6 +431,33 @@ private fun AccountGroupDropdownField(
             onDismissRequest = { onExpandedChange(false) },
             shape = MaterialTheme.shapes.large,
         ) {
+            val isNoneSelected = selectedGroup == null
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.add_account_group_none),
+                        style = if (isNoneSelected) {
+                            MaterialTheme.typography.titleSmallEmphasized
+                        } else {
+                            MaterialTheme.typography.bodyLarge
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                },
+                trailingIcon = if (isNoneSelected) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                } else {
+                    null
+                },
+                onClick = { onSelectGroup(null) },
+            )
+
             groups.forEach { group ->
                 val isSelected = selectedGroup?.id == group.id
                 DropdownMenuItem(
@@ -474,12 +488,10 @@ private fun AccountGroupDropdownField(
                 )
             }
 
-            if (groups.isNotEmpty()) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                )
-            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 4.dp),
+                color = MaterialTheme.colorScheme.outlineVariant,
+            )
 
             DropdownMenuItem(
                 text = {

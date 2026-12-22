@@ -12,6 +12,9 @@ import java.math.BigDecimal
 
 @Dao
 interface AccountDao {
+    @Query("SELECT * FROM accounts WHERE group_id IS NULL ORDER BY name ASC")
+    fun observeUngrouped(): Flow<List<AccountEntity>>
+
     @Transaction
     @Query("SELECT * FROM accounts WHERE id = :accountId LIMIT 1")
     fun observeWithGroup(accountId: Long): Flow<AccountWithGroup?>
@@ -32,8 +35,11 @@ interface AccountDao {
     suspend fun update(
         accountId: Long,
         name: String,
-        groupId: Long,
+        groupId: Long?,
         description: String,
         balance: BigDecimal,
     )
+
+    @Query("UPDATE accounts SET group_id = NULL WHERE group_id = :groupId")
+    suspend fun clearGroup(groupId: Long)
 }

@@ -81,8 +81,8 @@
     <string name="add_account_name_placeholder">e.g. Main Checking</string>
     <string name="add_account_name_error_blank">Enter an account name</string>
     <string name="add_account_group_label">Account group</string>
-    <string name="add_account_group_placeholder">Select a group</string>
-    <string name="add_account_group_error_required">Select or create an account group</string>
+    <string name="add_account_group_placeholder">Optional</string>
+    <string name="add_account_group_none">No group</string>
     <string name="add_account_group_create_action">Create new group</string>
     <string name="add_account_balance_label">Available balance</string>
     <string name="add_account_balance_error_invalid">Enter a valid balance</string>
@@ -95,6 +95,7 @@
     <string name="account_detail_edit_button">Edit</string>
     <string name="account_detail_available_balance">Available balance</string>
     <string name="account_detail_section_title">Account details</string>
+    <string name="account_detail_no_group">None</string>
     <string name="account_detail_no_description">No description added</string>
     <string name="account_detail_created_label">Created</string>
     <string name="account_detail_not_found">Account not found</string>

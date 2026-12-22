@@ -12,5 +12,5 @@ data class AccountWithGroup(
         parentColumns = ["group_id"],
         entityColumns = ["id"],
     )
-    val group: AccountGroupEntity,
+    val group: AccountGroupEntity?,
 )

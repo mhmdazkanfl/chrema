@@ -130,7 +130,7 @@ fun AccountsScreen(
                 AccountsStickyHeader(isScrolled = isScrolled)
             }
 
-            if (!uiState.isLoading && uiState.groups.isEmpty()) {
+            if (!uiState.isLoading && !uiState.hasAccounts) {
                 item(key = "accounts_empty") {
                     AccountsEmptyState(
                         onAddAccount = onAddAccount,
@@ -139,7 +139,7 @@ fun AccountsScreen(
                             .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 24.dp),
                     )
                 }
-            } else if (uiState.groups.isNotEmpty()) {
+            } else if (uiState.hasAccounts) {
                 item(key = "accounts_summary") {
                     TotalBalanceSummaryCard(
                         totalBalance = uiState.totalBalance,
@@ -153,6 +153,23 @@ fun AccountsScreen(
                                 bottom = 20.dp,
                             ),
                     )
+                }
+
+                if (uiState.ungroupedAccounts.isNotEmpty()) {
+                    item(key = "accounts_ungrouped") {
+                        UngroupedAccountsSection(
+                            accounts = uiState.ungroupedAccounts,
+                            locale = locale,
+                            onAccountClick = onAccountClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = SECTION_HORIZONTAL_PADDING,
+                                    end = SECTION_HORIZONTAL_PADDING,
+                                    bottom = 20.dp,
+                                ),
+                        )
+                    }
                 }
 
                 items(
@@ -176,7 +193,7 @@ fun AccountsScreen(
         }
 
         AnimatedVisibility(
-            visible = uiState.groups.isNotEmpty(),
+            visible = uiState.hasAccounts,
             enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) +
                 scaleIn(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
             exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
@@ -288,6 +305,29 @@ private fun TotalBalanceSummaryCard(
                     minFontSize = 18.sp,
                     maxFontSize = 32.sp,
                 ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun UngroupedAccountsSection(
+    accounts: List<Account>,
+    locale: Locale,
+    onAccountClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_GAP),
+    ) {
+        accounts.forEachIndexed { index, account ->
+            val shape = accountRowShape(index = index, count = accounts.size)
+            AccountRowItem(
+                account = account,
+                locale = locale,
+                shape = shape,
+                onClick = { onAccountClick(account.id) },
             )
         }
     }
@@ -507,7 +547,16 @@ private fun AccountsScreenPopulatedPreview() {
             AccountsScreen(
                 uiState = AccountsUiState(
                     isLoading = false,
-                    totalBalance = BigDecimal("14750.50"),
+                    totalBalance = BigDecimal("15250.50"),
+                    ungroupedAccounts = listOf(
+                        Account(
+                            id = 10,
+                            groupId = null,
+                            name = "Emergency Stash",
+                            description = "Standalone reserve",
+                            balance = BigDecimal("500.00"),
+                        ),
+                    ),
                     groups = listOf(
                         AccountGroupSection(
                             group = AccountGroup(id = 1, name = "Bank"),

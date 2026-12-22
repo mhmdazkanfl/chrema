@@ -18,6 +18,15 @@ interface AccountGroupDao {
     @Query("SELECT * FROM account_groups ORDER BY name ASC")
     fun observeGroupsWithAccounts(): Flow<List<AccountGroupWithAccounts>>
 
+    @Query("SELECT * FROM account_groups WHERE name = :name LIMIT 1")
+    suspend fun findByName(name: String): AccountGroupEntity?
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(group: AccountGroupEntity): Long
+
+    @Query("UPDATE account_groups SET name = :name WHERE id = :groupId")
+    suspend fun updateName(groupId: Long, name: String)
+
+    @Query("DELETE FROM account_groups WHERE id = :groupId")
+    suspend fun deleteById(groupId: Long)
 }

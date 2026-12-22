@@ -14,7 +14,7 @@ import java.math.BigDecimal
             entity = AccountGroupEntity::class,
             parentColumns = ["id"],
             childColumns = ["group_id"],
-            onDelete = ForeignKey.RESTRICT,
+            onDelete = ForeignKey.SET_NULL,
         ),
     ],
     indices = [
@@ -25,7 +25,7 @@ data class AccountEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     @ColumnInfo(name = "group_id")
-    val groupId: Long,
+    val groupId: Long? = null,
     @ColumnInfo(name = "name")
     val name: String,
     @ColumnInfo(name = "description")

@@ -23,10 +23,6 @@ enum class AddAccountNameError {
     BLANK,
 }
 
-enum class AddAccountGroupError {
-    REQUIRED,
-}
-
 enum class AddAccountBalanceError {
     INVALID,
 }
@@ -46,7 +42,6 @@ data class AddAccountUiState(
     val balanceInput: String = "",
     val groups: List<AccountGroup> = emptyList(),
     val nameError: AddAccountNameError? = null,
-    val groupError: AddAccountGroupError? = null,
     val balanceError: AddAccountBalanceError? = null,
     val isSaving: Boolean = false,
     val isCreateGroupDialogOpen: Boolean = false,
@@ -66,7 +61,6 @@ private data class AddAccountFormState(
     val description: String = "",
     val balanceInput: String = "",
     val nameError: AddAccountNameError? = null,
-    val groupError: AddAccountGroupError? = null,
     val balanceError: AddAccountBalanceError? = null,
     val isSaving: Boolean = false,
     val isCreateGroupDialogOpen: Boolean = false,
@@ -120,7 +114,6 @@ class AddAccountViewModel(
             balanceInput = form.balanceInput,
             groups = groups,
             nameError = form.nameError,
-            groupError = form.groupError,
             balanceError = form.balanceError,
             isSaving = form.isSaving,
             isCreateGroupDialogOpen = form.isCreateGroupDialogOpen,
@@ -147,12 +140,9 @@ class AddAccountViewModel(
         }
     }
 
-    fun onGroupSelected(groupId: Long) {
+    fun onGroupSelected(groupId: Long?) {
         formState.update { current ->
-            current.copy(
-                selectedGroupId = groupId,
-                groupError = null,
-            )
+            current.copy(selectedGroupId = groupId)
         }
     }
 
@@ -229,7 +219,6 @@ class AddAccountViewModel(
                     formState.update { state ->
                         state.copy(
                             selectedGroupId = result.group.id,
-                            groupError = null,
                             isCreateGroupDialogOpen = false,
                             newGroupName = "",
                             createGroupError = null,
@@ -268,21 +257,18 @@ class AddAccountViewModel(
         val groupId = current.selectedGroupId
 
         val nameError = if (trimmedName.isEmpty()) AddAccountNameError.BLANK else null
-        val groupError = if (groupId == null) AddAccountGroupError.REQUIRED else null
         val balanceError = if (parsedBalance == null) AddAccountBalanceError.INVALID else null
 
-        if ((nameError != null) || (groupError != null) || (balanceError != null)) {
+        if ((nameError != null) || (balanceError != null)) {
             formState.update { state ->
                 state.copy(
                     nameError = nameError,
-                    groupError = groupError,
                     balanceError = balanceError,
                 )
             }
             return
         }
 
-        val validGroupId = checkNotNull(groupId)
         val validBalance = checkNotNull(parsedBalance)
 
         viewModelScope.launch {
@@ -291,14 +277,14 @@ class AddAccountViewModel(
                 accountsRepository.updateAccount(
                     accountId = editingAccountId,
                     name = trimmedName,
-                    groupId = validGroupId,
+                    groupId = groupId,
                     description = current.description.trim(),
                     balance = validBalance,
                 )
             } else {
                 accountsRepository.createAccount(
                     name = trimmedName,
-                    groupId = validGroupId,
+                    groupId = groupId,
                     description = current.description.trim(),
                     balance = validBalance,
                 )
