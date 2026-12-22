@@ -25,6 +25,16 @@ data class Account(
 )
 
 @Immutable
+data class AccountDetail(
+    val id: Long,
+    val name: String,
+    val group: AccountGroup,
+    val description: String,
+    val balance: BigDecimal,
+    val createdAt: Long,
+)
+
+@Immutable
 data class AccountGroupSection(
     val group: AccountGroup,
     val accounts: List<Account>,
@@ -40,6 +50,8 @@ sealed interface CreateAccountGroupResult {
 interface AccountsRepository {
     fun observeAccountGroups(): Flow<List<AccountGroup>>
     fun observeGroupedAccounts(): Flow<List<AccountGroupSection>>
+    fun observeAccountDetail(accountId: Long): Flow<AccountDetail?>
+    suspend fun getAccount(accountId: Long): Account?
     suspend fun createAccountGroup(name: String): CreateAccountGroupResult
     suspend fun createAccount(
         name: String,
@@ -47,6 +59,14 @@ interface AccountsRepository {
         description: String,
         balance: BigDecimal,
     ): Long
+
+    suspend fun updateAccount(
+        accountId: Long,
+        name: String,
+        groupId: Long,
+        description: String,
+        balance: BigDecimal,
+    )
 }
 
 class OfflineAccountsRepository(
@@ -80,6 +100,23 @@ class OfflineAccountsRepository(
                 )
             }
         }
+
+    override fun observeAccountDetail(accountId: Long): Flow<AccountDetail?> =
+        accountDao.observeWithGroup(accountId).map { accountWithGroup ->
+            accountWithGroup?.let { (account, group) ->
+                AccountDetail(
+                    id = account.id,
+                    name = account.name,
+                    group = group.toDomain(),
+                    description = account.description,
+                    balance = account.balance,
+                    createdAt = account.createdAt,
+                )
+            }
+        }
+
+    override suspend fun getAccount(accountId: Long): Account? =
+        accountDao.getById(accountId)?.toDomain()
 
     override suspend fun createAccountGroup(name: String): CreateAccountGroupResult {
         val trimmedName = name.trim()
@@ -115,6 +152,22 @@ class OfflineAccountsRepository(
             balance = balance,
         ),
     )
+
+    override suspend fun updateAccount(
+        accountId: Long,
+        name: String,
+        groupId: Long,
+        description: String,
+        balance: BigDecimal,
+    ) {
+        accountDao.update(
+            accountId = accountId,
+            name = name.trim(),
+            groupId = groupId,
+            description = description.trim(),
+            balance = balance,
+        )
+    }
 }
 
 private fun AccountGroupEntity.toDomain(): AccountGroup = AccountGroup(
