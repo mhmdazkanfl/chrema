@@ -14,6 +14,7 @@ private const val MAX_INTEGER_DIGITS = 15
 
 @Immutable
 data class LocaleCurrencyFormatSpec(
+    val currencySymbol: String,
     val positivePrefix: String,
     val positiveSuffix: String,
     val negativePrefix: String,
@@ -26,7 +27,8 @@ data class LocaleCurrencyFormatSpec(
 ) {
     companion object {
         fun forLocale(locale: Locale): LocaleCurrencyFormatSpec {
-            val numberFormat = if (locale.country.isNotEmpty()) {
+            val hasCountry = locale.country.isNotEmpty()
+            val numberFormat = if (hasCountry) {
                 NumberFormat.getCurrencyInstance(locale)
             } else {
                 NumberFormat.getNumberInstance(locale)
@@ -36,8 +38,14 @@ data class LocaleCurrencyFormatSpec(
 
             val maxFractionDigits = numberFormat.maximumFractionDigits.coerceAtLeast(0)
             val groupingSize = decimalFormat?.groupingSize?.takeIf { it > 0 } ?: 3
+            val currencySymbol = if (hasCountry) {
+                symbols?.currencySymbol.orEmpty()
+            } else {
+                ""
+            }
 
             return LocaleCurrencyFormatSpec(
+                currencySymbol = currencySymbol,
                 positivePrefix = decimalFormat?.positivePrefix.orEmpty(),
                 positiveSuffix = decimalFormat?.positiveSuffix.orEmpty(),
                 negativePrefix = decimalFormat?.negativePrefix ?: "-",
@@ -146,6 +154,7 @@ fun parseCurrencyInput(sanitized: String): BigDecimal? {
 
 class LocaleCurrencyVisualTransformation(
     private val spec: LocaleCurrencyFormatSpec,
+    private val includeAffixes: Boolean = true,
 ) : VisualTransformation {
 
     override fun filter(text: AnnotatedString): TransformedText {
@@ -155,8 +164,17 @@ class LocaleCurrencyVisualTransformation(
         }
 
         val isNegative = original.startsWith('-')
-        val prefix = if (isNegative) spec.negativePrefix else spec.positivePrefix
-        val suffix = if (isNegative) spec.negativeSuffix else spec.positiveSuffix
+        val prefix = when {
+            includeAffixes && isNegative -> spec.negativePrefix
+            includeAffixes -> spec.positivePrefix
+            isNegative -> "-"
+            else -> ""
+        }
+        val suffix = when {
+            includeAffixes && isNegative -> spec.negativeSuffix
+            includeAffixes -> spec.positiveSuffix
+            else -> ""
+        }
 
         val numberStart = if (isNegative) 1 else 0
         val dotIndex = original.indexOf('.', startIndex = numberStart)
@@ -231,7 +249,11 @@ class LocaleCurrencyVisualTransformation(
     }
 
     override fun equals(other: Any?): Boolean =
-        (this === other) || (other is LocaleCurrencyVisualTransformation && spec == other.spec)
+        (this === other) || (
+            (other is LocaleCurrencyVisualTransformation) &&
+                (spec == other.spec) &&
+                (includeAffixes == other.includeAffixes)
+            )
 
-    override fun hashCode(): Int = spec.hashCode()
+    override fun hashCode(): Int = (31 * spec.hashCode()) + includeAffixes.hashCode()
 }
