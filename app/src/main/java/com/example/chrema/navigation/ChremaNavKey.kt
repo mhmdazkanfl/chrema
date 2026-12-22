@@ -13,6 +13,21 @@ data object HomeNavKey : NavKey
 data object TransactionsNavKey : NavKey
 
 @Serializable
+data class AddTransactionNavKey(
+    val initialAccountId: Long? = null,
+    val duplicateFromTransactionId: Long? = null,
+) : NavKey
+
+@Serializable
+data class EditTransactionNavKey(val transactionId: Long) : NavKey
+
+@Serializable
+data class TransactionDetailNavKey(val transactionId: Long) : NavKey
+
+@Serializable
+data object ManageCategoriesNavKey : NavKey
+
+@Serializable
 data object AccountsNavKey : NavKey
 
 @Serializable

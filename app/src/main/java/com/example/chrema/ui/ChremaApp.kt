@@ -46,14 +46,22 @@ import com.example.chrema.feature.liabilities.liabilitiesEntry
 import com.example.chrema.feature.recurring.recurringBillsEntry
 import com.example.chrema.feature.reports.reportsAnalyticsEntry
 import com.example.chrema.feature.settings.settingsEntry
+import com.example.chrema.feature.transactions.addTransactionEntry
+import com.example.chrema.feature.transactions.editTransactionEntry
+import com.example.chrema.feature.transactions.manageCategoriesEntry
+import com.example.chrema.feature.transactions.transactionDetailEntry
 import com.example.chrema.feature.transactions.transactionsEntry
 import com.example.chrema.navigation.AccountDetailNavKey
 import com.example.chrema.navigation.AddAccountNavKey
+import com.example.chrema.navigation.AddTransactionNavKey
 import com.example.chrema.navigation.EditAccountNavKey
+import com.example.chrema.navigation.EditTransactionNavKey
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.ManageAccountGroupsNavKey
+import com.example.chrema.navigation.ManageCategoriesNavKey
 import com.example.chrema.navigation.Navigator
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
+import com.example.chrema.navigation.TransactionDetailNavKey
 import com.example.chrema.navigation.rememberNavigationState
 import com.example.chrema.ui.theme.ChremaTheme
 
@@ -77,7 +85,47 @@ fun ChremaApp(modifier: Modifier = Modifier) {
     val entryProvider = remember(navigator) {
         entryProvider {
             homeEntry()
-            transactionsEntry()
+            transactionsEntry(
+                onAddTransaction = {
+                    isMenuExpanded = false
+                    navigator.navigate(AddTransactionNavKey())
+                },
+                onTransactionClick = { transactionId ->
+                    isMenuExpanded = false
+                    navigator.navigate(TransactionDetailNavKey(transactionId))
+                },
+                onAddAccount = {
+                    isMenuExpanded = false
+                    navigator.navigate(AddAccountNavKey)
+                },
+                onManageCategories = {
+                    isMenuExpanded = false
+                    navigator.navigate(ManageCategoriesNavKey)
+                },
+            )
+            manageCategoriesEntry(onNavigateBack = navigator::goBack)
+            addTransactionEntry(
+                onNavigateBack = navigator::goBack,
+                onAddAccount = { navigator.navigate(AddAccountNavKey) },
+            )
+            editTransactionEntry(
+                onNavigateBack = navigator::goBack,
+                onAddAccount = { navigator.navigate(AddAccountNavKey) },
+            )
+            transactionDetailEntry(
+                onNavigateBack = navigator::goBack,
+                onEditTransaction = { transactionId ->
+                    navigator.navigate(EditTransactionNavKey(transactionId))
+                },
+                onDuplicateTransaction = { transactionId ->
+                    navigator.navigate(
+                        AddTransactionNavKey(duplicateFromTransactionId = transactionId),
+                    )
+                },
+                onAccountClick = { accountId ->
+                    navigator.navigate(AccountDetailNavKey(accountId))
+                },
+            )
             accountsEntry(
                 onAddAccount = {
                     isMenuExpanded = false

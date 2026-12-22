@@ -126,4 +126,141 @@
         <item quantity="one">%d account in this group will remain and no longer belong to a group.</item>
         <item quantity="other">%d accounts in this group will remain and no longer belong to a group.</item>
     </plurals>
+
+    <!-- Transactions -->
+    <string name="transactions_add_button">Add transaction</string>
+    <string name="transactions_categories_button">Categories</string>
+    <string name="transactions_manage_categories_action">Manage</string>
+    <string name="transactions_category_sheet_empty">No categories yet. Tap Manage to create your own.</string>
+    <string name="transactions_search_open">Search transactions</string>
+    <string name="transactions_search_close">Close search</string>
+    <string name="transactions_search_clear">Clear search</string>
+    <string name="transactions_search_placeholder">Search title, category, account, noteΓÇª</string>
+    <string name="transactions_previous_month">Previous month</string>
+    <string name="transactions_next_month">Next month</string>
+    <string name="transactions_change_period">Change period, currently %1$s</string>
+    <string name="transactions_period_picker_title">Select period</string>
+    <string name="transactions_period_this_month">This month</string>
+    <string name="transactions_period_last_month">Last month</string>
+    <string name="transactions_period_today">Today</string>
+    <string name="transactions_period_past_7_days">Past 7 days</string>
+    <string name="transactions_period_past_30_days">Past 30 days</string>
+    <string name="transactions_period_this_year">This year</string>
+    <string name="transactions_period_all_time">All time</string>
+    <string name="transactions_period_custom_range">Custom range</string>
+    <string name="transactions_period_custom_range_subtitle">Pick start and end dates</string>
+    <string name="transactions_summary_net_label">Net cash flow</string>
+    <string name="transactions_summary_income_label">Income</string>
+    <string name="transactions_summary_expense_label">Expense</string>
+    <string name="transactions_summary_transfers_label">Transfers: %1$s</string>
+    <plurals name="transactions_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <string name="transactions_filter_expense">Expense</string>
+    <string name="transactions_filter_income">Income</string>
+    <string name="transactions_filter_transfer">Transfer</string>
+    <string name="transactions_filter_account">Account</string>
+    <string name="transactions_filter_all_accounts">All accounts</string>
+    <string name="transactions_filter_category">Category</string>
+    <plurals name="transactions_filter_categories_count">
+        <item quantity="one">%d category</item>
+        <item quantity="other">%d categories</item>
+    </plurals>
+    <string name="transactions_filter_clear">Clear</string>
+    <string name="transactions_sort_newest">Newest</string>
+    <string name="transactions_sort_oldest">Oldest</string>
+    <string name="transactions_sort_highest">Highest</string>
+    <string name="transactions_sort_lowest">Lowest</string>
+    <string name="transactions_sort_sheet_title">Sort by</string>
+    <string name="transactions_account_sheet_title">Filter by account</string>
+    <string name="transactions_category_sheet_title">Filter by category</string>
+    <string name="transactions_category_sheet_clear">Clear</string>
+    <string name="transactions_category_sheet_done">Done</string>
+    <string name="transactions_date_today">Today</string>
+    <string name="transactions_date_yesterday">Yesterday</string>
+    <string name="transactions_transfer_route">%1$s ΓåÆ %2$s</string>
+    <string name="transactions_transfer_deleted_account">Deleted account</string>
+    <string name="transactions_empty_no_accounts_title">Create an account first</string>
+    <string name="transactions_empty_no_accounts_subtitle">Transactions update your account balances automatically. Add your first account to start tracking money flow.</string>
+    <string name="transactions_empty_title">No transactions yet</string>
+    <string name="transactions_empty_subtitle">Log your expenses, income, and transfers to see where your money goes in real time.</string>
+    <string name="transactions_empty_filtered_title">No matching transactions</string>
+    <string name="transactions_empty_filtered_subtitle">No transactions match your current period or filters.</string>
+    <string name="transactions_reset_filters_button">Reset filters</string>
+    <string name="transactions_view_all_time_button">View all time</string>
+    <string name="transactions_deleted_snackbar">Transaction deleted</string>
+    <string name="transactions_undo_action">Undo</string>
+
+    <!-- Category Management -->
+    <string name="manage_categories_title">Categories</string>
+    <string name="manage_categories_add_button">New category</string>
+    <string name="manage_categories_empty_expense_title">No expense categories yet</string>
+    <string name="manage_categories_empty_income_title">No income categories yet</string>
+    <string name="manage_categories_empty_subtitle">Create categories to organize your transactions and filter spending.</string>
+    <string name="manage_categories_no_transactions">No transactions</string>
+    <string name="manage_categories_rename_action">Rename %1$s</string>
+    <string name="manage_categories_delete_action">Delete %1$s</string>
+    <string name="manage_categories_rename_dialog_title">Rename category</string>
+    <string name="manage_categories_delete_dialog_title">Delete \"%1$s\"?</string>
+    <string name="manage_categories_delete_dialog_message_empty">This category has no transactions and will be permanently removed.</string>
+    <plurals name="manage_categories_delete_dialog_message_with_transactions">
+        <item quantity="one">%d transaction in this category will remain and no longer belong to a category.</item>
+        <item quantity="other">%d transactions in this category will remain and no longer belong to a category.</item>
+    </plurals>
+    <string name="create_expense_category_dialog_title">New expense category</string>
+    <string name="create_income_category_dialog_title">New income category</string>
+    <string name="create_category_dialog_subtitle">Use short, clear names to organize your transactions.</string>
+    <string name="create_category_name_label">Category name</string>
+    <string name="create_expense_category_placeholder">e.g. Dining Out</string>
+    <string name="create_income_category_placeholder">e.g. Side Project</string>
+    <string name="create_category_error_blank">Enter a category name</string>
+    <string name="create_category_error_duplicate">A category with this name already exists</string>
+
+    <!-- Add / Edit Transaction -->
+    <string name="add_transaction_title">Add transaction</string>
+    <string name="edit_transaction_title">Edit transaction</string>
+    <string name="add_transaction_amount_label">Amount</string>
+    <string name="add_transaction_amount_error_invalid">Enter an amount greater than zero</string>
+    <string name="add_transaction_category_label">Category</string>
+    <string name="add_transaction_category_placeholder">Optional</string>
+    <string name="add_transaction_category_none">No category</string>
+    <string name="add_transaction_category_create_action">Create new category</string>
+    <string name="add_transaction_account_label">Account</string>
+    <string name="add_transaction_from_account_label">From account</string>
+    <string name="add_transaction_to_account_label">To account</string>
+    <string name="add_transaction_account_placeholder">Select account</string>
+    <string name="add_transaction_account_error_required">Select an account</string>
+    <string name="add_transaction_destination_error_required">Select a destination account</string>
+    <string name="add_transaction_destination_error_same">Choose a different destination account</string>
+    <string name="add_transaction_transfer_need_two_accounts">Add another account to record transfers between accounts.</string>
+    <string name="add_transaction_swap_accounts">Swap accounts</string>
+    <string name="add_transaction_title_label">Title / Merchant</string>
+    <string name="add_transaction_title_placeholder_expense">Optional, e.g. Coffee Shop</string>
+    <string name="add_transaction_title_placeholder_income">Optional, e.g. Monthly Payroll</string>
+    <string name="add_transaction_title_placeholder_transfer">Optional, e.g. Monthly Savings</string>
+    <string name="add_transaction_date_label">Date</string>
+    <string name="add_transaction_pick_date">Pick date</string>
+    <string name="add_transaction_note_label">Note</string>
+    <string name="add_transaction_note_placeholder">Optional details or memo</string>
+    <string name="add_transaction_save_button">Save transaction</string>
+    <string name="edit_transaction_save_button">Save changes</string>
+
+    <!-- Transaction Detail -->
+    <string name="transaction_detail_title">Transaction</string>
+    <string name="transaction_detail_duplicate">Duplicate transaction</string>
+    <string name="transaction_detail_delete">Delete transaction</string>
+    <string name="transaction_detail_section_title">Transaction details</string>
+    <string name="transaction_detail_category_label">Category</string>
+    <string name="transaction_detail_no_category">None</string>
+    <string name="transaction_detail_account_label">Account</string>
+    <string name="transaction_detail_from_account_label">From account</string>
+    <string name="transaction_detail_to_account_label">To account</string>
+    <string name="transaction_detail_date_label">Date</string>
+    <string name="transaction_detail_note_label">Note</string>
+    <string name="transaction_detail_no_note">No note added</string>
+    <string name="transaction_detail_recorded_label">Recorded</string>
+    <string name="transaction_detail_not_found">Transaction not found</string>
+    <string name="transaction_delete_dialog_title">Delete transaction?</string>
+    <string name="transaction_delete_dialog_message">This will permanently remove the transaction and revert its effect on your account balance.</string>
 </resources>
