@@ -2,6 +2,7 @@
 - `minSdk = 35`, `compileSdk = 37`, `targetSdk = 37`.
 - Use Jetpack Navigation 3
 - Prefer Material 3 Expressive UI and components
+- When using Material 3 Expressive components, prioritize their expressive variants over their baseline Material 3 counterparts. Use baseline variants only when an expressive variant is unavailable or unsuitable.
 - Format monetary values with `formatCurrency()` using the device locale and apply `fontFeatureSettings = "tnum"` for tabular numerals.
 - Use Google Material Symbols for the icons with this configuration:
   - Weight: 300
