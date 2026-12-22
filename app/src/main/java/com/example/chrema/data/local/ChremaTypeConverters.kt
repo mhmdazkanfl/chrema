@@ -1,6 +1,7 @@
 package com.example.chrema.data.local
 
 import androidx.room3.ColumnTypeConverter
+import com.example.chrema.data.repository.TransactionType
 import java.math.BigDecimal
 
 class ChremaTypeConverters {
@@ -9,4 +10,10 @@ class ChremaTypeConverters {
 
     @ColumnTypeConverter
     fun toBigDecimal(value: String): BigDecimal = BigDecimal(value)
+
+    @ColumnTypeConverter
+    fun fromTransactionType(value: TransactionType): String = value.name
+
+    @ColumnTypeConverter
+    fun toTransactionType(value: String): TransactionType = TransactionType.valueOf(value)
 }

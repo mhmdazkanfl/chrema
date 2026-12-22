@@ -67,6 +67,7 @@ sealed interface RenameAccountGroupResult {
 }
 
 interface AccountsRepository {
+    fun observeAllAccounts(): Flow<List<Account>>
     fun observeAccountGroups(): Flow<List<AccountGroup>>
     fun observeAccountGroupsWithCounts(): Flow<List<AccountGroupWithCount>>
     fun observeAccountsOverview(): Flow<AccountsOverview>
@@ -95,6 +96,11 @@ class OfflineAccountsRepository(
     private val accountGroupDao: AccountGroupDao,
     private val accountDao: AccountDao,
 ) : AccountsRepository {
+
+    override fun observeAllAccounts(): Flow<List<Account>> =
+        accountDao.observeAll().map { entities ->
+            entities.map { entity -> entity.toDomain() }
+        }
 
     override fun observeAccountGroups(): Flow<List<AccountGroup>> =
         accountGroupDao.observeAll().map { entities ->
