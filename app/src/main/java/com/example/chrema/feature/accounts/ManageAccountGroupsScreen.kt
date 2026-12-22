@@ -25,18 +25,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,8 +48,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -95,12 +91,12 @@ fun EntryProviderScope<NavKey>.manageAccountGroupsEntry(
 
         ManageAccountGroupsScreen(
             uiState = uiState,
+            dialogGroupNameState = manageViewModel.dialogGroupNameState,
             onNavigateBack = onNavigateBack,
             onOpenCreateDialog = manageViewModel::onOpenCreateDialog,
             onOpenRenameDialog = manageViewModel::onOpenRenameDialog,
             onOpenDeleteDialog = manageViewModel::onOpenDeleteDialog,
             onDismissDialog = manageViewModel::onDismissDialog,
-            onDialogNameChange = manageViewModel::onDialogNameChange,
             onConfirmCreate = manageViewModel::onConfirmCreate,
             onConfirmRename = manageViewModel::onConfirmRename,
             onConfirmDelete = manageViewModel::onConfirmDelete,
@@ -111,12 +107,12 @@ fun EntryProviderScope<NavKey>.manageAccountGroupsEntry(
 @Composable
 fun ManageAccountGroupsScreen(
     uiState: ManageAccountGroupsUiState,
+    dialogGroupNameState: TextFieldState,
     onNavigateBack: () -> Unit,
     onOpenCreateDialog: () -> Unit,
     onOpenRenameDialog: (AccountGroup) -> Unit,
     onOpenDeleteDialog: (AccountGroupWithCount) -> Unit,
     onDismissDialog: () -> Unit,
-    onDialogNameChange: (String) -> Unit,
     onConfirmCreate: () -> Unit,
     onConfirmRename: () -> Unit,
     onConfirmDelete: () -> Unit,
@@ -206,28 +202,26 @@ fun ManageAccountGroupsScreen(
 
     when (val dialog = uiState.activeDialog) {
         is ManageGroupDialogState.Create -> {
-            GroupNameEditorDialog(
+            AccountGroupNameDialog(
                 title = stringResource(R.string.create_group_dialog_title),
                 subtitle = stringResource(R.string.create_group_dialog_subtitle),
                 confirmLabel = stringResource(R.string.action_create),
-                groupName = dialog.name,
+                groupNameState = dialogGroupNameState,
                 error = dialog.error,
                 isSubmitting = dialog.isSubmitting,
-                onGroupNameChange = onDialogNameChange,
                 onDismissRequest = onDismissDialog,
                 onConfirm = onConfirmCreate,
             )
         }
 
         is ManageGroupDialogState.Rename -> {
-            GroupNameEditorDialog(
+            AccountGroupNameDialog(
                 title = stringResource(R.string.manage_groups_rename_dialog_title),
                 subtitle = null,
                 confirmLabel = stringResource(R.string.action_save),
-                groupName = dialog.name,
+                groupNameState = dialogGroupNameState,
                 error = dialog.error,
                 isSubmitting = dialog.isSubmitting,
-                onGroupNameChange = onDialogNameChange,
                 onDismissRequest = onDismissDialog,
                 onConfirm = onConfirmRename,
             )
@@ -442,114 +436,6 @@ private fun ManageGroupsEmptyState(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun GroupNameEditorDialog(
-    title: String,
-    subtitle: String?,
-    confirmLabel: String,
-    groupName: String,
-    error: ManageGroupNameError?,
-    isSubmitting: Boolean,
-    onGroupNameChange: (String) -> Unit,
-    onDismissRequest: () -> Unit,
-    onConfirm: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    BasicAlertDialog(
-        onDismissRequest = onDismissRequest,
-        modifier = modifier,
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-
-                if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                OutlinedTextField(
-                    value = groupName,
-                    onValueChange = onGroupNameChange,
-                    label = { Text(text = stringResource(R.string.create_group_name_label)) },
-                    placeholder = {
-                        Text(text = stringResource(R.string.create_group_name_placeholder))
-                    },
-                    isError = error != null,
-                    supportingText = error?.let { groupError ->
-                        {
-                            Text(
-                                text = when (groupError) {
-                                    ManageGroupNameError.BLANK ->
-                                        stringResource(R.string.create_group_error_blank)
-
-                                    ManageGroupNameError.DUPLICATE ->
-                                        stringResource(R.string.create_group_error_duplicate)
-                                },
-                            )
-                        }
-                    },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Words,
-                        imeAction = ImeAction.Done,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { onConfirm() },
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = onDismissRequest,
-                        enabled = !isSubmitting,
-                    ) {
-                        Text(text = stringResource(R.string.action_cancel))
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Button(
-                        onClick = onConfirm,
-                        enabled = !isSubmitting,
-                    ) {
-                        Text(text = confirmLabel)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DeleteGroupConfirmDialog(
     item: AccountGroupWithCount,
@@ -667,12 +553,12 @@ private fun ManageAccountGroupsScreenPreview() {
                         ),
                     ),
                 ),
+                dialogGroupNameState = rememberTextFieldState(),
                 onNavigateBack = {},
                 onOpenCreateDialog = {},
                 onOpenRenameDialog = {},
                 onOpenDeleteDialog = {},
                 onDismissDialog = {},
-                onDialogNameChange = {},
                 onConfirmCreate = {},
                 onConfirmRename = {},
                 onConfirmDelete = {},

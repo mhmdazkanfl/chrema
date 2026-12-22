@@ -32,11 +32,6 @@ enum class AddAccountBalanceError {
     INVALID,
 }
 
-enum class CreateGroupError {
-    BLANK,
-    DUPLICATE,
-}
-
 @Immutable
 data class AddAccountUiState(
     val isEditMode: Boolean = false,
@@ -47,7 +42,7 @@ data class AddAccountUiState(
     val balanceError: AddAccountBalanceError? = null,
     val isSaving: Boolean = false,
     val isCreateGroupDialogOpen: Boolean = false,
-    val createGroupError: CreateGroupError? = null,
+    val createGroupError: AccountGroupNameError? = null,
     val isCreatingGroup: Boolean = false,
     val isSaved: Boolean = false,
 ) {
@@ -62,7 +57,7 @@ private data class AddAccountFormState(
     val balanceError: AddAccountBalanceError? = null,
     val isSaving: Boolean = false,
     val isCreateGroupDialogOpen: Boolean = false,
-    val createGroupError: CreateGroupError? = null,
+    val createGroupError: AccountGroupNameError? = null,
     val isCreatingGroup: Boolean = false,
     val isSaved: Boolean = false,
 )
@@ -195,7 +190,7 @@ class AddAccountViewModel(
         val trimmedName = newGroupNameState.text.toString().trim()
         if (trimmedName.isEmpty()) {
             formState.update { state ->
-                state.copy(createGroupError = CreateGroupError.BLANK)
+                state.copy(createGroupError = AccountGroupNameError.BLANK)
             }
             return
         }
@@ -224,7 +219,7 @@ class AddAccountViewModel(
                 CreateAccountGroupResult.BlankName -> {
                     formState.update { state ->
                         state.copy(
-                            createGroupError = CreateGroupError.BLANK,
+                            createGroupError = AccountGroupNameError.BLANK,
                             isCreatingGroup = false,
                         )
                     }
@@ -233,7 +228,7 @@ class AddAccountViewModel(
                 CreateAccountGroupResult.DuplicateName -> {
                     formState.update { state ->
                         state.copy(
-                            createGroupError = CreateGroupError.DUPLICATE,
+                            createGroupError = AccountGroupNameError.DUPLICATE,
                             isCreatingGroup = false,
                         )
                     }

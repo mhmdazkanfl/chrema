@@ -1,6 +1,10 @@
 package com.example.chrema.feature.accounts
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -16,14 +20,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-enum class ManageGroupNameError {
-    BLANK,
-    DUPLICATE,
-}
 
 @Immutable
 sealed interface ManageGroupDialogState {
@@ -31,16 +31,14 @@ sealed interface ManageGroupDialogState {
 
     @Immutable
     data class Create(
-        val name: String = "",
-        val error: ManageGroupNameError? = null,
+        val error: AccountGroupNameError? = null,
         override val isSubmitting: Boolean = false,
     ) : ManageGroupDialogState
 
     @Immutable
     data class Rename(
         val group: AccountGroup,
-        val name: String,
-        val error: ManageGroupNameError? = null,
+        val error: AccountGroupNameError? = null,
         override val isSubmitting: Boolean = false,
     ) : ManageGroupDialogState
 
@@ -64,6 +62,30 @@ class ManageAccountGroupsViewModel(
 
     private val dialogState = MutableStateFlow<ManageGroupDialogState?>(null)
 
+    val dialogGroupNameState: TextFieldState = TextFieldState()
+
+    init {
+        viewModelScope.launch {
+            snapshotFlow { dialogGroupNameState.text.toString() }
+                .drop(1)
+                .collect {
+                    dialogState.update { current ->
+                        when (current) {
+                            is ManageGroupDialogState.Create -> {
+                                if (current.error != null) current.copy(error = null) else current
+                            }
+
+                            is ManageGroupDialogState.Rename -> {
+                                if (current.error != null) current.copy(error = null) else current
+                            }
+
+                            is ManageGroupDialogState.Delete, null -> current
+                        }
+                    }
+                }
+        }
+    }
+
     val uiState: StateFlow<ManageAccountGroupsUiState> = combine(
         accountsRepository.observeAccountGroupsWithCounts(),
         dialogState,
@@ -80,14 +102,13 @@ class ManageAccountGroupsViewModel(
     )
 
     fun onOpenCreateDialog() {
+        dialogGroupNameState.clearText()
         dialogState.value = ManageGroupDialogState.Create()
     }
 
     fun onOpenRenameDialog(group: AccountGroup) {
-        dialogState.value = ManageGroupDialogState.Rename(
-            group = group,
-            name = group.name,
-        )
+        dialogGroupNameState.setTextAndPlaceCursorAtEnd(group.name)
+        dialogState.value = ManageGroupDialogState.Rename(group = group)
     }
 
     fun onOpenDeleteDialog(groupWithCount: AccountGroupWithCount) {
@@ -97,28 +118,18 @@ class ManageAccountGroupsViewModel(
     }
 
     fun onDismissDialog() {
-        dialogState.update { current ->
-            if (current?.isSubmitting == true) current else null
-        }
-    }
-
-    fun onDialogNameChange(value: String) {
-        dialogState.update { current ->
-            when (current) {
-                is ManageGroupDialogState.Create -> current.copy(name = value, error = null)
-                is ManageGroupDialogState.Rename -> current.copy(name = value, error = null)
-                is ManageGroupDialogState.Delete, null -> current
-            }
-        }
+        if (dialogState.value?.isSubmitting == true) return
+        dialogGroupNameState.clearText()
+        dialogState.value = null
     }
 
     fun onConfirmCreate() {
         val current = dialogState.value as? ManageGroupDialogState.Create ?: return
         if (current.isSubmitting) return
 
-        val trimmedName = current.name.trim()
+        val trimmedName = dialogGroupNameState.text.toString().trim()
         if (trimmedName.isEmpty()) {
-            dialogState.value = current.copy(error = ManageGroupNameError.BLANK)
+            dialogState.value = current.copy(error = AccountGroupNameError.BLANK)
             return
         }
 
@@ -126,20 +137,21 @@ class ManageAccountGroupsViewModel(
             dialogState.value = current.copy(isSubmitting = true, error = null)
             when (accountsRepository.createAccountGroup(trimmedName)) {
                 is CreateAccountGroupResult.Success -> {
+                    dialogGroupNameState.clearText()
                     dialogState.value = null
                 }
 
                 CreateAccountGroupResult.BlankName -> {
                     dialogState.value = current.copy(
                         isSubmitting = false,
-                        error = ManageGroupNameError.BLANK,
+                        error = AccountGroupNameError.BLANK,
                     )
                 }
 
                 CreateAccountGroupResult.DuplicateName -> {
                     dialogState.value = current.copy(
                         isSubmitting = false,
-                        error = ManageGroupNameError.DUPLICATE,
+                        error = AccountGroupNameError.DUPLICATE,
                     )
                 }
             }
@@ -150,9 +162,9 @@ class ManageAccountGroupsViewModel(
         val current = dialogState.value as? ManageGroupDialogState.Rename ?: return
         if (current.isSubmitting) return
 
-        val trimmedName = current.name.trim()
+        val trimmedName = dialogGroupNameState.text.toString().trim()
         if (trimmedName.isEmpty()) {
-            dialogState.value = current.copy(error = ManageGroupNameError.BLANK)
+            dialogState.value = current.copy(error = AccountGroupNameError.BLANK)
             return
         }
 
@@ -160,20 +172,21 @@ class ManageAccountGroupsViewModel(
             dialogState.value = current.copy(isSubmitting = true, error = null)
             when (accountsRepository.renameAccountGroup(current.group.id, trimmedName)) {
                 RenameAccountGroupResult.Success -> {
+                    dialogGroupNameState.clearText()
                     dialogState.value = null
                 }
 
                 RenameAccountGroupResult.BlankName -> {
                     dialogState.value = current.copy(
                         isSubmitting = false,
-                        error = ManageGroupNameError.BLANK,
+                        error = AccountGroupNameError.BLANK,
                     )
                 }
 
                 RenameAccountGroupResult.DuplicateName -> {
                     dialogState.value = current.copy(
                         isSubmitting = false,
-                        error = ManageGroupNameError.DUPLICATE,
+                        error = AccountGroupNameError.DUPLICATE,
                     )
                 }
             }
