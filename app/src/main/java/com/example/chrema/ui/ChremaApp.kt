@@ -145,6 +145,12 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 onEditAccount = { accountId ->
                     navigator.navigate(EditAccountNavKey(accountId))
                 },
+                onAddTransactionForAccount = { accountId ->
+                    navigator.navigate(AddTransactionNavKey(initialAccountId = accountId))
+                },
+                onTransactionClick = { transactionId ->
+                    navigator.navigate(TransactionDetailNavKey(transactionId))
+                },
             )
             addAccountEntry(onNavigateBack = navigator::goBack)
             editAccountEntry(onNavigateBack = navigator::goBack)

@@ -135,7 +135,7 @@
     <string name="transactions_search_open">Search transactions</string>
     <string name="transactions_search_close">Close search</string>
     <string name="transactions_search_clear">Clear search</string>
-    <string name="transactions_search_placeholder">Search title, category, account, noteΓÇª</string>
+    <string name="transactions_search_placeholder">Search title, category, account, note…</string>
     <string name="transactions_previous_month">Previous month</string>
     <string name="transactions_next_month">Next month</string>
     <string name="transactions_change_period">Change period, currently %1$s</string>
@@ -179,7 +179,7 @@
     <string name="transactions_category_sheet_done">Done</string>
     <string name="transactions_date_today">Today</string>
     <string name="transactions_date_yesterday">Yesterday</string>
-    <string name="transactions_transfer_route">%1$s ΓåÆ %2$s</string>
+    <string name="transactions_transfer_route">%1$s → %2$s</string>
     <string name="transactions_transfer_deleted_account">Deleted account</string>
     <string name="transactions_empty_no_accounts_title">Create an account first</string>
     <string name="transactions_empty_no_accounts_subtitle">Transactions update your account balances automatically. Add your first account to start tracking money flow.</string>
@@ -263,4 +263,9 @@
     <string name="transaction_detail_not_found">Transaction not found</string>
     <string name="transaction_delete_dialog_title">Delete transaction?</string>
     <string name="transaction_delete_dialog_message">This will permanently remove the transaction and revert its effect on your account balance.</string>
+
+    <!-- Account Detail Transactions Section -->
+    <string name="account_detail_recent_transactions_title">Recent transactions</string>
+    <string name="account_detail_add_transaction_button">Add</string>
+    <string name="account_detail_no_transactions">No transactions recorded for this account yet.</string>
 </resources>

@@ -48,6 +48,9 @@ import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.data.repository.AccountDetail
 import com.example.chrema.data.repository.AccountGroup
+import com.example.chrema.data.repository.TransactionRecord
+import com.example.chrema.feature.transactions.TransactionRowItem
+import com.example.chrema.feature.transactions.transactionRowShape
 import com.example.chrema.navigation.AccountDetailNavKey
 import com.example.chrema.ui.theme.ChremaTheme
 import java.math.BigDecimal
@@ -76,6 +79,8 @@ private val DetailBottomItemShape = RoundedCornerShape(
 fun EntryProviderScope<NavKey>.accountDetailEntry(
     onNavigateBack: () -> Unit,
     onEditAccount: (Long) -> Unit,
+    onAddTransactionForAccount: (Long) -> Unit,
+    onTransactionClick: (Long) -> Unit,
 ) {
     entry<AccountDetailNavKey> { (accountId) ->
         val detailViewModel: AccountDetailViewModel = viewModel(
@@ -87,6 +92,8 @@ fun EntryProviderScope<NavKey>.accountDetailEntry(
             uiState = uiState,
             onNavigateBack = onNavigateBack,
             onEditAccount = { onEditAccount(accountId) },
+            onAddTransaction = { onAddTransactionForAccount(accountId) },
+            onTransactionClick = onTransactionClick,
         )
     }
 }
@@ -96,6 +103,8 @@ fun AccountDetailScreen(
     uiState: AccountDetailUiState,
     onNavigateBack: () -> Unit,
     onEditAccount: () -> Unit,
+    onAddTransaction: () -> Unit,
+    onTransactionClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollState = rememberScrollState()
@@ -160,6 +169,15 @@ fun AccountDetailScreen(
                     AccountDetailsSection(
                         account = account,
                         locale = locale,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+
+                    AccountRecentTransactionsSection(
+                        accountId = account.id,
+                        transactions = uiState.recentTransactions,
+                        locale = locale,
+                        onAddTransaction = onAddTransaction,
+                        onTransactionClick = onTransactionClick,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -399,6 +417,79 @@ private fun AccountDetailFieldRow(
     }
 }
 
+@Composable
+private fun AccountRecentTransactionsSection(
+    accountId: Long,
+    transactions: List<TransactionRecord>,
+    locale: Locale,
+    onAddTransaction: () -> Unit,
+    onTransactionClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.account_detail_recent_transactions_title),
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+
+            FilledTonalButton(
+                onClick = onAddTransaction,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = stringResource(R.string.account_detail_add_transaction_button))
+            }
+        }
+
+        if (transactions.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Text(
+                    text = stringResource(R.string.account_detail_no_transactions),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(DETAIL_ITEM_GAP),
+            ) {
+                transactions.forEachIndexed { index, transaction ->
+                    TransactionRowItem(
+                        transaction = transaction,
+                        shape = transactionRowShape(index = index, count = transactions.size),
+                        locale = locale,
+                        onClick = { onTransactionClick(transaction.id) },
+                        perspectiveAccountId = accountId,
+                        showDateInsteadOfAccount = true,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Preview(name = "Account Detail - Light", showBackground = true)
 @Preview(
     name = "Account Detail - Dark",
@@ -423,6 +514,8 @@ private fun AccountDetailScreenPreview() {
                 ),
                 onNavigateBack = {},
                 onEditAccount = {},
+                onAddTransaction = {},
+                onTransactionClick = {},
             )
         }
     }

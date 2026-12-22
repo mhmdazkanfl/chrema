@@ -9,38 +9,44 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.chrema.ChremaApplication
 import com.example.chrema.data.repository.AccountDetail
 import com.example.chrema.data.repository.AccountsRepository
+import com.example.chrema.data.repository.TransactionRecord
+import com.example.chrema.data.repository.TransactionsRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 @Immutable
 data class AccountDetailUiState(
     val isLoading: Boolean = true,
     val account: AccountDetail? = null,
+    val recentTransactions: List<TransactionRecord> = emptyList(),
 )
 
 class AccountDetailViewModel(
     accountId: Long,
     accountsRepository: AccountsRepository,
+    transactionsRepository: TransactionsRepository,
 ) : ViewModel() {
 
-    val uiState: StateFlow<AccountDetailUiState> = accountsRepository
-        .observeAccountDetail(accountId)
-        .map { detail ->
-            AccountDetailUiState(
-                isLoading = false,
-                account = detail,
-            )
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = AccountDetailUiState(),
+    val uiState: StateFlow<AccountDetailUiState> = combine(
+        accountsRepository.observeAccountDetail(accountId),
+        transactionsRepository.observeTransactionsForAccount(accountId),
+    ) { detail, transactions ->
+        AccountDetailUiState(
+            isLoading = false,
+            account = detail,
+            recentTransactions = transactions.take(RECENT_TRANSACTIONS_LIMIT),
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = AccountDetailUiState(),
+    )
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
+        private const val RECENT_TRANSACTIONS_LIMIT = 15
 
         fun factory(accountId: Long): ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -50,6 +56,7 @@ class AccountDetailViewModel(
                 AccountDetailViewModel(
                     accountId = accountId,
                     accountsRepository = application.appContainer.accountsRepository,
+                    transactionsRepository = application.appContainer.transactionsRepository,
                 )
             }
         }
