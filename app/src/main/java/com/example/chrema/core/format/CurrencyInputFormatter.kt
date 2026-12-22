@@ -1,5 +1,9 @@
 package com.example.chrema.core.format
 
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.OffsetMapping
@@ -251,6 +255,99 @@ class LocaleCurrencyVisualTransformation(
     override fun equals(other: Any?): Boolean =
         (this === other) || (
             (other is LocaleCurrencyVisualTransformation) &&
+                (spec == other.spec) &&
+                (includeAffixes == other.includeAffixes)
+            )
+
+    override fun hashCode(): Int = (31 * spec.hashCode()) + includeAffixes.hashCode()
+}
+
+class LocaleCurrencyInputTransformation(
+    private val spec: LocaleCurrencyFormatSpec,
+) : InputTransformation {
+
+    override fun TextFieldBuffer.transformInput() {
+        val proposed = asCharSequence().toString()
+        val sanitized = sanitizeCurrencyInput(raw = proposed, spec = spec)
+        if (sanitized == proposed) return
+
+        if (sanitized == originalText.toString()) {
+            revertAllChanges()
+        } else {
+            replace(start = 0, end = length, text = sanitized)
+        }
+    }
+
+    override fun equals(other: Any?): Boolean =
+        (this === other) || (
+            (other is LocaleCurrencyInputTransformation) && (spec == other.spec)
+            )
+
+    override fun hashCode(): Int = spec.hashCode()
+}
+
+class LocaleCurrencyOutputTransformation(
+    private val spec: LocaleCurrencyFormatSpec,
+    private val includeAffixes: Boolean = true,
+) : OutputTransformation {
+
+    override fun TextFieldBuffer.transformOutput() {
+        if (length == 0) return
+
+        val isNegative = charAt(0) == '-'
+        val prefix = when {
+            includeAffixes && isNegative -> spec.negativePrefix
+            includeAffixes -> spec.positivePrefix
+            isNegative -> "-"
+            else -> ""
+        }
+        val suffix = when {
+            includeAffixes && isNegative -> spec.negativeSuffix
+            includeAffixes -> spec.positiveSuffix
+            else -> ""
+        }
+
+        val numberStart = if (isNegative) 1 else 0
+        var dotIndex = -1
+        for (i in numberStart until length) {
+            if (charAt(i) == '.') {
+                dotIndex = i
+                break
+            }
+        }
+
+        val intEnd = if (dotIndex >= 0) dotIndex else length
+        val integerLength = intEnd - numberStart
+
+        if (suffix.isNotEmpty()) {
+            insert(length, suffix)
+        }
+
+        if (dotIndex >= 0 && spec.decimalSeparator != '.') {
+            replace(dotIndex, dotIndex + 1, spec.decimalSeparator.toString())
+        }
+
+        if (spec.isGroupingUsed && integerLength > spec.groupingSize) {
+            var groupPos = intEnd - spec.groupingSize
+            val separator = spec.groupingSeparator.toString()
+            while (groupPos > numberStart) {
+                insert(groupPos, separator)
+                groupPos -= spec.groupingSize
+            }
+        }
+
+        if (isNegative) {
+            if (prefix != "-") {
+                replace(0, 1, prefix)
+            }
+        } else if (prefix.isNotEmpty()) {
+            insert(0, prefix)
+        }
+    }
+
+    override fun equals(other: Any?): Boolean =
+        (this === other) || (
+            (other is LocaleCurrencyOutputTransformation) &&
                 (spec == other.spec) &&
                 (includeAffixes == other.includeAffixes)
             )
