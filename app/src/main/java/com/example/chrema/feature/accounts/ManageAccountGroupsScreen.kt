@@ -2,8 +2,6 @@ package com.example.chrema.feature.accounts
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -31,7 +29,6 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +57,7 @@ import com.example.chrema.R
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.data.repository.AccountGroupWithCount
 import com.example.chrema.navigation.ManageAccountGroupsNavKey
+import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
 
 private val MANAGE_HORIZONTAL_PADDING = 20.dp
@@ -127,7 +125,8 @@ fun ManageAccountGroupsScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            ManageGroupsTopBar(
+            ChremaTopAppBar(
+                title = stringResource(R.string.manage_groups_title),
                 isScrolled = isScrolled,
                 onNavigateBack = onNavigateBack,
             )
@@ -237,63 +236,6 @@ fun ManageAccountGroupsScreen(
         }
 
         null -> Unit
-    }
-}
-
-@Composable
-private fun ManageGroupsTopBar(
-    isScrolled: Boolean,
-    onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isScrolled) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "manageGroupsTopBarColor",
-    )
-    val dividerAlpha by animateFloatAsState(
-        targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "manageGroupsTopBarDividerAlpha",
-    )
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = containerColor,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.action_back),
-                    )
-                }
-
-                Text(
-                    text = stringResource(R.string.manage_groups_title),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
-            )
-        }
     }
 }
 

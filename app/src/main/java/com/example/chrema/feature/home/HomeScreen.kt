@@ -1,12 +1,7 @@
 package com.example.chrema.feature.home
 
 import android.content.res.Configuration
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,8 +9,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,18 +22,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
 import com.example.chrema.navigation.HomeNavKey
+import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
 import java.time.LocalDate
 import java.util.Locale
@@ -183,67 +177,35 @@ private fun HomeStickyHeader(
     onToggleBalanceVisibility: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isScrolled) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "homeHeaderContainerColor",
-    )
-    val dividerAlpha by animateFloatAsState(
-        targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "homeHeaderDividerAlpha",
-    )
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = containerColor,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ChremaTopAppBar(
+        title = userName,
+        isScrolled = isScrolled,
+        modifier = modifier,
+        actions = {
+            FilledTonalIconButton(
+                onClick = onToggleBalanceVisibility,
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.padding(end = 12.dp),
             ) {
-                Text(
-                    text = userName,
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                Icon(
+                    painter = painterResource(
+                        if (isBalanceVisible) {
+                            R.drawable.ic_visibility
+                        } else {
+                            R.drawable.ic_visibility_off
+                        },
+                    ),
+                    contentDescription = stringResource(
+                        if (isBalanceVisible) {
+                            R.string.home_hide_balance
+                        } else {
+                            R.string.home_show_balance
+                        },
+                    ),
                 )
-
-                FilledTonalIconButton(onClick = onToggleBalanceVisibility) {
-                    Icon(
-                        painter = painterResource(
-                            if (isBalanceVisible) {
-                                R.drawable.ic_visibility
-                            } else {
-                                R.drawable.ic_visibility_off
-                            },
-                        ),
-                        contentDescription = stringResource(
-                            if (isBalanceVisible) {
-                                R.string.home_hide_balance
-                            } else {
-                                R.string.home_show_balance
-                            },
-                        ),
-                    )
-                }
             }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
-            )
-        }
-    }
+        },
+    )
 }
 
 private val PLACEHOLDER_LOREM_IPSUM_PARAGRAPHS = listOf(

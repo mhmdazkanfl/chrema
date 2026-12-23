@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,7 +45,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
@@ -60,8 +58,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.ToggleButtonSize
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.getSelectedDate
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -76,7 +72,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -98,6 +93,7 @@ import com.example.chrema.R
 import com.example.chrema.core.format.LocaleCurrencyFormatSpec
 import com.example.chrema.core.format.LocaleCurrencyOutputTransformation
 import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.core.format.sanitizeCurrencyInput
 import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.TransactionCategory
@@ -252,7 +248,7 @@ fun AddTransactionScreen(
             .fillMaxSize()
             .imePadding(),
     ) {
-        AddTransactionTopBar(
+        ChremaTopAppBar(
             title = stringResource(
                 if (uiState.isEditMode) {
                     R.string.edit_transaction_title
@@ -543,68 +539,6 @@ fun AddTransactionScreen(
             onDismissRequest = onDismissCreateCategoryDialog,
             onConfirm = onConfirmCreateCategory,
         )
-    }
-}
-
-@Composable
-private fun AddTransactionTopBar(
-    title: String,
-    isScrolled: Boolean,
-    onNavigateBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isScrolled) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "addTransactionTopBarColor",
-    )
-    val dividerAlpha by animateFloatAsState(
-        targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "addTransactionTopBarDividerAlpha",
-    )
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = containerColor,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                subtitle = {},
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                ),
-            )
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
-            )
-        }
     }
 }
 

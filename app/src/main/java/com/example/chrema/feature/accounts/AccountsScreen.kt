@@ -2,8 +2,6 @@ package com.example.chrema.feature.accounts
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -16,20 +14,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,7 +41,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -59,6 +55,10 @@ import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.data.repository.AccountGroupSection
 import com.example.chrema.navigation.AccountsNavKey
+import com.example.chrema.ui.ChremaEmptyState
+import com.example.chrema.ui.ChremaEmptyStateAction
+import com.example.chrema.ui.ChremaEmptyStateDefaults
+import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
 import java.math.BigDecimal
 import java.util.Locale
@@ -108,9 +108,15 @@ fun AccountsScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val isScrolled by remember {
+    val emptyScrollState = rememberScrollState()
+    val isEmptyState = !uiState.isLoading && !uiState.hasAccounts
+    val isScrolled by remember(isEmptyState) {
         derivedStateOf {
-            (listState.firstVisibleItemIndex > 0) || (listState.firstVisibleItemScrollOffset > 0)
+            if (isEmptyState) {
+                emptyScrollState.value > 0
+            } else {
+                (listState.firstVisibleItemIndex > 0) || (listState.firstVisibleItemScrollOffset > 0)
+            }
         }
     }
 
@@ -125,47 +131,85 @@ fun AccountsScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 96.dp),
-        ) {
-            stickyHeader(key = "accounts_header") {
+        if (isEmptyState) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 AccountsStickyHeader(
                     isScrolled = isScrolled,
                     onManageGroups = onManageGroups,
                 )
-            }
 
-            if (!uiState.isLoading && !uiState.hasAccounts) {
-                item(key = "accounts_empty") {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(emptyScrollState)
+                        .padding(
+                            start = SECTION_HORIZONTAL_PADDING,
+                            end = SECTION_HORIZONTAL_PADDING,
+                            top = 16.dp,
+                            bottom = 36.dp,
+                        ),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
                     AccountsEmptyState(
                         onAddAccount = onAddAccount,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
-            } else if (uiState.hasAccounts) {
-                item(key = "accounts_summary") {
-                    TotalBalanceSummaryCard(
-                        totalBalance = uiState.totalBalance,
-                        locale = locale,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING,
-                                top = 12.dp,
-                                bottom = 20.dp,
-                            ),
+            }
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 96.dp),
+            ) {
+                stickyHeader(key = "accounts_header") {
+                    AccountsStickyHeader(
+                        isScrolled = isScrolled,
+                        onManageGroups = onManageGroups,
                     )
                 }
 
-                if (uiState.ungroupedAccounts.isNotEmpty()) {
-                    item(key = "accounts_ungrouped") {
-                        UngroupedAccountsSection(
-                            accounts = uiState.ungroupedAccounts,
+                if (uiState.hasAccounts) {
+                    item(key = "accounts_summary") {
+                        TotalBalanceSummaryCard(
+                            totalBalance = uiState.totalBalance,
+                            locale = locale,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = SECTION_HORIZONTAL_PADDING,
+                                    end = SECTION_HORIZONTAL_PADDING,
+                                    top = 12.dp,
+                                    bottom = 20.dp,
+                                ),
+                        )
+                    }
+
+                    if (uiState.ungroupedAccounts.isNotEmpty()) {
+                        item(key = "accounts_ungrouped") {
+                            UngroupedAccountsSection(
+                                accounts = uiState.ungroupedAccounts,
+                                locale = locale,
+                                onAccountClick = onAccountClick,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = SECTION_HORIZONTAL_PADDING,
+                                        end = SECTION_HORIZONTAL_PADDING,
+                                        bottom = 20.dp,
+                                    ),
+                            )
+                        }
+                    }
+
+                    items(
+                        items = uiState.groups,
+                        key = { section -> "group_${section.group.id}" },
+                    ) { section ->
+                        AccountGroupCardSection(
+                            section = section,
                             locale = locale,
                             onAccountClick = onAccountClick,
                             modifier = Modifier
@@ -177,24 +221,6 @@ fun AccountsScreen(
                                 ),
                         )
                     }
-                }
-
-                items(
-                    items = uiState.groups,
-                    key = { section -> "group_${section.group.id}" },
-                ) { section ->
-                    AccountGroupCardSection(
-                        section = section,
-                        locale = locale,
-                        onAccountClick = onAccountClick,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING,
-                                bottom = 20.dp,
-                            ),
-                    )
                 }
             }
         }
@@ -232,61 +258,27 @@ private fun AccountsStickyHeader(
     onManageGroups: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isScrolled) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "accountsHeaderContainerColor",
-    )
-    val dividerAlpha by animateFloatAsState(
-        targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "accountsHeaderDividerAlpha",
-    )
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = containerColor,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ChremaTopAppBar(
+        title = stringResource(R.string.nav_accounts),
+        isScrolled = isScrolled,
+        modifier = modifier,
+        actions = {
+            FilledTonalButton(
+                onClick = onManageGroups,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.padding(end = 12.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.nav_accounts),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                Icon(
+                    painter = painterResource(R.drawable.ic_folder),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
                 )
-
-                FilledTonalButton(
-                    onClick = onManageGroups,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_folder),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.accounts_manage_groups_button))
-                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = stringResource(R.string.accounts_manage_groups_button))
             }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
-            )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -490,63 +482,19 @@ private fun AccountsEmptyState(
     onAddAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    ChremaEmptyState(
+        iconRes = R.drawable.ic_accounts_outlined,
+        title = stringResource(R.string.accounts_empty_title),
+        description = stringResource(R.string.accounts_empty_subtitle),
+        primaryAction = ChremaEmptyStateAction(
+            label = stringResource(R.string.accounts_add_button),
+            onClick = onAddAccount,
+            iconRes = R.drawable.ic_add,
+        ),
+        colors = ChremaEmptyStateDefaults.secondaryColors(),
+        badgePolygons = ChremaEmptyStateDefaults.SecondaryPolygons,
         modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_accounts_outlined),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.accounts_empty_title),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(R.string.accounts_empty_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(onClick = onAddAccount) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.accounts_add_button))
-            }
-        }
-    }
+    )
 }
 
 private fun accountRowShape(index: Int, count: Int): Shape = when {
@@ -624,6 +572,11 @@ private fun AccountsScreenPopulatedPreview() {
 }
 
 @Preview(name = "Empty - Light", showBackground = true)
+@Preview(
+    name = "Empty - Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
 @Composable
 private fun AccountsScreenEmptyPreview() {
     ChremaTheme {

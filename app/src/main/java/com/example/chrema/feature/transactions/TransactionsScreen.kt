@@ -2,7 +2,6 @@ package com.example.chrema.feature.transactions
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,14 +32,13 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -59,9 +56,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -85,7 +79,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -102,6 +95,12 @@ import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.navigation.TransactionsNavKey
+import com.example.chrema.ui.ChremaEmptyState
+import com.example.chrema.ui.ChremaEmptyStateAction
+import com.example.chrema.ui.ChremaEmptyStateActionStyle
+import com.example.chrema.ui.ChremaEmptyStateDefaults
+import com.example.chrema.ui.ChremaEmptyStateSize
+import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
@@ -180,9 +179,15 @@ fun TransactionsScreen(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val isScrolled by remember {
+    val emptyScrollState = rememberScrollState()
+    val isFullEmptyState = !uiState.isLoading && (!uiState.hasAccounts || !uiState.hasAnyTransactions)
+    val isScrolled by remember(isFullEmptyState) {
         derivedStateOf {
-            (listState.firstVisibleItemIndex > 0) || (listState.firstVisibleItemScrollOffset > 0)
+            if (isFullEmptyState) {
+                emptyScrollState.value > 0
+            } else {
+                (listState.firstVisibleItemIndex > 0) || (listState.firstVisibleItemScrollOffset > 0)
+            }
         }
     }
 
@@ -220,167 +225,190 @@ fun TransactionsScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 104.dp),
-        ) {
-            stickyHeader(key = "transactions_header") {
+        if (isFullEmptyState) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 TransactionsStickyHeader(
                     isScrolled = isScrolled,
-                    showSearchAction = uiState.hasAnyTransactions,
-                    isSearchExpanded = isSearchExpanded,
+                    showSearchAction = false,
+                    isSearchExpanded = false,
                     searchQueryState = searchQueryState,
                     onManageCategories = onManageCategories,
-                    onToggleSearch = {
-                        if (isSearchExpanded) {
-                            isSearchExpanded = false
-                            if (searchQueryState.text.isNotEmpty()) {
-                                onClearSearchQuery()
-                            }
-                        } else {
-                            isSearchExpanded = true
-                        }
-                    },
+                    onToggleSearch = {},
                     onClearSearch = onClearSearchQuery,
                 )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(emptyScrollState)
+                        .padding(
+                            start = SECTION_HORIZONTAL_PADDING,
+                            end = SECTION_HORIZONTAL_PADDING,
+                            top = 16.dp,
+                            bottom = 36.dp,
+                        ),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (!uiState.hasAccounts) {
+                        TransactionsNoAccountsEmptyState(
+                            onAddAccount = onAddAccount,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        TransactionsEmptyState(
+                            onAddTransaction = onAddTransaction,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
-
-            if (!uiState.isLoading && !uiState.hasAccounts) {
-                item(key = "transactions_no_accounts") {
-                    TransactionsNoAccountsEmptyState(
-                        onAddAccount = onAddAccount,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 24.dp),
-                    )
-                }
-            } else if (!uiState.isLoading && !uiState.hasAnyTransactions) {
-                item(key = "transactions_empty") {
-                    TransactionsEmptyState(
-                        onAddTransaction = onAddTransaction,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 24.dp),
-                    )
-                }
-            } else if (!uiState.isLoading) {
-                item(key = "transactions_period_bar") {
-                    PeriodNavigatorBar(
-                        dateFilter = uiState.filterState.dateFilter,
-                        today = today,
-                        locale = locale,
-                        onPreviousMonth = { onStepMonth(-1L) },
-                        onNextMonth = { onStepMonth(1L) },
-                        onOpenPeriodPicker = { activeModal = ActiveTransactionModal.PERIOD_PICKER },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING,
-                                top = 12.dp,
-                                bottom = 12.dp,
-                            ),
-                    )
-                }
-
-                item(key = "transactions_summary") {
-                    TransactionsSummaryCard(
-                        summary = uiState.summary,
-                        locale = locale,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING,
-                                bottom = 14.dp,
-                            ),
-                    )
-                }
-
-                item(key = "transactions_filters") {
-                    TransactionsFilterRow(
-                        filterState = uiState.filterState,
-                        categories = uiState.categories,
-                        selectedAccountName = uiState.selectedAccount?.name,
-                        onSelectType = onSelectType,
-                        onOpenAccountSheet = { activeModal = ActiveTransactionModal.ACCOUNT_FILTER },
-                        onOpenCategorySheet = { activeModal = ActiveTransactionModal.CATEGORY_FILTER },
-                        onOpenSortSheet = { activeModal = ActiveTransactionModal.SORT_ORDER },
-                        onClearFilters = {
-                            isSearchExpanded = false
-                            onResetSecondaryFilters()
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 104.dp),
+            ) {
+                stickyHeader(key = "transactions_header") {
+                    TransactionsStickyHeader(
+                        isScrolled = isScrolled,
+                        showSearchAction = uiState.hasAnyTransactions,
+                        isSearchExpanded = isSearchExpanded,
+                        searchQueryState = searchQueryState,
+                        onManageCategories = onManageCategories,
+                        onToggleSearch = {
+                            if (isSearchExpanded) {
+                                isSearchExpanded = false
+                                if (searchQueryState.text.isNotEmpty()) {
+                                    onClearSearchQuery()
+                                }
+                            } else {
+                                isSearchExpanded = true
+                            }
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 16.dp),
+                        onClearSearch = onClearSearchQuery,
                     )
                 }
 
-                if (uiState.flatTransactions.isEmpty()) {
-                    item(key = "transactions_filtered_empty") {
-                        TransactionsFilteredEmptyState(
-                            hasSecondaryFilters = uiState.filterState.hasActiveSecondaryFilters,
-                            isAllTime = uiState.filterState.dateFilter is TransactionDateFilter.AllTime,
-                            onResetFilters = {
-                                isSearchExpanded = false
-                                onResetSecondaryFilters()
-                            },
-                            onViewAllTime = {
-                                isSearchExpanded = false
-                                onViewAllTime()
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 16.dp),
-                        )
-                    }
-                } else if (uiState.isAmountSortActive) {
-                    itemsIndexed(
-                        items = uiState.flatTransactions,
-                        key = { _, tx -> "flat_tx_${tx.id}" },
-                    ) { index, transaction ->
-                        val shapes = ListItemDefaults.segmentedShapes(
-                            index = index,
-                            count = uiState.flatTransactions.size,
-                        )
-                        SwipeableTransactionRow(
-                            transaction = transaction,
-                            shapes = shapes,
-                            locale = locale,
-                            showDateInsteadOfAccount = false,
-                            onClick = { onTransactionClick(transaction.id) },
-                            onDelete = { onDeleteTransaction(transaction.id) },
-                            modifier = Modifier.padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING,
-                                bottom = if (index == uiState.flatTransactions.lastIndex) {
-                                    0.dp
-                                } else {
-                                    ListItemDefaults.SegmentedGap
-                                },
-                            ),
-                        )
-                    }
-                } else {
-                    items(
-                        items = uiState.dayGroups,
-                        key = { group -> "day_${group.date}" },
-                    ) { dayGroup ->
-                        TransactionDayGroupSection(
-                            dayGroup = dayGroup,
+                if (!uiState.isLoading) {
+                    item(key = "transactions_period_bar") {
+                        PeriodNavigatorBar(
+                            dateFilter = uiState.filterState.dateFilter,
                             today = today,
                             locale = locale,
-                            onTransactionClick = onTransactionClick,
-                            onDeleteTransaction = onDeleteTransaction,
+                            onPreviousMonth = { onStepMonth(-1L) },
+                            onNextMonth = { onStepMonth(1L) },
+                            onOpenPeriodPicker = { activeModal = ActiveTransactionModal.PERIOD_PICKER },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
                                     start = SECTION_HORIZONTAL_PADDING,
                                     end = SECTION_HORIZONTAL_PADDING,
-                                    bottom = 18.dp,
+                                    top = 12.dp,
+                                    bottom = 12.dp,
                                 ),
                         )
+                    }
+
+                    item(key = "transactions_summary") {
+                        TransactionsSummaryCard(
+                            summary = uiState.summary,
+                            locale = locale,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = SECTION_HORIZONTAL_PADDING,
+                                    end = SECTION_HORIZONTAL_PADDING,
+                                    bottom = 14.dp,
+                                ),
+                        )
+                    }
+
+                    item(key = "transactions_filters") {
+                        TransactionsFilterRow(
+                            filterState = uiState.filterState,
+                            categories = uiState.categories,
+                            selectedAccountName = uiState.selectedAccount?.name,
+                            onSelectType = onSelectType,
+                            onOpenAccountSheet = { activeModal = ActiveTransactionModal.ACCOUNT_FILTER },
+                            onOpenCategorySheet = { activeModal = ActiveTransactionModal.CATEGORY_FILTER },
+                            onOpenSortSheet = { activeModal = ActiveTransactionModal.SORT_ORDER },
+                            onClearFilters = {
+                                isSearchExpanded = false
+                                onResetSecondaryFilters()
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp),
+                        )
+                    }
+
+                    if (uiState.flatTransactions.isEmpty()) {
+                        item(key = "transactions_filtered_empty") {
+                            TransactionsFilteredEmptyState(
+                                hasSecondaryFilters = uiState.filterState.hasActiveSecondaryFilters,
+                                isAllTime = uiState.filterState.dateFilter is TransactionDateFilter.AllTime,
+                                onResetFilters = {
+                                    isSearchExpanded = false
+                                    onResetSecondaryFilters()
+                                },
+                                onViewAllTime = {
+                                    isSearchExpanded = false
+                                    onViewAllTime()
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 16.dp),
+                            )
+                        }
+                    } else if (uiState.isAmountSortActive) {
+                        itemsIndexed(
+                            items = uiState.flatTransactions,
+                            key = { _, tx -> "flat_tx_${tx.id}" },
+                        ) { index, transaction ->
+                            val shapes = ListItemDefaults.segmentedShapes(
+                                index = index,
+                                count = uiState.flatTransactions.size,
+                            )
+                            SwipeableTransactionRow(
+                                transaction = transaction,
+                                shapes = shapes,
+                                locale = locale,
+                                showDateInsteadOfAccount = false,
+                                onClick = { onTransactionClick(transaction.id) },
+                                onDelete = { onDeleteTransaction(transaction.id) },
+                                modifier = Modifier.padding(
+                                    start = SECTION_HORIZONTAL_PADDING,
+                                    end = SECTION_HORIZONTAL_PADDING,
+                                    bottom = if (index == uiState.flatTransactions.lastIndex) {
+                                        0.dp
+                                    } else {
+                                        ListItemDefaults.SegmentedGap
+                                    },
+                                ),
+                            )
+                        }
+                    } else {
+                        items(
+                            items = uiState.dayGroups,
+                            key = { group -> "day_${group.date}" },
+                        ) { dayGroup ->
+                            TransactionDayGroupSection(
+                                dayGroup = dayGroup,
+                                today = today,
+                                locale = locale,
+                                onTransactionClick = onTransactionClick,
+                                onDeleteTransaction = onDeleteTransaction,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = SECTION_HORIZONTAL_PADDING,
+                                        end = SECTION_HORIZONTAL_PADDING,
+                                        bottom = 18.dp,
+                                    ),
+                            )
+                        }
                     }
                 }
             }
@@ -484,85 +512,53 @@ private fun TransactionsStickyHeader(
     onClearSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val containerColor by animateColorAsState(
-        targetValue = if (isScrolled || isSearchExpanded) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "transactionsHeaderContainerColor",
-    )
-    val dividerAlpha by animateFloatAsState(
-        targetValue = if (isScrolled || isSearchExpanded) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-        label = "transactionsHeaderDividerAlpha",
-    )
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = containerColor,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.nav_transactions),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+    ChremaTopAppBar(
+        title = stringResource(R.string.nav_transactions),
+        isScrolled = isScrolled || isSearchExpanded,
+        modifier = modifier,
+        actions = {
+            Row(
+                modifier = Modifier.padding(end = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = onManageCategories,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_category),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
                     )
-                },
-                subtitle = {},
-                actions = {
-                    Row(
-                        modifier = Modifier.padding(end = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = stringResource(R.string.transactions_categories_button))
+                }
+
+                if (showSearchAction) {
+                    FilledTonalIconToggleButton(
+                        checked = isSearchExpanded,
+                        onCheckedChange = { onToggleSearch() },
+                        shapes = IconButtonDefaults.toggleableShapes(),
                     ) {
-                        FilledTonalButton(
-                            onClick = onManageCategories,
-                            shapes = ButtonDefaults.shapes(),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_category),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(text = stringResource(R.string.transactions_categories_button))
-                        }
-
-                        if (showSearchAction) {
-                            FilledTonalIconToggleButton(
-                                checked = isSearchExpanded,
-                                onCheckedChange = { onToggleSearch() },
-                                shapes = IconButtonDefaults.toggleableShapes(),
-                            ) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isSearchExpanded) R.drawable.ic_close else R.drawable.ic_search,
-                                    ),
-                                    contentDescription = stringResource(
-                                        if (isSearchExpanded) {
-                                            R.string.transactions_search_close
-                                        } else {
-                                            R.string.transactions_search_open
-                                        },
-                                    ),
-                                )
-                            }
-                        }
+                        Icon(
+                            painter = painterResource(
+                                if (isSearchExpanded) R.drawable.ic_close else R.drawable.ic_search,
+                            ),
+                            contentDescription = stringResource(
+                                if (isSearchExpanded) {
+                                    R.string.transactions_search_close
+                                } else {
+                                    R.string.transactions_search_open
+                                },
+                            ),
+                        )
                     }
-                },
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                ),
-            )
-
+                }
+            }
+        },
+        bottomContent = {
             AnimatedVisibility(
                 visible = showSearchAction && isSearchExpanded,
                 enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) +
@@ -614,12 +610,8 @@ private fun TransactionsStickyHeader(
                         ),
                 )
             }
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
-            )
-        }
-    }
+        },
+    )
 }
 
 @Composable
@@ -1228,66 +1220,19 @@ private fun TransactionsNoAccountsEmptyState(
     onAddAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    ChremaEmptyState(
+        iconRes = R.drawable.ic_accounts_outlined,
+        title = stringResource(R.string.transactions_empty_no_accounts_title),
+        description = stringResource(R.string.transactions_empty_no_accounts_subtitle),
+        primaryAction = ChremaEmptyStateAction(
+            label = stringResource(R.string.accounts_add_button),
+            onClick = onAddAccount,
+            iconRes = R.drawable.ic_add,
+        ),
+        colors = ChremaEmptyStateDefaults.secondaryColors(),
+        badgePolygons = ChremaEmptyStateDefaults.SecondaryPolygons,
         modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 36.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_accounts_outlined),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.transactions_empty_no_accounts_title),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(R.string.transactions_empty_no_accounts_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = onAddAccount,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.accounts_add_button))
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -1295,66 +1240,19 @@ private fun TransactionsEmptyState(
     onAddTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    ChremaEmptyState(
+        iconRes = R.drawable.ic_transactions_outlined,
+        title = stringResource(R.string.transactions_empty_title),
+        description = stringResource(R.string.transactions_empty_subtitle),
+        primaryAction = ChremaEmptyStateAction(
+            label = stringResource(R.string.transactions_add_button),
+            onClick = onAddTransaction,
+            iconRes = R.drawable.ic_add,
+        ),
+        colors = ChremaEmptyStateDefaults.colors(),
+        badgePolygons = ChremaEmptyStateDefaults.PrimaryPolygons,
         modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 36.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.size(56.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_transactions_outlined),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(28.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = stringResource(R.string.transactions_empty_title),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = stringResource(R.string.transactions_empty_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = onAddTransaction,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.transactions_add_button))
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -1365,55 +1263,35 @@ private fun TransactionsFilteredEmptyState(
     onViewAllTime: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.transactions_empty_filtered_title),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = stringResource(R.string.transactions_empty_filtered_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (hasSecondaryFilters) {
-                    FilledTonalButton(
-                        onClick = onResetFilters,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(text = stringResource(R.string.transactions_reset_filters_button))
-                    }
-                }
-                if (!isAllTime) {
-                    TextButton(
-                        onClick = onViewAllTime,
-                        shapes = ButtonDefaults.shapes(),
-                    ) {
-                        Text(text = stringResource(R.string.transactions_view_all_time_button))
-                    }
-                }
-            }
-        }
+    val resetFiltersAction = if (hasSecondaryFilters) {
+        ChremaEmptyStateAction(
+            label = stringResource(R.string.transactions_reset_filters_button),
+            onClick = onResetFilters,
+        )
+    } else {
+        null
     }
+    val viewAllTimeAction = if (!isAllTime) {
+        ChremaEmptyStateAction(
+            label = stringResource(R.string.transactions_view_all_time_button),
+            onClick = onViewAllTime,
+        )
+    } else {
+        null
+    }
+
+    ChremaEmptyState(
+        iconRes = R.drawable.ic_search,
+        title = stringResource(R.string.transactions_empty_filtered_title),
+        description = stringResource(R.string.transactions_empty_filtered_subtitle),
+        primaryAction = resetFiltersAction ?: viewAllTimeAction,
+        secondaryAction = if (resetFiltersAction != null) viewAllTimeAction else null,
+        size = ChremaEmptyStateSize.Compact,
+        colors = ChremaEmptyStateDefaults.tertiaryColors(),
+        badgePolygons = ChremaEmptyStateDefaults.TertiaryPolygons,
+        primaryActionStyle = ChremaEmptyStateActionStyle.Tonal,
+        modifier = modifier,
+    )
 }
 
 @Preview(name = "Populated - Light", showBackground = true)
@@ -1530,6 +1408,11 @@ private fun TransactionsScreenPopulatedPreview() {
 }
 
 @Preview(name = "Empty - Light", showBackground = true)
+@Preview(
+    name = "Empty - Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
 @Composable
 private fun TransactionsScreenEmptyPreview() {
     ChremaTheme {
