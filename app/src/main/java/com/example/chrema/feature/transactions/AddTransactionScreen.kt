@@ -7,66 +7,88 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldLabelPosition
+import androidx.compose.material3.ToggleButtonSize
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.getSelectedDate
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -74,7 +96,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
 import com.example.chrema.core.format.LocaleCurrencyFormatSpec
-import com.example.chrema.core.format.LocaleCurrencyVisualTransformation
+import com.example.chrema.core.format.LocaleCurrencyOutputTransformation
 import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.core.format.sanitizeCurrencyInput
 import com.example.chrema.data.repository.Account
@@ -82,6 +104,7 @@ import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.navigation.AddTransactionNavKey
 import com.example.chrema.navigation.EditTransactionNavKey
+import com.example.chrema.ui.DropdownOptionsScrollColumn
 import com.example.chrema.ui.theme.ChremaTheme
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -89,6 +112,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val FORM_HORIZONTAL_PADDING = 20.dp
+private val MENU_SHADOW_HORIZONTAL_PADDING = 8.dp
+private val MENU_SHADOW_TOP_PADDING = 4.dp
+private val MENU_SHADOW_BOTTOM_PADDING = 12.dp
 
 fun EntryProviderScope<NavKey>.addTransactionEntry(
     onNavigateBack: () -> Unit,
@@ -145,20 +171,20 @@ private fun TransactionFormRoute(
 
     AddTransactionScreen(
         uiState = uiState,
+        amountState = formViewModel.amountState,
+        titleState = formViewModel.titleState,
+        noteState = formViewModel.noteState,
+        newCategoryNameState = formViewModel.newCategoryNameState,
         onNavigateBack = onNavigateBack,
         onAddAccount = onAddAccount,
         onTypeSelected = formViewModel::onTypeSelected,
-        onAmountInputChange = formViewModel::onAmountInputChange,
         onCategorySelected = formViewModel::onCategorySelected,
         onOpenCreateCategoryDialog = formViewModel::onOpenCreateCategoryDialog,
         onDismissCreateCategoryDialog = formViewModel::onDismissCreateCategoryDialog,
-        onNewCategoryNameChange = formViewModel::onNewCategoryNameChange,
         onConfirmCreateCategory = formViewModel::onConfirmCreateCategory,
         onAccountSelected = formViewModel::onAccountSelected,
         onDestinationAccountSelected = formViewModel::onDestinationAccountSelected,
         onSwapTransferAccounts = formViewModel::onSwapTransferAccounts,
-        onTitleChange = formViewModel::onTitleChange,
-        onNoteChange = formViewModel::onNoteChange,
         onDateSelected = formViewModel::onDateSelected,
         onSaveTransaction = formViewModel::onSaveTransaction,
     )
@@ -167,20 +193,20 @@ private fun TransactionFormRoute(
 @Composable
 fun AddTransactionScreen(
     uiState: AddTransactionUiState,
+    amountState: TextFieldState,
+    titleState: TextFieldState,
+    noteState: TextFieldState,
+    newCategoryNameState: TextFieldState,
     onNavigateBack: () -> Unit,
     onAddAccount: () -> Unit,
     onTypeSelected: (TransactionType) -> Unit,
-    onAmountInputChange: (String) -> Unit,
     onCategorySelected: (Long?) -> Unit,
     onOpenCreateCategoryDialog: () -> Unit,
     onDismissCreateCategoryDialog: () -> Unit,
-    onNewCategoryNameChange: (String) -> Unit,
     onConfirmCreateCategory: () -> Unit,
     onAccountSelected: (Long) -> Unit,
     onDestinationAccountSelected: (Long) -> Unit,
     onSwapTransferAccounts: () -> Unit,
-    onTitleChange: (String) -> Unit,
-    onNoteChange: (String) -> Unit,
     onDateSelected: (LocalDate) -> Unit,
     onSaveTransaction: () -> Unit,
     modifier: Modifier = Modifier,
@@ -198,8 +224,11 @@ fun AddTransactionScreen(
         }
     }
     val currencySpec = remember(locale) { LocaleCurrencyFormatSpec.forLocale(locale) }
-    val currencyVisualTransformation = remember(currencySpec) {
-        LocaleCurrencyVisualTransformation(
+    val currencyInputTransformation = remember(currencySpec) {
+        PositiveCurrencyInputTransformation(currencySpec)
+    }
+    val currencyOutputTransformation = remember(currencySpec) {
+        LocaleCurrencyOutputTransformation(
             spec = currencySpec,
             includeAffixes = false,
         )
@@ -251,15 +280,13 @@ fun AddTransactionScreen(
 
             HeroAmountCard(
                 type = uiState.type,
-                amountInput = uiState.amountInput,
+                amountState = amountState,
                 currencySymbol = currencySpec.currencySymbol,
                 zeroPlaceholder = zeroPlaceholder,
-                currencyVisualTransformation = currencyVisualTransformation,
+                currencyInputTransformation = currencyInputTransformation,
+                currencyOutputTransformation = currencyOutputTransformation,
                 textFieldColors = textFieldColors,
                 error = uiState.amountError,
-                onAmountChange = { raw ->
-                    onAmountInputChange(sanitizeCurrencyInput(raw = raw, spec = currencySpec))
-                },
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -306,7 +333,10 @@ fun AddTransactionScreen(
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.weight(1f),
                                 )
-                                TextButton(onClick = onAddAccount) {
+                                TextButton(
+                                    onClick = onAddAccount,
+                                    shapes = ButtonDefaults.shapes(),
+                                ) {
                                     Text(text = stringResource(R.string.accounts_add_button))
                                 }
                             }
@@ -318,6 +348,7 @@ fun AddTransactionScreen(
                         ) {
                             FilledTonalIconButton(
                                 onClick = onSwapTransferAccounts,
+                                shapes = IconButtonDefaults.shapes(),
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
@@ -377,8 +408,8 @@ fun AddTransactionScreen(
 
             // Title / Merchant
             OutlinedTextField(
-                value = uiState.title,
-                onValueChange = onTitleChange,
+                state = titleState,
+                labelPosition = TextFieldLabelPosition.Inside(),
                 label = { Text(text = stringResource(R.string.add_transaction_title_label)) },
                 placeholder = {
                     Text(
@@ -392,8 +423,8 @@ fun AddTransactionScreen(
                     )
                 },
                 colors = textFieldColors,
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                shape = OutlinedTextFieldDefaults.roundedShape,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     imeAction = ImeAction.Next,
@@ -403,14 +434,16 @@ fun AddTransactionScreen(
 
             // Optional Note
             OutlinedTextField(
-                value = uiState.note,
-                onValueChange = onNoteChange,
+                state = noteState,
+                labelPosition = TextFieldLabelPosition.Inside(),
                 label = { Text(text = stringResource(R.string.add_transaction_note_label)) },
                 placeholder = { Text(text = stringResource(R.string.add_transaction_note_placeholder)) },
                 colors = textFieldColors,
-                minLines = 2,
-                maxLines = 4,
-                shape = MaterialTheme.shapes.medium,
+                lineLimits = TextFieldLineLimits.MultiLine(
+                    minHeightInLines = 2,
+                    maxHeightInLines = 4,
+                ),
+                shape = OutlinedTextFieldDefaults.roundedShape,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Default,
@@ -428,11 +461,11 @@ fun AddTransactionScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Button(
                     onClick = onSaveTransaction,
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
                     enabled = !uiState.isSaving &&
                         !uiState.isLoadingTransaction &&
                         uiState.accounts.isNotEmpty() &&
                         ((uiState.type != TransactionType.TRANSFER) || uiState.canRecordTransfer),
-                    shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = FORM_HORIZONTAL_PADDING, vertical = 14.dp)
@@ -468,12 +501,16 @@ fun AddTransactionScreen(
                         pickedDate?.let(onDateSelected)
                         isDatePickerOpen = false
                     },
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(text = stringResource(R.string.action_apply))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { isDatePickerOpen = false }) {
+                TextButton(
+                    onClick = { isDatePickerOpen = false },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             },
@@ -500,10 +537,9 @@ fun AddTransactionScreen(
                 },
             ),
             confirmLabel = stringResource(R.string.action_create),
-            categoryName = uiState.newCategoryName,
+            categoryNameState = newCategoryNameState,
             error = uiState.createCategoryError,
             isSubmitting = uiState.isCreatingCategory,
-            onCategoryNameChange = onNewCategoryNameChange,
             onDismissRequest = onDismissCreateCategoryDialog,
             onConfirm = onConfirmCreateCategory,
         )
@@ -537,29 +573,33 @@ private fun AddTransactionTopBar(
         color = containerColor,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.action_back),
+            TopAppBar(
+                title = {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+                },
+                subtitle = {},
+                navigationIcon = {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
+            )
 
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
@@ -574,77 +614,77 @@ private fun TransactionTypeSegmentedBar(
     onSelectType: (TransactionType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            TransactionType.entries.forEach { type ->
-                val isSelected = selectedType == type
-                val containerColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        transactionTypeContainerColor(type)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    label = "typeSegmentContainer_${type.name}",
-                )
-                val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        transactionTypeOnContainerColor(type)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    label = "typeSegmentContent_${type.name}",
-                )
+    val types = TransactionType.entries
 
-                Surface(
-                    shape = CircleShape,
-                    color = containerColor,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelectType(type) },
-                        ),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(type.iconRes()),
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(type.labelRes()),
-                            style = MaterialTheme.typography.labelLargeEmphasized,
-                            color = contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        types.forEachIndexed { index, type ->
+            val isSelected = selectedType == type
+            val shapes = when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                types.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            }
+
+            FilledTonalToggleButton(
+                checked = isSelected,
+                onCheckedChange = { checked ->
+                    if (checked) {
+                        onSelectType(type)
                     }
-                }
+                },
+                buttonSize = ToggleButtonSize.Small,
+                shapes = shapes,
+                colors = FilledTonalToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    checkedContainerColor = transactionTypeContainerColor(type),
+                    checkedContentColor = transactionTypeOnContainerColor(type),
+                ),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                icon = {
+                    Icon(
+                        painter = painterResource(type.iconRes()),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = stringResource(type.labelRes()),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
+}
+
+private class PositiveCurrencyInputTransformation(
+    private val spec: LocaleCurrencyFormatSpec,
+) : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val proposed = asCharSequence().toString()
+        val sanitized = sanitizeCurrencyInput(raw = proposed, spec = spec).removePrefix("-")
+        if (sanitized == proposed) return
+
+        if (sanitized == originalText.toString()) {
+            revertAllChanges()
+        } else {
+            replace(start = 0, end = length, text = sanitized)
+        }
+    }
+
+    override fun equals(other: Any?): Boolean =
+        (this === other) || (
+            (other is PositiveCurrencyInputTransformation) && (spec == other.spec)
+            )
+
+    override fun hashCode(): Int = spec.hashCode()
 }
 
 @Composable
@@ -659,17 +699,17 @@ private fun transactionOutlinedTextFieldColors(
     )
     val unfocusedBorderColor by animateColorAsState(
         targetValue = lerp(
-            start = MaterialTheme.colorScheme.outline,
+            start = MaterialTheme.colorScheme.outlineVariant,
             stop = targetAccent,
-            fraction = 0.55f,
+            fraction = 0.45f,
         ),
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "transactionFieldUnfocusedBorderColor",
     )
 
-    return OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = accentColor,
-        unfocusedBorderColor = unfocusedBorderColor,
+    return OutlinedTextFieldDefaults.tonalColors().copy(
+        focusedIndicatorColor = accentColor,
+        unfocusedIndicatorColor = unfocusedBorderColor,
         focusedLabelColor = accentColor,
         cursorColor = accentColor,
     )
@@ -678,13 +718,13 @@ private fun transactionOutlinedTextFieldColors(
 @Composable
 private fun HeroAmountCard(
     type: TransactionType,
-    amountInput: String,
+    amountState: TextFieldState,
     currencySymbol: String,
     zeroPlaceholder: String,
-    currencyVisualTransformation: LocaleCurrencyVisualTransformation,
+    currencyInputTransformation: InputTransformation,
+    currencyOutputTransformation: LocaleCurrencyOutputTransformation,
     textFieldColors: TextFieldColors,
     error: TransactionAmountError?,
-    onAmountChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accentContainer by animateColorAsState(
@@ -710,8 +750,8 @@ private fun HeroAmountCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedTextField(
-                value = amountInput,
-                onValueChange = onAmountChange,
+                state = amountState,
+                labelPosition = TextFieldLabelPosition.Inside(),
                 label = { Text(text = stringResource(R.string.add_transaction_amount_label)) },
                 prefix = if (currencySymbol.isNotEmpty()) {
                     {
@@ -738,15 +778,16 @@ private fun HeroAmountCard(
                     color = accentColor,
                 ),
                 colors = textFieldColors,
-                visualTransformation = currencyVisualTransformation,
+                inputTransformation = currencyInputTransformation,
+                outputTransformation = currencyOutputTransformation,
                 isError = error != null,
                 supportingText = error?.let {
                     {
                         Text(text = stringResource(R.string.add_transaction_amount_error_invalid))
                     }
                 },
-                singleLine = true,
-                shape = MaterialTheme.shapes.large,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                shape = OutlinedTextFieldDefaults.roundedShape,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Decimal,
                     imeAction = ImeAction.Next,
@@ -757,7 +798,6 @@ private fun HeroAmountCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TransactionCategoryDropdownField(
     categories: List<TransactionCategory>,
@@ -767,7 +807,17 @@ private fun TransactionCategoryDropdownField(
     onCreateNewCategory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
     var expanded by remember { mutableStateOf(value = false) }
+    val selectedCategoryText = selectedCategory?.name.orEmpty()
+    val categoryFieldState = rememberTextFieldState(initialText = selectedCategoryText)
+    LaunchedEffect(selectedCategoryText) {
+        if (categoryFieldState.text.toString() != selectedCategoryText) {
+            categoryFieldState.setTextAndPlaceCursorAtEnd(selectedCategoryText)
+        }
+    }
+
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -780,9 +830,9 @@ private fun TransactionCategoryDropdownField(
         modifier = modifier,
     ) {
         OutlinedTextField(
-            value = selectedCategory?.name.orEmpty(),
-            onValueChange = {},
+            state = categoryFieldState,
             readOnly = true,
+            labelPosition = TextFieldLabelPosition.Inside(),
             label = { Text(text = stringResource(R.string.add_transaction_category_label)) },
             placeholder = {
                 Text(text = stringResource(R.string.add_transaction_category_placeholder))
@@ -795,114 +845,132 @@ private fun TransactionCategoryDropdownField(
                     modifier = Modifier.rotate(chevronRotation),
                 )
             },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = OutlinedTextFieldDefaults.roundedShape,
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .onSizeChanged { size -> anchorWidthPx = size.width },
         )
 
-        ExposedDropdownMenu(
+        DropdownMenuPopup(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = MaterialTheme.shapes.large,
+            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+                dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
+                offset = DpOffset(x = -MENU_SHADOW_HORIZONTAL_PADDING, y = 0.dp),
+            ),
+            modifier = Modifier
+                .exposedDropdownSize(matchAnchorWidth = false)
+                .padding(
+                    start = MENU_SHADOW_HORIZONTAL_PADDING,
+                    top = MENU_SHADOW_TOP_PADDING,
+                    end = MENU_SHADOW_HORIZONTAL_PADDING,
+                    bottom = MENU_SHADOW_BOTTOM_PADDING,
+                ),
         ) {
-            val isNoneSelected = selectedCategory == null
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.add_transaction_category_none),
-                        style = if (isNoneSelected) {
-                            MaterialTheme.typography.titleSmallEmphasized
-                        } else {
-                            MaterialTheme.typography.bodyLarge
+            val optionCount = categories.size + 1
+            val groupModifier = if (anchorWidthPx > 0) {
+                Modifier.width(with(density) { anchorWidthPx.toDp() })
+            } else {
+                Modifier.fillMaxWidth()
+            }
+
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 0, count = 2),
+                modifier = groupModifier,
+            ) {
+                DropdownOptionsScrollColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    val isNoneSelected = selectedCategory == null
+                    SelectableDropdownMenuItem(
+                        selected = isNoneSelected,
+                        onClick = {
+                            expanded = false
+                            onSelectCategory(null)
                         },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = {
+                            Text(
+                                text = stringResource(R.string.add_transaction_category_none),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        shapes = MenuDefaults.itemShape(index = 0, count = optionCount),
+                        selectedLeadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                            )
+                        },
                     )
-                },
-                trailingIcon = if (isNoneSelected) {
-                    {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
+
+                    categories.forEachIndexed { index, category ->
+                        val isSelected = selectedCategory?.id == category.id
+                        SelectableDropdownMenuItem(
+                            selected = isSelected,
+                            onClick = {
+                                expanded = false
+                                onSelectCategory(category.id)
+                            },
+                            text = {
+                                Text(
+                                    text = category.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            shapes = MenuDefaults.itemShape(index = index + 1, count = optionCount),
+                            selectedLeadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                )
+                            },
                         )
                     }
-                } else {
-                    null
-                },
-                onClick = {
-                    expanded = false
-                    onSelectCategory(null)
-                },
-            )
+                }
+            }
 
-            categories.forEach { category ->
-                val isSelected = selectedCategory?.id == category.id
+            Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
+
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 1, count = 2),
+                modifier = groupModifier,
+            ) {
                 DropdownMenuItem(
+                    onClick = {
+                        expanded = false
+                        onCreateNewCategory()
+                    },
                     text = {
                         Text(
-                            text = category.name,
-                            style = if (isSelected) {
-                                MaterialTheme.typography.titleSmallEmphasized
-                            } else {
-                                MaterialTheme.typography.bodyLarge
-                            },
+                            text = stringResource(R.string.add_transaction_category_create_action),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    trailingIcon = if (isSelected) {
-                        {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    } else {
-                        null
+                    shape = MenuDefaults.standaloneItemShape,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add),
+                            contentDescription = null,
+                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                        )
                     },
-                    onClick = {
-                        expanded = false
-                        onSelectCategory(category.id)
-                    },
+                    colors = MenuDefaults.itemColors(
+                        textColor = MaterialTheme.colorScheme.primary,
+                        leadingIconColor = MaterialTheme.colorScheme.primary,
+                    ),
                 )
             }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 4.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        text = stringResource(R.string.add_transaction_category_create_action),
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                onClick = {
-                    expanded = false
-                    onCreateNewCategory()
-                },
-            )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AccountPickerField(
     label: String,
@@ -914,7 +982,17 @@ private fun AccountPickerField(
     onSelectAccount: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val density = LocalDensity.current
+    var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
     var expanded by remember { mutableStateOf(value = false) }
+    val selectedAccountText = selectedAccount?.name.orEmpty()
+    val accountFieldState = rememberTextFieldState(initialText = selectedAccountText)
+    LaunchedEffect(selectedAccountText) {
+        if (accountFieldState.text.toString() != selectedAccountText) {
+            accountFieldState.setTextAndPlaceCursorAtEnd(selectedAccountText)
+        }
+    }
+
     val chevronRotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -933,9 +1011,9 @@ private fun AccountPickerField(
         modifier = modifier,
     ) {
         OutlinedTextField(
-            value = selectedAccount?.name.orEmpty(),
-            onValueChange = {},
+            state = accountFieldState,
             readOnly = true,
+            labelPosition = TextFieldLabelPosition.Inside(),
             label = { Text(text = label) },
             placeholder = { Text(text = stringResource(R.string.add_transaction_account_placeholder)) },
             colors = textFieldColors,
@@ -964,63 +1042,81 @@ private fun AccountPickerField(
                     )
                 }
             },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = OutlinedTextFieldDefaults.roundedShape,
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                .menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                .onSizeChanged { size -> anchorWidthPx = size.width },
         )
 
-        ExposedDropdownMenu(
+        DropdownMenuPopup(
             expanded = expanded,
             onDismissRequest = { expanded = false },
+            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
+                dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
+                offset = DpOffset(x = -MENU_SHADOW_HORIZONTAL_PADDING, y = 0.dp),
+            ),
+            modifier = Modifier
+                .exposedDropdownSize(matchAnchorWidth = false)
+                .padding(
+                    start = MENU_SHADOW_HORIZONTAL_PADDING,
+                    top = MENU_SHADOW_TOP_PADDING,
+                    end = MENU_SHADOW_HORIZONTAL_PADDING,
+                    bottom = MENU_SHADOW_BOTTOM_PADDING,
+                ),
         ) {
-            accounts.forEach { account ->
-                val formattedBalance = remember(account.balance, locale) {
-                    formatCurrency(amount = account.balance, locale = locale)
+            val groupModifier = if (anchorWidthPx > 0) {
+                Modifier.width(with(density) { anchorWidthPx.toDp() })
+            } else {
+                Modifier.fillMaxWidth()
+            }
+
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                modifier = groupModifier,
+            ) {
+                DropdownOptionsScrollColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    accounts.forEachIndexed { index, account ->
+                        val formattedBalance = remember(account.balance, locale) {
+                            formatCurrency(amount = account.balance, locale = locale)
+                        }
+                        val isSelected = account.id == selectedAccount?.id
+                        SelectableDropdownMenuItem(
+                            selected = isSelected,
+                            onClick = {
+                                expanded = false
+                                onSelectAccount(account.id)
+                            },
+                            text = {
+                                Text(
+                                    text = account.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            shapes = MenuDefaults.itemShape(index = index, count = accounts.size),
+                            selectedLeadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                )
+                            },
+                            trailingContent = {
+                                Text(
+                                    text = formattedBalance,
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    maxLines = 1,
+                                )
+                            },
+                        )
+                    }
                 }
-                val isSelected = account.id == selectedAccount?.id
-                DropdownMenuItem(
-                    text = {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                text = account.name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                text = formattedBalance,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFeatureSettings = "tnum",
-                                ),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                    },
-                    trailingIcon = if (isSelected) {
-                        {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelectAccount(account.id)
-                    },
-                )
             }
         }
     }
@@ -1065,18 +1161,21 @@ private fun TransactionDateSelector(
             FilterChip(
                 selected = selectedDate == today,
                 onClick = { onSelectDate(today) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(text = stringResource(R.string.transactions_date_today)) },
             )
 
             FilterChip(
                 selected = selectedDate == yesterday,
                 onClick = { onSelectDate(yesterday) },
+                shapes = FilterChipDefaults.shapes(),
                 label = { Text(text = stringResource(R.string.transactions_date_yesterday)) },
             )
 
             FilterChip(
                 selected = customDateSelected,
                 onClick = onOpenDatePicker,
+                shapes = FilterChipDefaults.shapes(),
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_calendar_today),
@@ -1109,7 +1208,6 @@ private fun AddTransactionScreenPreview() {
             AddTransactionScreen(
                 uiState = AddTransactionUiState(
                     type = TransactionType.EXPENSE,
-                    amountInput = "24.50",
                     selectedCategoryId = 1,
                     selectedAccountId = 1,
                     accounts = listOf(
@@ -1120,22 +1218,21 @@ private fun AddTransactionScreenPreview() {
                         TransactionCategory(1, "Food & Dining", TransactionType.EXPENSE),
                         TransactionCategory(2, "Groceries", TransactionType.EXPENSE),
                     ),
-                    title = "Lunch with team",
                 ),
+                amountState = rememberTextFieldState(initialText = "24.50"),
+                titleState = rememberTextFieldState(initialText = "Lunch with team"),
+                noteState = rememberTextFieldState(),
+                newCategoryNameState = rememberTextFieldState(),
                 onNavigateBack = {},
                 onAddAccount = {},
                 onTypeSelected = {},
-                onAmountInputChange = {},
                 onCategorySelected = {},
                 onOpenCreateCategoryDialog = {},
                 onDismissCreateCategoryDialog = {},
-                onNewCategoryNameChange = {},
                 onConfirmCreateCategory = {},
                 onAccountSelected = {},
                 onDestinationAccountSelected = {},
                 onSwapTransferAccounts = {},
-                onTitleChange = {},
-                onNoteChange = {},
                 onDateSelected = {},
                 onSaveTransaction = {},
             )

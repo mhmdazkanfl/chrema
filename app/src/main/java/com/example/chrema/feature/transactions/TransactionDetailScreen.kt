@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,14 +24,22 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -38,7 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,7 +73,6 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val DETAIL_HORIZONTAL_PADDING = 20.dp
-private val DETAIL_ITEM_GAP = 2.dp
 
 fun EntryProviderScope<NavKey>.transactionDetailEntry(
     onNavigateBack: () -> Unit,
@@ -97,6 +105,7 @@ fun EntryProviderScope<NavKey>.transactionDetailEntry(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TransactionDetailScreen(
     uiState: TransactionDetailUiState,
@@ -134,7 +143,16 @@ fun TransactionDetailScreen(
 
         val transaction = uiState.transaction
         when {
-            uiState.isLoading -> Unit
+            uiState.isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    LoadingIndicator()
+                }
+            }
 
             transaction == null -> {
                 Box(
@@ -194,6 +212,7 @@ fun TransactionDetailScreen(
                 TextButton(
                     enabled = !uiState.isDeleting,
                     onClick = onConfirmDelete,
+                    shapes = ButtonDefaults.shapes(),
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error,
                     ),
@@ -205,6 +224,7 @@ fun TransactionDetailScreen(
                 TextButton(
                     enabled = !uiState.isDeleting,
                     onClick = onDismissDeleteDialog,
+                    shapes = ButtonDefaults.shapes(),
                 ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
@@ -243,60 +263,72 @@ private fun TransactionDetailTopBar(
         color = containerColor,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.action_back),
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.transaction_detail_title),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-
-                Text(
-                    text = stringResource(R.string.transaction_detail_title),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-
-                if (showActions) {
-                    IconButton(onClick = onDuplicate) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_content_copy),
-                            contentDescription = stringResource(R.string.transaction_detail_duplicate),
-                        )
-                    }
-
-                    IconButton(onClick = onDelete) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_delete),
-                            contentDescription = stringResource(R.string.transaction_detail_delete),
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
-
-                    FilledTonalButton(
-                        onClick = onEdit,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                        modifier = Modifier.padding(end = 8.dp),
+                },
+                subtitle = {},
+                navigationIcon = {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        shapes = IconButtonDefaults.shapes(),
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_edit),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.action_back),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = stringResource(R.string.account_detail_edit_button))
                     }
-                }
-            }
+                },
+                actions = {
+                    if (showActions) {
+                        IconButton(
+                            onClick = onDuplicate,
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_content_copy),
+                                contentDescription = stringResource(R.string.transaction_detail_duplicate),
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onDelete,
+                            shapes = IconButtonDefaults.shapes(),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_delete),
+                                contentDescription = stringResource(R.string.transaction_detail_delete),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
+
+                        FilledTonalButton(
+                            onClick = onEdit,
+                            shapes = ButtonDefaults.shapes(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(R.string.account_detail_edit_button))
+                        }
+                    }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
+            )
 
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
@@ -513,12 +545,15 @@ private fun TransactionDetailsSection(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(DETAIL_ITEM_GAP),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             rows.forEachIndexed { index, spec ->
                 TransactionDetailFieldRow(
                     spec = spec,
-                    shape = transactionRowShape(index = index, count = rows.size),
+                    shapes = ListItemDefaults.segmentedShapes(
+                        index = index,
+                        count = rows.size,
+                    ),
                 )
             }
         }
@@ -528,79 +563,85 @@ private fun TransactionDetailsSection(
 @Composable
 private fun TransactionDetailFieldRow(
     spec: DetailRowSpec,
-    shape: Shape,
+    shapes: ListItemShapes,
     modifier: Modifier = Modifier,
 ) {
-    val content: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (spec.iconRes != null) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(34.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            painter = painterResource(spec.iconRes),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+    val colors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    )
+    val contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+    val leading: (@Composable () -> Unit)? = spec.iconRes?.let { iconRes ->
+        {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.size(34.dp),
             ) {
-                Text(
-                    text = spec.label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = spec.value,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = if (spec.isMuted) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-            }
-
-            if (spec.onClick != null) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_right),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }
+    val overline: @Composable () -> Unit = {
+        Text(
+            text = spec.label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    val valueContent: @Composable () -> Unit = {
+        Text(
+            text = spec.value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (spec.isMuted) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        )
+    }
+    val trailing: (@Composable () -> Unit)? = if (spec.onClick != null) {
+        {
+            Icon(
+                painter = painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    } else {
+        null
+    }
 
     if (spec.onClick != null) {
-        Surface(
+        SegmentedListItem(
             onClick = spec.onClick,
+            shapes = shapes,
             modifier = modifier.fillMaxWidth(),
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            content = content,
+            verticalAlignment = Alignment.CenterVertically,
+            colors = colors,
+            contentPadding = contentPadding,
+            leadingContent = leading,
+            overlineContent = overline,
+            trailingContent = trailing,
+            content = valueContent,
         )
     } else {
-        Surface(
+        SegmentedListItem(
+            shapes = shapes,
             modifier = modifier.fillMaxWidth(),
-            shape = shape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            content = content,
+            verticalAlignment = Alignment.CenterVertically,
+            colors = colors,
+            contentPadding = contentPadding,
+            leadingContent = leading,
+            overlineContent = overline,
+            content = valueContent,
         )
     }
 }

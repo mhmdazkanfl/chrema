@@ -1,6 +1,9 @@
 package com.example.chrema.feature.transactions
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -72,6 +76,20 @@ class TransactionsViewModel(
 
     private val filterState = MutableStateFlow(TransactionFilterState())
     private val pendingUndoDelete = MutableStateFlow<DeletedTransactionSnapshot?>(null)
+
+    val searchQueryState: TextFieldState = TextFieldState()
+
+    init {
+        viewModelScope.launch {
+            snapshotFlow { searchQueryState.text.toString() }
+                .drop(1)
+                .collect { query ->
+                    filterState.update { current ->
+                        if (current.searchQuery == query) current else current.copy(searchQuery = query)
+                    }
+                }
+        }
+    }
 
     val uiState: StateFlow<TransactionsUiState> = combine(
         accountsRepository.observeAllAccounts(),
@@ -194,8 +212,9 @@ class TransactionsViewModel(
         initialValue = TransactionsUiState(),
     )
 
-    fun onSearchQueryChange(query: String) {
-        filterState.update { current -> current.copy(searchQuery = query) }
+    fun onClearSearchQuery() {
+        searchQueryState.clearText()
+        filterState.update { current -> current.copy(searchQuery = "") }
     }
 
     fun onSelectType(type: TransactionType?) {
@@ -240,6 +259,7 @@ class TransactionsViewModel(
     }
 
     fun onResetSecondaryFilters() {
+        searchQueryState.clearText()
         filterState.update { current ->
             current.copy(
                 searchQuery = "",
@@ -252,6 +272,7 @@ class TransactionsViewModel(
     }
 
     fun onViewAllTime() {
+        searchQueryState.clearText()
         filterState.update { current ->
             current.copy(
                 searchQuery = "",

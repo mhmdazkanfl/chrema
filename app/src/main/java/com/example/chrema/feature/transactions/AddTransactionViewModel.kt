@@ -1,6 +1,10 @@
 package com.example.chrema.feature.transactions
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -19,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,12 +51,9 @@ data class AddTransactionUiState(
     val isEditMode: Boolean = false,
     val isLoadingTransaction: Boolean = false,
     val type: TransactionType = TransactionType.EXPENSE,
-    val amountInput: String = "",
     val selectedCategoryId: Long? = null,
     val selectedAccountId: Long? = null,
     val selectedDestinationAccountId: Long? = null,
-    val title: String = "",
-    val note: String = "",
     val selectedDate: LocalDate = LocalDate.now(),
     val accounts: List<Account> = emptyList(),
     val availableCategories: List<TransactionCategory> = emptyList(),
@@ -59,7 +61,6 @@ data class AddTransactionUiState(
     val accountError: TransactionAccountError? = null,
     val destinationAccountError: TransactionDestinationAccountError? = null,
     val isCreateCategoryDialogOpen: Boolean = false,
-    val newCategoryName: String = "",
     val createCategoryError: ManageCategoryNameError? = null,
     val isCreatingCategory: Boolean = false,
     val isSaving: Boolean = false,
@@ -81,19 +82,15 @@ data class AddTransactionUiState(
 private data class AddTransactionFormState(
     val isLoadingTransaction: Boolean = false,
     val type: TransactionType = TransactionType.EXPENSE,
-    val amountInput: String = "",
     val selectedCategoryId: Long? = null,
     val selectedAccountId: Long? = null,
     val selectedDestinationAccountId: Long? = null,
-    val title: String = "",
-    val note: String = "",
     val selectedDate: LocalDate = LocalDate.now(),
     val preservedTime: LocalTime? = null,
     val amountError: TransactionAmountError? = null,
     val accountError: TransactionAccountError? = null,
     val destinationAccountError: TransactionDestinationAccountError? = null,
     val isCreateCategoryDialogOpen: Boolean = false,
-    val newCategoryName: String = "",
     val createCategoryError: ManageCategoryNameError? = null,
     val isCreatingCategory: Boolean = false,
     val isSaving: Boolean = false,
@@ -118,11 +115,43 @@ class AddTransactionViewModel(
         ),
     )
 
+    val amountState: TextFieldState = TextFieldState()
+    val titleState: TextFieldState = TextFieldState()
+    val noteState: TextFieldState = TextFieldState()
+    val newCategoryNameState: TextFieldState = TextFieldState()
+
     init {
+        viewModelScope.launch {
+            snapshotFlow { amountState.text.toString() }
+                .drop(1)
+                .collect {
+                    if (formState.value.amountError != null) {
+                        formState.update { current -> current.copy(amountError = null) }
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            snapshotFlow { newCategoryNameState.text.toString() }
+                .drop(1)
+                .collect {
+                    if (formState.value.createCategoryError != null) {
+                        formState.update { current -> current.copy(createCategoryError = null) }
+                    }
+                }
+        }
+
         val sourceId = editingTransactionId ?: duplicateFromTransactionId
         if (sourceId != null) {
             viewModelScope.launch {
                 val existing = transactionsRepository.getTransaction(sourceId)
+                if (existing != null) {
+                    amountState.setTextAndPlaceCursorAtEnd(
+                        existing.amount.stripTrailingZeros().toPlainString(),
+                    )
+                    titleState.setTextAndPlaceCursorAtEnd(existing.title)
+                    noteState.setTextAndPlaceCursorAtEnd(existing.note)
+                }
                 formState.update { current ->
                     if (existing != null) {
                         val zoned = Instant.ofEpochMilli(existing.occurredAt)
@@ -132,12 +161,9 @@ class AddTransactionViewModel(
                         current.copy(
                             isLoadingTransaction = false,
                             type = existing.type,
-                            amountInput = existing.amount.stripTrailingZeros().toPlainString(),
                             selectedCategoryId = existing.categoryId,
                             selectedAccountId = existing.accountId,
                             selectedDestinationAccountId = existing.destinationAccountId,
-                            title = existing.title,
-                            note = existing.note,
                             selectedDate = targetDate,
                             preservedTime = targetTime,
                         )
@@ -183,12 +209,9 @@ class AddTransactionViewModel(
             isEditMode = isEditMode,
             isLoadingTransaction = form.isLoadingTransaction,
             type = form.type,
-            amountInput = form.amountInput,
             selectedCategoryId = resolvedCategoryId,
             selectedAccountId = resolvedAccountId,
             selectedDestinationAccountId = resolvedDestinationId,
-            title = form.title,
-            note = form.note,
             selectedDate = form.selectedDate,
             accounts = accounts,
             availableCategories = availableCategories,
@@ -196,7 +219,6 @@ class AddTransactionViewModel(
             accountError = form.accountError,
             destinationAccountError = form.destinationAccountError,
             isCreateCategoryDialogOpen = form.isCreateCategoryDialogOpen,
-            newCategoryName = form.newCategoryName,
             createCategoryError = form.createCategoryError,
             isCreatingCategory = form.isCreatingCategory,
             isSaving = form.isSaving,
@@ -226,16 +248,6 @@ class AddTransactionViewModel(
         }
     }
 
-    fun onAmountInputChange(sanitizedValue: String) {
-        val positiveOnly = sanitizedValue.removePrefix("-")
-        formState.update { current ->
-            current.copy(
-                amountInput = positiveOnly,
-                amountError = null,
-            )
-        }
-    }
-
     fun onCategorySelected(categoryId: Long?) {
         formState.update { current ->
             current.copy(selectedCategoryId = categoryId)
@@ -243,33 +255,21 @@ class AddTransactionViewModel(
     }
 
     fun onOpenCreateCategoryDialog() {
+        newCategoryNameState.clearText()
         formState.update { current ->
             current.copy(
                 isCreateCategoryDialogOpen = true,
-                newCategoryName = "",
                 createCategoryError = null,
             )
         }
     }
 
     fun onDismissCreateCategoryDialog() {
-        formState.update { current ->
-            if (current.isCreatingCategory) {
-                current
-            } else {
-                current.copy(
-                    isCreateCategoryDialogOpen = false,
-                    newCategoryName = "",
-                    createCategoryError = null,
-                )
-            }
-        }
-    }
-
-    fun onNewCategoryNameChange(value: String) {
+        if (formState.value.isCreatingCategory) return
+        newCategoryNameState.clearText()
         formState.update { current ->
             current.copy(
-                newCategoryName = value,
+                isCreateCategoryDialogOpen = false,
                 createCategoryError = null,
             )
         }
@@ -279,7 +279,7 @@ class AddTransactionViewModel(
         val current = formState.value
         if (current.isCreatingCategory || current.type == TransactionType.TRANSFER) return
 
-        val trimmedName = current.newCategoryName.trim()
+        val trimmedName = newCategoryNameState.text.toString().trim()
         if (trimmedName.isEmpty()) {
             formState.update { state ->
                 state.copy(createCategoryError = ManageCategoryNameError.BLANK)
@@ -302,11 +302,11 @@ class AddTransactionViewModel(
                 )
             ) {
                 is CreateTransactionCategoryResult.Success -> {
+                    newCategoryNameState.clearText()
                     formState.update { state ->
                         state.copy(
                             selectedCategoryId = result.category.id,
                             isCreateCategoryDialogOpen = false,
-                            newCategoryName = "",
                             createCategoryError = null,
                             isCreatingCategory = false,
                         )
@@ -374,14 +374,6 @@ class AddTransactionViewModel(
         }
     }
 
-    fun onTitleChange(value: String) {
-        formState.update { current -> current.copy(title = value) }
-    }
-
-    fun onNoteChange(value: String) {
-        formState.update { current -> current.copy(note = value) }
-    }
-
     fun onDateSelected(date: LocalDate) {
         formState.update { current -> current.copy(selectedDate = date) }
     }
@@ -390,7 +382,7 @@ class AddTransactionViewModel(
         val snapshot = uiState.value
         if (snapshot.isLoadingTransaction || snapshot.isSaving || snapshot.isSaved) return
 
-        val parsedAmount = parseCurrencyInput(snapshot.amountInput)
+        val parsedAmount = parseCurrencyInput(amountState.text.toString())
         val amountError = if ((parsedAmount == null) || (parsedAmount <= BigDecimal.ZERO)) {
             TransactionAmountError.INVALID
         } else {
@@ -434,8 +426,8 @@ class AddTransactionViewModel(
         val draft = TransactionDraft(
             type = snapshot.type,
             amount = validAmount,
-            title = snapshot.title.trim(),
-            note = snapshot.note.trim(),
+            title = titleState.text.toString().trim(),
+            note = noteState.text.toString().trim(),
             categoryId = if (snapshot.type == TransactionType.TRANSFER) {
                 null
             } else {

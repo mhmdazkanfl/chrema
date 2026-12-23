@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,19 +15,23 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,11 +48,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.chrema.R
@@ -171,28 +173,6 @@ fun formatTransactionPeriodLabel(
     }
 }
 
-private val PickerTopShape = RoundedCornerShape(
-    topStart = 16.dp,
-    topEnd = 16.dp,
-    bottomStart = 6.dp,
-    bottomEnd = 6.dp,
-)
-private val PickerMiddleShape = RoundedCornerShape(6.dp)
-private val PickerBottomShape = RoundedCornerShape(
-    topStart = 6.dp,
-    topEnd = 6.dp,
-    bottomStart = 16.dp,
-    bottomEnd = 16.dp,
-)
-private val PickerSingleShape = RoundedCornerShape(16.dp)
-
-private fun pickerItemShape(index: Int, count: Int): Shape = when {
-    count <= 1 -> PickerSingleShape
-    index == 0 -> PickerTopShape
-    index == count - 1 -> PickerBottomShape
-    else -> PickerMiddleShape
-}
-
 @Composable
 fun TransactionPeriodPickerDialog(
     selectedFilter: TransactionDateFilter,
@@ -267,7 +247,7 @@ fun TransactionPeriodPickerDialog(
                         .heightIn(max = 380.dp)
                         .verticalScroll(rememberScrollState())
                         .selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 ) {
                     presets.forEachIndexed { index, (filter, label, subtitle) ->
                         val isSelected = selectedFilter == filter
@@ -275,7 +255,10 @@ fun TransactionPeriodPickerDialog(
                             title = label,
                             subtitle = subtitle,
                             isSelected = isSelected,
-                            shape = pickerItemShape(index = index, count = presets.size),
+                            shapes = ListItemDefaults.segmentedShapes(
+                                index = index,
+                                count = presets.size,
+                            ),
                             onClick = {
                                 onSelectFilter(filter)
                                 onDismissRequest()
@@ -289,7 +272,7 @@ fun TransactionPeriodPickerDialog(
                         title = stringResource(R.string.transactions_period_custom_range),
                         subtitle = stringResource(R.string.transactions_period_custom_range_subtitle),
                         isSelected = selectedFilter is TransactionDateFilter.CustomRange,
-                        shape = PickerSingleShape,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                         leadingIconRes = R.drawable.ic_date_range,
                         onClick = onSelectCustomRange,
                     )
@@ -301,7 +284,10 @@ fun TransactionPeriodPickerDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
                 ) {
-                    TextButton(onClick = onDismissRequest) {
+                    TextButton(
+                        onClick = onDismissRequest,
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(text = stringResource(R.string.action_cancel))
                     }
                 }
@@ -334,12 +320,16 @@ fun TransactionCustomDateRangeDialog(
                     val end = endDate ?: start
                     onConfirm(start, end)
                 },
+                shapes = ButtonDefaults.shapes(),
             ) {
                 Text(text = stringResource(R.string.action_apply))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(
+                onClick = onDismissRequest,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(text = stringResource(R.string.action_cancel))
             }
         },
@@ -395,14 +385,14 @@ fun TransactionAccountFilterSheet(
                     .heightIn(max = 360.dp)
                     .verticalScroll(rememberScrollState())
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 val totalCount = accounts.size + 1
                 FilterOptionRow(
                     title = stringResource(R.string.transactions_filter_all_accounts),
                     subtitle = null,
                     isSelected = selectedAccountId == null,
-                    shape = pickerItemShape(index = 0, count = totalCount),
+                    shapes = ListItemDefaults.segmentedShapes(index = 0, count = totalCount),
                     onClick = {
                         onSelectAccount(null)
                         onDismissRequest()
@@ -417,7 +407,10 @@ fun TransactionAccountFilterSheet(
                         title = account.name,
                         subtitle = formattedBalance,
                         isSelected = selectedAccountId == account.id,
-                        shape = pickerItemShape(index = index + 1, count = totalCount),
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = index + 1,
+                            count = totalCount,
+                        ),
                         useTabularSubtitle = true,
                         onClick = {
                             onSelectAccount(account.id)
@@ -480,7 +473,10 @@ fun TransactionCategoryFilterSheet(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (draftSelection.isNotEmpty()) {
-                        TextButton(onClick = { draftSelection = emptySet() }) {
+                        TextButton(
+                            onClick = { draftSelection = emptySet() },
+                            shapes = ButtonDefaults.shapes(),
+                        ) {
                             Text(text = stringResource(R.string.transactions_category_sheet_clear))
                         }
                     }
@@ -490,6 +486,7 @@ fun TransactionCategoryFilterSheet(
                             onDismissRequest()
                             onManageCategories()
                         },
+                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Text(text = stringResource(R.string.transactions_manage_categories_action))
                     }
@@ -548,7 +545,7 @@ fun TransactionCategoryFilterSheet(
                     onApply(draftSelection)
                     onDismissRequest()
                 },
-                shape = MaterialTheme.shapes.large,
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp),
@@ -587,6 +584,7 @@ private fun CategoryFilterGroup(
                     label = {
                         Text(text = category.name)
                     },
+                    shapes = FilterChipDefaults.shapes(),
                 )
             }
         }
@@ -627,7 +625,7 @@ fun TransactionSortSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup(),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 val entries = TransactionSortOrder.entries
                 entries.forEachIndexed { index, sortOrder ->
@@ -635,7 +633,10 @@ fun TransactionSortSheet(
                         title = stringResource(sortOrder.labelRes),
                         subtitle = null,
                         isSelected = selectedSort == sortOrder,
-                        shape = pickerItemShape(index = index, count = entries.size),
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = index,
+                            count = entries.size,
+                        ),
                         onClick = {
                             onSelectSort(sortOrder)
                             onDismissRequest()
@@ -652,90 +653,69 @@ private fun FilterOptionRow(
     title: String,
     subtitle: String?,
     isSelected: Boolean,
-    shape: Shape,
+    shapes: ListItemShapes,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     @DrawableRes leadingIconRes: Int? = null,
     useTabularSubtitle: Boolean = false,
 ) {
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainer
-    }
-    val contentColor = if (isSelected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val subtitleColor = if (isSelected) {
-        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .selectable(
-                selected = isSelected,
-                role = Role.RadioButton,
-                onClick = onClick,
+    SegmentedListItem(
+        selected = isSelected,
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedLeadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedTrailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(
+                alpha = 0.8f,
             ),
-        shape = shape,
-        color = containerColor,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (leadingIconRes != null) {
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        leadingContent = leadingIconRes?.let { iconRes ->
+            {
                 Icon(
-                    painter = painterResource(leadingIconRes),
+                    painter = painterResource(iconRes),
                     contentDescription = null,
-                    tint = contentColor,
                     modifier = Modifier.size(20.dp),
                 )
             }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
+        },
+        supportingContent = subtitle?.let { subtitleText ->
+            {
                 Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = contentColor,
+                    text = subtitleText,
+                    style = if (useTabularSubtitle) {
+                        MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
+                    } else {
+                        MaterialTheme.typography.bodySmall
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = if (useTabularSubtitle) {
-                            MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
-                        } else {
-                            MaterialTheme.typography.bodySmall
-                        },
-                        color = subtitleColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
-
-            if (isSelected) {
+        },
+        trailingContent = if (isSelected) {
+            {
                 Icon(
                     painter = painterResource(R.drawable.ic_check),
                     contentDescription = null,
-                    tint = contentColor,
                     modifier = Modifier.size(20.dp),
                 )
             }
-        }
+        } else {
+            null
+        },
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

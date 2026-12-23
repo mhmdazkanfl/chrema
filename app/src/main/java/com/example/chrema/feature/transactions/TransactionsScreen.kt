@@ -7,8 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
@@ -18,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,16 +31,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,6 +60,9 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,7 +78,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -100,7 +112,6 @@ import java.time.ZoneId
 import java.util.Locale
 
 private val SECTION_HORIZONTAL_PADDING = 20.dp
-private val GROUP_ITEM_GAP = 2.dp
 
 private enum class ActiveTransactionModal {
     NONE,
@@ -125,11 +136,12 @@ fun EntryProviderScope<NavKey>.transactionsEntry(
 
         TransactionsScreen(
             uiState = uiState,
+            searchQueryState = transactionsViewModel.searchQueryState,
             onAddTransaction = onAddTransaction,
             onTransactionClick = onTransactionClick,
             onAddAccount = onAddAccount,
             onManageCategories = onManageCategories,
-            onSearchQueryChange = transactionsViewModel::onSearchQueryChange,
+            onClearSearchQuery = transactionsViewModel::onClearSearchQuery,
             onSelectType = transactionsViewModel::onSelectType,
             onSelectAccount = transactionsViewModel::onSelectAccount,
             onApplyCategories = transactionsViewModel::onApplyCategories,
@@ -148,11 +160,12 @@ fun EntryProviderScope<NavKey>.transactionsEntry(
 @Composable
 fun TransactionsScreen(
     uiState: TransactionsUiState,
+    searchQueryState: TextFieldState,
     onAddTransaction: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddAccount: () -> Unit,
     onManageCategories: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
+    onClearSearchQuery: () -> Unit,
     onSelectType: (TransactionType?) -> Unit,
     onSelectAccount: (Long?) -> Unit,
     onApplyCategories: (Set<Long>) -> Unit,
@@ -217,19 +230,19 @@ fun TransactionsScreen(
                     isScrolled = isScrolled,
                     showSearchAction = uiState.hasAnyTransactions,
                     isSearchExpanded = isSearchExpanded,
-                    searchQuery = uiState.filterState.searchQuery,
+                    searchQueryState = searchQueryState,
                     onManageCategories = onManageCategories,
                     onToggleSearch = {
                         if (isSearchExpanded) {
                             isSearchExpanded = false
-                            if (uiState.filterState.searchQuery.isNotEmpty()) {
-                                onSearchQueryChange("")
+                            if (searchQueryState.text.isNotEmpty()) {
+                                onClearSearchQuery()
                             }
                         } else {
                             isSearchExpanded = true
                         }
                     },
-                    onSearchQueryChange = onSearchQueryChange,
+                    onClearSearch = onClearSearchQuery,
                 )
             }
 
@@ -327,13 +340,13 @@ fun TransactionsScreen(
                         items = uiState.flatTransactions,
                         key = { _, tx -> "flat_tx_${tx.id}" },
                     ) { index, transaction ->
-                        val shape = transactionRowShape(
+                        val shapes = ListItemDefaults.segmentedShapes(
                             index = index,
                             count = uiState.flatTransactions.size,
                         )
                         SwipeableTransactionRow(
                             transaction = transaction,
-                            shape = shape,
+                            shapes = shapes,
                             locale = locale,
                             showDateInsteadOfAccount = false,
                             onClick = { onTransactionClick(transaction.id) },
@@ -341,7 +354,11 @@ fun TransactionsScreen(
                             modifier = Modifier.padding(
                                 start = SECTION_HORIZONTAL_PADDING,
                                 end = SECTION_HORIZONTAL_PADDING,
-                                bottom = if (index == uiState.flatTransactions.lastIndex) 0.dp else GROUP_ITEM_GAP,
+                                bottom = if (index == uiState.flatTransactions.lastIndex) {
+                                    0.dp
+                                } else {
+                                    ListItemDefaults.SegmentedGap
+                                },
                             ),
                         )
                     }
@@ -376,30 +393,26 @@ fun TransactionsScreen(
                 .padding(horizontal = 16.dp, vertical = 84.dp),
         )
 
-        AnimatedVisibility(
-            visible = uiState.hasAccounts && uiState.hasAnyTransactions,
-            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                scaleIn(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
-                scaleOut(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+        SmallExtendedFloatingActionButton(
+            onClick = onAddTransaction,
+            expanded = !isScrolled,
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                )
+            },
+            text = {
+                Text(text = stringResource(R.string.transactions_add_button))
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp),
-        ) {
-            ExtendedFloatingActionButton(
-                onClick = onAddTransaction,
-                expanded = !isScrolled,
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                    )
-                },
-                text = {
-                    Text(text = stringResource(R.string.transactions_add_button))
-                },
-            )
-        }
+                .padding(16.dp)
+                .animateFloatingActionButton(
+                    visible = uiState.hasAccounts && uiState.hasAnyTransactions,
+                    alignment = Alignment.BottomEnd,
+                ),
+        )
     }
 
     when (activeModal) {
@@ -465,10 +478,10 @@ private fun TransactionsStickyHeader(
     isScrolled: Boolean,
     showSearchAction: Boolean,
     isSearchExpanded: Boolean,
-    searchQuery: String,
+    searchQueryState: TextFieldState,
     onManageCategories: () -> Unit,
     onToggleSearch: () -> Unit,
-    onSearchQueryChange: (String) -> Unit,
+    onClearSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val containerColor by animateColorAsState(
@@ -491,52 +504,64 @@ private fun TransactionsStickyHeader(
         color = containerColor,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.nav_transactions),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-
-                FilledTonalButton(
-                    onClick = onManageCategories,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_category),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.nav_transactions),
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = stringResource(R.string.transactions_categories_button))
-                }
+                },
+                subtitle = {},
+                actions = {
+                    Row(
+                        modifier = Modifier.padding(end = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(
+                            onClick = onManageCategories,
+                            shapes = ButtonDefaults.shapes(),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_category),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(text = stringResource(R.string.transactions_categories_button))
+                        }
 
-                if (showSearchAction) {
-                    FilledTonalIconButton(onClick = onToggleSearch) {
-                        Icon(
-                            painter = painterResource(
-                                if (isSearchExpanded) R.drawable.ic_close else R.drawable.ic_search,
-                            ),
-                            contentDescription = stringResource(
-                                if (isSearchExpanded) {
-                                    R.string.transactions_search_close
-                                } else {
-                                    R.string.transactions_search_open
-                                },
-                            ),
-                        )
+                        if (showSearchAction) {
+                            FilledTonalIconToggleButton(
+                                checked = isSearchExpanded,
+                                onCheckedChange = { onToggleSearch() },
+                                shapes = IconButtonDefaults.toggleableShapes(),
+                            ) {
+                                Icon(
+                                    painter = painterResource(
+                                        if (isSearchExpanded) R.drawable.ic_close else R.drawable.ic_search,
+                                    ),
+                                    contentDescription = stringResource(
+                                        if (isSearchExpanded) {
+                                            R.string.transactions_search_close
+                                        } else {
+                                            R.string.transactions_search_open
+                                        },
+                                    ),
+                                )
+                            }
+                        }
                     }
-                }
-            }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
+            )
 
             AnimatedVisibility(
                 visible = showSearchAction && isSearchExpanded,
@@ -546,8 +571,7 @@ private fun TransactionsStickyHeader(
                     fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
             ) {
                 OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
+                    state = searchQueryState,
                     placeholder = {
                         Text(
                             text = stringResource(R.string.transactions_search_placeholder),
@@ -562,9 +586,12 @@ private fun TransactionsStickyHeader(
                             modifier = Modifier.size(20.dp),
                         )
                     },
-                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                    trailingIcon = if (searchQueryState.text.isNotEmpty()) {
                         {
-                            IconButton(onClick = { onSearchQueryChange("") }) {
+                            IconButton(
+                                onClick = onClearSearch,
+                                shapes = IconButtonDefaults.shapes(),
+                            ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_close),
                                     contentDescription = stringResource(R.string.transactions_search_clear),
@@ -575,8 +602,9 @@ private fun TransactionsStickyHeader(
                     } else {
                         null
                     },
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     shape = CircleShape,
+                    colors = OutlinedTextFieldDefaults.tonalColors(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
@@ -620,6 +648,7 @@ private fun PeriodNavigatorBar(
         if (isMonthMode) {
             FilledTonalIconButton(
                 onClick = onPreviousMonth,
+                shapes = IconButtonDefaults.shapes(),
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(
@@ -630,49 +659,45 @@ private fun PeriodNavigatorBar(
             }
         }
 
-        Surface(
+        FilledTonalButton(
             onClick = onOpenPeriodPicker,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shapes = ButtonDefaults.shapes(),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             modifier = Modifier
                 .weight(1f)
                 .height(40.dp)
                 .semantics { contentDescription = periodDescription },
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_calendar_today),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = periodLabel,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Icon(
-                    painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            Icon(
+                painter = painterResource(R.drawable.ic_calendar_today),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = periodLabel,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
         }
 
         if (isMonthMode) {
             FilledTonalIconButton(
                 onClick = onNextMonth,
+                shapes = IconButtonDefaults.shapes(),
                 modifier = Modifier.size(40.dp),
             ) {
                 Icon(
@@ -885,9 +910,9 @@ private fun SummaryFlowTile(
     label: String,
     formattedAmount: String,
     iconRes: Int,
-    containerColor: androidx.compose.ui.graphics.Color,
-    accentColor: androidx.compose.ui.graphics.Color,
-    onContainerColor: androidx.compose.ui.graphics.Color,
+    containerColor: Color,
+    accentColor: Color,
+    onContainerColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -959,6 +984,7 @@ private fun TransactionsFilterRow(
             FilterChip(
                 selected = false,
                 onClick = onClearFilters,
+                shapes = FilterChipDefaults.shapes(),
                 leadingIcon = {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
@@ -975,6 +1001,7 @@ private fun TransactionsFilterRow(
             FilterChip(
                 selected = isSelected,
                 onClick = { onSelectType(type) },
+                shapes = FilterChipDefaults.shapes(),
                 leadingIcon = {
                     Icon(
                         painter = painterResource(type.iconRes()),
@@ -989,6 +1016,7 @@ private fun TransactionsFilterRow(
         FilterChip(
             selected = selectedAccountName != null,
             onClick = onOpenAccountSheet,
+            shapes = FilterChipDefaults.shapes(),
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_accounts_outlined),
@@ -1035,6 +1063,7 @@ private fun TransactionsFilterRow(
             FilterChip(
                 selected = categoryCount > 0,
                 onClick = onOpenCategorySheet,
+                shapes = FilterChipDefaults.shapes(),
                 label = {
                     Text(
                         text = categoryLabel,
@@ -1055,6 +1084,7 @@ private fun TransactionsFilterRow(
         FilterChip(
             selected = filterState.sortOrder != TransactionSortOrder.NEWEST,
             onClick = onOpenSortSheet,
+            shapes = FilterChipDefaults.shapes(),
             leadingIcon = {
                 Icon(
                     painter = painterResource(R.drawable.ic_sort),
@@ -1091,7 +1121,7 @@ private fun TransactionDayGroupSection(
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_GAP),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         Row(
             modifier = Modifier
@@ -1121,10 +1151,13 @@ private fun TransactionDayGroupSection(
         }
 
         dayGroup.transactions.forEachIndexed { index, transaction ->
-            val shape = transactionRowShape(index = index, count = dayGroup.transactions.size)
+            val shapes = ListItemDefaults.segmentedShapes(
+                index = index,
+                count = dayGroup.transactions.size,
+            )
             SwipeableTransactionRow(
                 transaction = transaction,
-                shape = shape,
+                shapes = shapes,
                 locale = locale,
                 showDateInsteadOfAccount = false,
                 onClick = { onTransactionClick(transaction.id) },
@@ -1137,7 +1170,7 @@ private fun TransactionDayGroupSection(
 @Composable
 private fun SwipeableTransactionRow(
     transaction: TransactionRecord,
-    shape: Shape,
+    shapes: ListItemShapes,
     locale: Locale,
     showDateInsteadOfAccount: Boolean,
     onClick: () -> Unit,
@@ -1150,7 +1183,7 @@ private fun SwipeableTransactionRow(
         state = dismissState,
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape),
+            .clip(shapes.shape),
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = true,
         onDismiss = { direction ->
@@ -1161,7 +1194,7 @@ private fun SwipeableTransactionRow(
         backgroundContent = {
             Surface(
                 modifier = Modifier.fillMaxSize(),
-                shape = shape,
+                shape = shapes.shape,
                 color = MaterialTheme.colorScheme.errorContainer,
             ) {
                 Box(
@@ -1182,7 +1215,7 @@ private fun SwipeableTransactionRow(
     ) {
         TransactionRowItem(
             transaction = transaction,
-            shape = shape,
+            shapes = shapes,
             locale = locale,
             onClick = onClick,
             showDateInsteadOfAccount = showDateInsteadOfAccount,
@@ -1241,7 +1274,10 @@ private fun TransactionsNoAccountsEmptyState(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Button(onClick = onAddAccount) {
+            Button(
+                onClick = onAddAccount,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
@@ -1305,7 +1341,10 @@ private fun TransactionsEmptyState(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Button(onClick = onAddTransaction) {
+            Button(
+                onClick = onAddTransaction,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
@@ -1357,12 +1396,18 @@ private fun TransactionsFilteredEmptyState(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (hasSecondaryFilters) {
-                    FilledTonalButton(onClick = onResetFilters) {
+                    FilledTonalButton(
+                        onClick = onResetFilters,
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(text = stringResource(R.string.transactions_reset_filters_button))
                     }
                 }
                 if (!isAllTime) {
-                    TextButton(onClick = onViewAllTime) {
+                    TextButton(
+                        onClick = onViewAllTime,
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
                         Text(text = stringResource(R.string.transactions_view_all_time_button))
                     }
                 }
@@ -1462,11 +1507,12 @@ private fun TransactionsScreenPopulatedPreview() {
                     ),
                     flatTransactions = sampleTxs,
                 ),
+                searchQueryState = rememberTextFieldState(),
                 onAddTransaction = {},
                 onTransactionClick = {},
                 onAddAccount = {},
                 onManageCategories = {},
-                onSearchQueryChange = {},
+                onClearSearchQuery = {},
                 onSelectType = {},
                 onSelectAccount = {},
                 onApplyCategories = {},
@@ -1494,11 +1540,12 @@ private fun TransactionsScreenEmptyPreview() {
                     accounts = listOf(Account(1, null, "Main Checking", "", BigDecimal("1000.00"))),
                     hasAnyTransactions = false,
                 ),
+                searchQueryState = rememberTextFieldState(),
                 onAddTransaction = {},
                 onTransactionClick = {},
                 onAddAccount = {},
                 onManageCategories = {},
-                onSearchQueryChange = {},
+                onClearSearchQuery = {},
                 onSelectType = {},
                 onSelectAccount = {},
                 onApplyCategories = {},

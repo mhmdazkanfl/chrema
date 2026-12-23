@@ -1,19 +1,15 @@
 package com.example.chrema.feature.transactions
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,36 +19,46 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldLabelPosition
+import androidx.compose.material3.ToggleButtonSize
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -71,7 +77,6 @@ import com.example.chrema.navigation.ManageCategoriesNavKey
 import com.example.chrema.ui.theme.ChremaTheme
 
 private val MANAGE_HORIZONTAL_PADDING = 20.dp
-private val MANAGE_ITEM_GAP = 2.dp
 
 fun EntryProviderScope<NavKey>.manageCategoriesEntry(
     onNavigateBack: () -> Unit,
@@ -84,13 +89,13 @@ fun EntryProviderScope<NavKey>.manageCategoriesEntry(
 
         ManageCategoriesScreen(
             uiState = uiState,
+            dialogCategoryNameState = manageViewModel.dialogCategoryNameState,
             onNavigateBack = onNavigateBack,
             onSelectType = manageViewModel::onSelectType,
             onOpenCreateDialog = manageViewModel::onOpenCreateDialog,
             onOpenRenameDialog = manageViewModel::onOpenRenameDialog,
             onOpenDeleteDialog = manageViewModel::onOpenDeleteDialog,
             onDismissDialog = manageViewModel::onDismissDialog,
-            onDialogNameChange = manageViewModel::onDialogNameChange,
             onConfirmCreate = manageViewModel::onConfirmCreate,
             onConfirmRename = manageViewModel::onConfirmRename,
             onConfirmDelete = manageViewModel::onConfirmDelete,
@@ -101,13 +106,13 @@ fun EntryProviderScope<NavKey>.manageCategoriesEntry(
 @Composable
 fun ManageCategoriesScreen(
     uiState: ManageCategoriesUiState,
+    dialogCategoryNameState: TextFieldState,
     onNavigateBack: () -> Unit,
     onSelectType: (TransactionType) -> Unit,
     onOpenCreateDialog: () -> Unit,
     onOpenRenameDialog: (TransactionCategory) -> Unit,
     onOpenDeleteDialog: (TransactionCategoryWithCount) -> Unit,
     onDismissDialog: () -> Unit,
-    onDialogNameChange: (String) -> Unit,
     onConfirmCreate: () -> Unit,
     onConfirmRename: () -> Unit,
     onConfirmDelete: () -> Unit,
@@ -155,7 +160,7 @@ fun ManageCategoriesScreen(
                     top = 8.dp,
                     bottom = 96.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(MANAGE_ITEM_GAP),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (!uiState.isLoading && visibleCategories.isEmpty()) {
                     item(key = "categories_empty_${uiState.selectedType.name}") {
@@ -172,13 +177,13 @@ fun ManageCategoriesScreen(
                         items = visibleCategories,
                         key = { _, item -> item.category.id },
                     ) { index, item ->
-                        val shape = transactionRowShape(
+                        val shapes = ListItemDefaults.segmentedShapes(
                             index = index,
                             count = visibleCategories.size,
                         )
                         ManageCategoryRow(
                             item = item,
-                            shape = shape,
+                            shapes = shapes,
                             onRenameClick = { onOpenRenameDialog(item.category) },
                             onDeleteClick = { onOpenDeleteDialog(item) },
                         )
@@ -187,30 +192,26 @@ fun ManageCategoriesScreen(
             }
         }
 
-        AnimatedVisibility(
-            visible = visibleCategories.isNotEmpty(),
-            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()) +
-                scaleIn(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
-                scaleOut(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
+        SmallExtendedFloatingActionButton(
+            onClick = onOpenCreateDialog,
+            expanded = !isScrolled,
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                )
+            },
+            text = {
+                Text(text = stringResource(R.string.manage_categories_add_button))
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp),
-        ) {
-            ExtendedFloatingActionButton(
-                onClick = onOpenCreateDialog,
-                expanded = !isScrolled,
-                icon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                    )
-                },
-                text = {
-                    Text(text = stringResource(R.string.manage_categories_add_button))
-                },
-            )
-        }
+                .padding(16.dp)
+                .animateFloatingActionButton(
+                    visible = visibleCategories.isNotEmpty(),
+                    alignment = Alignment.BottomEnd,
+                ),
+        )
     }
 
     when (val dialog = uiState.activeDialog) {
@@ -232,10 +233,9 @@ fun ManageCategoriesScreen(
                     },
                 ),
                 confirmLabel = stringResource(R.string.action_create),
-                categoryName = dialog.name,
+                categoryNameState = dialogCategoryNameState,
                 error = dialog.error,
                 isSubmitting = dialog.isSubmitting,
-                onCategoryNameChange = onDialogNameChange,
                 onDismissRequest = onDismissDialog,
                 onConfirm = onConfirmCreate,
             )
@@ -253,10 +253,9 @@ fun ManageCategoriesScreen(
                     },
                 ),
                 confirmLabel = stringResource(R.string.action_save),
-                categoryName = dialog.name,
+                categoryNameState = dialogCategoryNameState,
                 error = dialog.error,
                 isSubmitting = dialog.isSubmitting,
-                onCategoryNameChange = onDialogNameChange,
                 onDismissRequest = onDismissDialog,
                 onConfirm = onConfirmRename,
             )
@@ -301,29 +300,33 @@ private fun ManageCategoriesTopBar(
         color = containerColor,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.action_back),
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.manage_categories_title),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-
-                Text(
-                    text = stringResource(R.string.manage_categories_title),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-            }
+                },
+                subtitle = {},
+                navigationIcon = {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
+            )
 
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
@@ -345,76 +348,50 @@ private fun CategoryTypeSwitcher(
         TransactionType.INCOME to incomeCount,
     )
 
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            types.forEach { (type, count) ->
-                val isSelected = selectedType == type
-                val containerColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        transactionTypeContainerColor(type)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    label = "categoryTabContainer_${type.name}",
-                )
-                val contentColor by animateColorAsState(
-                    targetValue = if (isSelected) {
-                        transactionTypeOnContainerColor(type)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                    label = "categoryTabContent_${type.name}",
-                )
+        types.forEachIndexed { index, (type, count) ->
+            val isSelected = selectedType == type
+            val shapes = if (index == 0) {
+                ButtonGroupDefaults.connectedLeadingButtonShapes()
+            } else {
+                ButtonGroupDefaults.connectedTrailingButtonShapes()
+            }
 
-                Surface(
-                    shape = CircleShape,
-                    color = containerColor,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelectType(type) },
-                        ),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 10.dp, horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = stringResource(type.labelRes()),
-                            style = MaterialTheme.typography.labelLargeEmphasized,
-                            color = contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = count.toString(),
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = contentColor.copy(alpha = 0.78f),
-                            maxLines = 1,
-                        )
+            FilledTonalToggleButton(
+                checked = isSelected,
+                onCheckedChange = { checked ->
+                    if (checked) {
+                        onSelectType(type)
                     }
-                }
+                },
+                buttonSize = ToggleButtonSize.Small,
+                shapes = shapes,
+                colors = FilledTonalToggleButtonDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    checkedContainerColor = transactionTypeContainerColor(type),
+                    checkedContentColor = transactionTypeOnContainerColor(type),
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = stringResource(type.labelRes()),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -423,7 +400,7 @@ private fun CategoryTypeSwitcher(
 @Composable
 private fun ManageCategoryRow(
     item: TransactionCategoryWithCount,
-    shape: Shape,
+    shapes: ListItemShapes,
     onRenameClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -438,62 +415,67 @@ private fun ManageCategoryRow(
         )
     }
 
-    Surface(
+    SegmentedListItem(
+        shapes = shapes,
         modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = PaddingValues(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        supportingContent = {
+            Text(
+                text = countLabel,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Text(
-                    text = item.category.name,
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = countLabel,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                IconButton(
+                    onClick = onRenameClick,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_edit),
+                        contentDescription = stringResource(
+                            R.string.manage_categories_rename_action,
+                            item.category.name,
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
-            IconButton(onClick = onRenameClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = stringResource(
-                        R.string.manage_categories_rename_action,
-                        item.category.name,
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                IconButton(
+                    onClick = onDeleteClick,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(
+                            R.string.manage_categories_delete_action,
+                            item.category.name,
+                        ),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
-
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(
-                        R.string.manage_categories_delete_action,
-                        item.category.name,
-                    ),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
+        },
+    ) {
+        Text(
+            text = item.category.name,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -538,7 +520,10 @@ private fun ManageCategoriesEmptyState(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Button(onClick = onCreateCategory) {
+            Button(
+                onClick = onCreateCategory,
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
@@ -551,17 +536,15 @@ private fun ManageCategoriesEmptyState(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CategoryNameEditorDialog(
     title: String,
     subtitle: String?,
     placeholder: String,
     confirmLabel: String,
-    categoryName: String,
+    categoryNameState: TextFieldState,
     error: ManageCategoryNameError?,
     isSubmitting: Boolean,
-    onCategoryNameChange: (String) -> Unit,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
@@ -599,8 +582,8 @@ internal fun CategoryNameEditorDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedTextField(
-                    value = categoryName,
-                    onValueChange = onCategoryNameChange,
+                    state = categoryNameState,
+                    labelPosition = TextFieldLabelPosition.Inside(),
                     label = { Text(text = stringResource(R.string.create_category_name_label)) },
                     placeholder = { Text(text = placeholder) },
                     isError = error != null,
@@ -617,15 +600,14 @@ internal fun CategoryNameEditorDialog(
                             )
                         }
                     },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.medium,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    shape = OutlinedTextFieldDefaults.roundedShape,
+                    colors = OutlinedTextFieldDefaults.tonalColors(),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
                         imeAction = ImeAction.Done,
                     ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { onConfirm() },
-                    ),
+                    onKeyboardAction = { onConfirm() },
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -638,6 +620,7 @@ internal fun CategoryNameEditorDialog(
                 ) {
                     TextButton(
                         onClick = onDismissRequest,
+                        shapes = ButtonDefaults.shapes(),
                         enabled = !isSubmitting,
                     ) {
                         Text(text = stringResource(R.string.action_cancel))
@@ -647,6 +630,7 @@ internal fun CategoryNameEditorDialog(
 
                     Button(
                         onClick = onConfirm,
+                        shapes = ButtonDefaults.shapes(),
                         enabled = !isSubmitting,
                     ) {
                         Text(text = confirmLabel)
@@ -717,6 +701,7 @@ private fun DeleteCategoryConfirmDialog(
                 ) {
                     TextButton(
                         onClick = onDismissRequest,
+                        shapes = ButtonDefaults.shapes(),
                         enabled = !isSubmitting,
                     ) {
                         Text(text = stringResource(R.string.action_cancel))
@@ -726,6 +711,7 @@ private fun DeleteCategoryConfirmDialog(
 
                     Button(
                         onClick = onConfirm,
+                        shapes = ButtonDefaults.shapes(),
                         enabled = !isSubmitting,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
@@ -775,13 +761,13 @@ private fun ManageCategoriesScreenPreview() {
                         ),
                     ),
                 ),
+                dialogCategoryNameState = rememberTextFieldState(),
                 onNavigateBack = {},
                 onSelectType = {},
                 onOpenCreateDialog = {},
                 onOpenRenameDialog = {},
                 onOpenDeleteDialog = {},
                 onDismissDialog = {},
-                onDialogNameChange = {},
                 onConfirmCreate = {},
                 onConfirmRename = {},
                 onConfirmDelete = {},

@@ -75,6 +75,7 @@ import com.example.chrema.core.format.LocaleCurrencyOutputTransformation
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.navigation.AddAccountNavKey
 import com.example.chrema.navigation.EditAccountNavKey
+import com.example.chrema.ui.DropdownOptionsScrollColumn
 import com.example.chrema.ui.theme.ChremaTheme
 import java.util.Locale
 
@@ -483,7 +484,6 @@ private fun AccountGroupDropdownField(
             ),
             modifier = Modifier
                 .exposedDropdownSize(matchAnchorWidth = false)
-                .verticalScroll(rememberScrollState())
                 .padding(
                     start = MENU_SHADOW_HORIZONTAL_PADDING,
                     top = MENU_SHADOW_TOP_PADDING,
@@ -502,43 +502,21 @@ private fun AccountGroupDropdownField(
                 shapes = MenuDefaults.groupShape(index = 0, count = 2),
                 modifier = groupModifier,
             ) {
-                val isNoneSelected = selectedGroup == null
-                SelectableDropdownMenuItem(
-                    selected = isNoneSelected,
-                    onClick = { onSelectGroup(null) },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.add_account_group_none),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    shapes = MenuDefaults.itemShape(index = 0, count = selectableCount),
-                    selectedLeadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null,
-                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                        )
-                    },
-                )
-
-                groups.forEachIndexed { index, group ->
-                    val isSelected = selectedGroup?.id == group.id
+                DropdownOptionsScrollColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    val isNoneSelected = selectedGroup == null
                     SelectableDropdownMenuItem(
-                        selected = isSelected,
-                        onClick = { onSelectGroup(group.id) },
+                        selected = isNoneSelected,
+                        onClick = { onSelectGroup(null) },
                         text = {
                             Text(
-                                text = group.name,
+                                text = stringResource(R.string.add_account_group_none),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        shapes = MenuDefaults.itemShape(
-                            index = index + 1,
-                            count = selectableCount,
-                        ),
+                        shapes = MenuDefaults.itemShape(index = 0, count = selectableCount),
                         selectedLeadingIcon = {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
@@ -547,6 +525,32 @@ private fun AccountGroupDropdownField(
                             )
                         },
                     )
+
+                    groups.forEachIndexed { index, group ->
+                        val isSelected = selectedGroup?.id == group.id
+                        SelectableDropdownMenuItem(
+                            selected = isSelected,
+                            onClick = { onSelectGroup(group.id) },
+                            text = {
+                                Text(
+                                    text = group.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            shapes = MenuDefaults.itemShape(
+                                index = index + 1,
+                                count = selectableCount,
+                            ),
+                            selectedLeadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
+                                )
+                            },
+                        )
+                    }
                 }
             }
 

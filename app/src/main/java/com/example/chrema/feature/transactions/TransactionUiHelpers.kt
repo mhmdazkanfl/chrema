@@ -5,14 +5,16 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -161,6 +163,27 @@ fun TransactionRowItem(
     perspectiveAccountId: Long? = null,
     showDateInsteadOfAccount: Boolean = false,
 ) {
+    TransactionRowItem(
+        transaction = transaction,
+        shapes = ListItemDefaults.shapes(shape = shape),
+        locale = locale,
+        onClick = onClick,
+        modifier = modifier,
+        perspectiveAccountId = perspectiveAccountId,
+        showDateInsteadOfAccount = showDateInsteadOfAccount,
+    )
+}
+
+@Composable
+fun TransactionRowItem(
+    transaction: TransactionRecord,
+    shapes: ListItemShapes,
+    locale: Locale,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    perspectiveAccountId: Long? = null,
+    showDateInsteadOfAccount: Boolean = false,
+) {
     val categoryName = transaction.category?.name
     val typeLabel = stringResource(transaction.type.labelRes())
     val deletedAccountLabel = stringResource(R.string.transactions_transfer_deleted_account)
@@ -252,19 +275,16 @@ fun TransactionRowItem(
         )
     }
 
-    Surface(
+    SegmentedListItem(
         onClick = onClick,
+        shapes = shapes,
         modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        leadingContent = {
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = containerTint,
@@ -279,42 +299,31 @@ fun TransactionRowItem(
                     )
                 }
             }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+        },
+        supportingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = primaryTitle,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+                if (transaction.note.isNotBlank()) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_notes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(13.dp),
                     )
-                    if (transaction.note.isNotBlank()) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_notes),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                            modifier = Modifier.size(13.dp),
-                        )
-                    }
                 }
             }
-
+        },
+        trailingContent = {
             Text(
                 text = formattedAmount,
                 style = MaterialTheme.typography.titleSmallEmphasized.copy(
@@ -323,6 +332,14 @@ fun TransactionRowItem(
                 color = amountColor,
                 maxLines = 1,
             )
-        }
+        },
+    ) {
+        Text(
+            text = primaryTitle,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

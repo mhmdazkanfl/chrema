@@ -1,6 +1,10 @@
 package com.example.chrema.feature.transactions
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -17,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,7 +38,6 @@ sealed interface ManageCategoryDialogState {
     @Immutable
     data class Create(
         val type: TransactionType,
-        val name: String = "",
         val error: ManageCategoryNameError? = null,
         override val isSubmitting: Boolean = false,
     ) : ManageCategoryDialogState
@@ -41,7 +45,6 @@ sealed interface ManageCategoryDialogState {
     @Immutable
     data class Rename(
         val category: TransactionCategory,
-        val name: String,
         val error: ManageCategoryNameError? = null,
         override val isSubmitting: Boolean = false,
     ) : ManageCategoryDialogState
@@ -77,6 +80,30 @@ class ManageCategoriesViewModel(
     private val selectedType = MutableStateFlow(TransactionType.EXPENSE)
     private val dialogState = MutableStateFlow<ManageCategoryDialogState?>(null)
 
+    val dialogCategoryNameState: TextFieldState = TextFieldState()
+
+    init {
+        viewModelScope.launch {
+            snapshotFlow { dialogCategoryNameState.text.toString() }
+                .drop(1)
+                .collect {
+                    dialogState.update { current ->
+                        when (current) {
+                            is ManageCategoryDialogState.Create -> {
+                                if (current.error != null) current.copy(error = null) else current
+                            }
+
+                            is ManageCategoryDialogState.Rename -> {
+                                if (current.error != null) current.copy(error = null) else current
+                            }
+
+                            is ManageCategoryDialogState.Delete, null -> current
+                        }
+                    }
+                }
+        }
+    }
+
     val uiState: StateFlow<ManageCategoriesUiState> = combine(
         transactionsRepository.observeCategoriesWithCounts(),
         selectedType,
@@ -104,14 +131,13 @@ class ManageCategoriesViewModel(
     }
 
     fun onOpenCreateDialog() {
+        dialogCategoryNameState.clearText()
         dialogState.value = ManageCategoryDialogState.Create(type = selectedType.value)
     }
 
     fun onOpenRenameDialog(category: TransactionCategory) {
-        dialogState.value = ManageCategoryDialogState.Rename(
-            category = category,
-            name = category.name,
-        )
+        dialogCategoryNameState.setTextAndPlaceCursorAtEnd(category.name)
+        dialogState.value = ManageCategoryDialogState.Rename(category = category)
     }
 
     fun onOpenDeleteDialog(categoryWithCount: TransactionCategoryWithCount) {
@@ -121,26 +147,16 @@ class ManageCategoriesViewModel(
     }
 
     fun onDismissDialog() {
-        dialogState.update { current ->
-            if (current?.isSubmitting == true) current else null
-        }
-    }
-
-    fun onDialogNameChange(value: String) {
-        dialogState.update { current ->
-            when (current) {
-                is ManageCategoryDialogState.Create -> current.copy(name = value, error = null)
-                is ManageCategoryDialogState.Rename -> current.copy(name = value, error = null)
-                is ManageCategoryDialogState.Delete, null -> current
-            }
-        }
+        if (dialogState.value?.isSubmitting == true) return
+        dialogCategoryNameState.clearText()
+        dialogState.value = null
     }
 
     fun onConfirmCreate() {
         val current = dialogState.value as? ManageCategoryDialogState.Create ?: return
         if (current.isSubmitting) return
 
-        val trimmedName = current.name.trim()
+        val trimmedName = dialogCategoryNameState.text.toString().trim()
         if (trimmedName.isEmpty()) {
             dialogState.value = current.copy(error = ManageCategoryNameError.BLANK)
             return
@@ -150,6 +166,7 @@ class ManageCategoriesViewModel(
             dialogState.value = current.copy(isSubmitting = true, error = null)
             when (transactionsRepository.createCategory(name = trimmedName, type = current.type)) {
                 is CreateTransactionCategoryResult.Success -> {
+                    dialogCategoryNameState.clearText()
                     dialogState.value = null
                 }
 
@@ -174,7 +191,7 @@ class ManageCategoriesViewModel(
         val current = dialogState.value as? ManageCategoryDialogState.Rename ?: return
         if (current.isSubmitting) return
 
-        val trimmedName = current.name.trim()
+        val trimmedName = dialogCategoryNameState.text.toString().trim()
         if (trimmedName.isEmpty()) {
             dialogState.value = current.copy(error = ManageCategoryNameError.BLANK)
             return
@@ -184,6 +201,7 @@ class ManageCategoriesViewModel(
             dialogState.value = current.copy(isSubmitting = true, error = null)
             when (transactionsRepository.renameCategory(current.category.id, trimmedName)) {
                 RenameTransactionCategoryResult.Success -> {
+                    dialogCategoryNameState.clearText()
                     dialogState.value = null
                 }
 
