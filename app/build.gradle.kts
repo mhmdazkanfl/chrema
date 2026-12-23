@@ -1,9 +1,41 @@
+import java.io.StringReader
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room3)
+}
+
+data class ReleaseSigningProps(
+    val storeFilePath: String,
+    val storePassword: String,
+    val keyAlias: String,
+    val keyPassword: String,
+)
+
+val keystorePropertiesText = providers.fileContents(
+    rootProject.layout.projectDirectory.file("keystore.properties"),
+).asText.orNull
+
+val releaseSigningProps: ReleaseSigningProps? = keystorePropertiesText?.let { content ->
+    val properties = Properties().apply { load(StringReader(content)) }
+    val storeFilePath = properties.getProperty("storeFile")?.takeIf { it.isNotBlank() }
+    val storePassword = properties.getProperty("storePassword")?.takeIf { it.isNotBlank() }
+    val keyAlias = properties.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
+    val keyPassword = properties.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
+    if ((storeFilePath != null) && (storePassword != null) && (keyAlias != null) && (keyPassword != null)) {
+        ReleaseSigningProps(
+            storeFilePath = storeFilePath,
+            storePassword = storePassword,
+            keyAlias = keyAlias,
+            keyPassword = keyPassword,
+        )
+    } else {
+        null
+    }
 }
 
 android {
@@ -22,11 +54,35 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (releaseSigningProps != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseSigningProps.storeFilePath)
+                storePassword = releaseSigningProps.storePassword
+                keyAlias = releaseSigningProps.keyAlias
+                keyPassword = releaseSigningProps.keyPassword
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            isDebuggable = true
+        }
         release {
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            signingConfig = if (releaseSigningProps != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
             }
         }
     }
