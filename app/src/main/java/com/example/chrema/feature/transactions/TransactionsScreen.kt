@@ -1,13 +1,21 @@
 package com.example.chrema.feature.transactions
 
 import android.content.res.Configuration
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,7 +88,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -90,6 +100,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -130,7 +141,6 @@ private enum class ActiveTransactionModal {
     PERIOD_PICKER,
     CUSTOM_DATE_RANGE,
     FILTERS,
-    SORT_ORDER,
 }
 
 fun EntryProviderScope<NavKey>.transactionsEntry(
@@ -160,7 +170,7 @@ fun EntryProviderScope<NavKey>.transactionsEntry(
             onClearSheetFilters = transactionsViewModel::onClearSheetFilters,
             onSelectDateFilter = transactionsViewModel::onSelectDateFilter,
             onStepMonth = transactionsViewModel::onStepMonth,
-            onSelectSortOrder = transactionsViewModel::onSelectSortOrder,
+            onCycleSortField = transactionsViewModel::onCycleSortField,
             onToggleSortDirection = transactionsViewModel::onToggleSortDirection,
             onResetSecondaryFilters = transactionsViewModel::onResetSecondaryFilters,
             onViewAllTime = transactionsViewModel::onViewAllTime,
@@ -187,7 +197,7 @@ fun TransactionsScreen(
     onClearSheetFilters: () -> Unit,
     onSelectDateFilter: (PeriodDateFilter) -> Unit,
     onStepMonth: (Long) -> Unit,
-    onSelectSortOrder: (TransactionSortOrder) -> Unit,
+    onCycleSortField: () -> Unit,
     onToggleSortDirection: () -> Unit,
     onResetSecondaryFilters: () -> Unit,
     onViewAllTime: () -> Unit,
@@ -348,11 +358,10 @@ fun TransactionsScreen(
                             filterState = uiState.filterState,
                             selectedAccounts = uiState.selectedAccounts,
                             selectedCategories = uiState.selectedCategories,
-                            isSortSheetOpen = activeModal == ActiveTransactionModal.SORT_ORDER,
                             onSelectType = onSelectType,
                             onOpenFilterSheet = { activeModal = ActiveTransactionModal.FILTERS },
+                            onCycleSortField = onCycleSortField,
                             onToggleSortDirection = onToggleSortDirection,
-                            onOpenSortSheet = { activeModal = ActiveTransactionModal.SORT_ORDER },
                             onRemoveAccountFilter = onRemoveAccountFilter,
                             onRemoveCategoryFilter = onRemoveCategoryFilter,
                             onClearSheetFilters = onClearSheetFilters,
@@ -388,14 +397,20 @@ fun TransactionsScreen(
                                     .padding(
                                         start = SECTION_HORIZONTAL_PADDING + 4.dp,
                                         end = SECTION_HORIZONTAL_PADDING + 4.dp,
-                                        top = 2.dp,
-                                        bottom = 8.dp,
+                                        top = 6.dp,
+                                        bottom = 6.dp + ListItemDefaults.SegmentedGap,
                                     ),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(
-                                    text = stringResource(uiState.filterState.sortOrder.labelRes),
+                                    text = stringResource(
+                                        if (uiState.filterState.sortDirection == TransactionSortDirection.DESCENDING) {
+                                            R.string.transactions_sort_highest_amount
+                                        } else {
+                                            R.string.transactions_sort_lowest_amount
+                                        },
+                                    ),
                                     style = MaterialTheme.typography.titleSmallEmphasized,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -531,14 +546,6 @@ fun TransactionsScreen(
                 periodTransactions = uiState.periodTransactions,
                 locale = locale,
                 onApplyFilters = onApplyFilters,
-                onDismissRequest = { activeModal = ActiveTransactionModal.NONE },
-            )
-        }
-
-        ActiveTransactionModal.SORT_ORDER -> {
-            TransactionSortSheet(
-                selectedSort = uiState.filterState.sortOrder,
-                onSelectSort = onSelectSortOrder,
                 onDismissRequest = { activeModal = ActiveTransactionModal.NONE },
             )
         }
@@ -1030,11 +1037,10 @@ private fun TransactionsFilterAndSortControls(
     filterState: TransactionFilterState,
     selectedAccounts: List<Account>,
     selectedCategories: List<TransactionCategory>,
-    isSortSheetOpen: Boolean,
     onSelectType: (TransactionType?) -> Unit,
     onOpenFilterSheet: () -> Unit,
+    onCycleSortField: () -> Unit,
     onToggleSortDirection: () -> Unit,
-    onOpenSortSheet: () -> Unit,
     onRemoveAccountFilter: (Long) -> Unit,
     onRemoveCategoryFilter: (Long) -> Unit,
     onClearSheetFilters: () -> Unit,
@@ -1042,18 +1048,6 @@ private fun TransactionsFilterAndSortControls(
 ) {
     val activeFilterCount = filterState.activeSheetFilterCount
     val hasActiveSheetFilters = activeFilterCount > 0
-    val isNonDefaultSort = filterState.sortOrder != TransactionSortOrder.NEWEST
-
-    val sortArrowRotation by animateFloatAsState(
-        targetValue = if (filterState.sortOrder.isDescending) 0f else 180f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "sortDirectionArrowRotation",
-    )
-    val sortChevronRotation by animateFloatAsState(
-        targetValue = if (isSortSheetOpen) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "sortChevronRotation",
-    )
 
     val filterButtonDescription = if (hasActiveSheetFilters) {
         pluralStringResource(
@@ -1064,15 +1058,12 @@ private fun TransactionsFilterAndSortControls(
     } else {
         stringResource(R.string.transactions_filter_button_description)
     }
-    val sortLabel = stringResource(filterState.sortOrder.shortLabelRes)
-    val sortFlipDescription = stringResource(R.string.transactions_sort_flip_direction, sortLabel)
-    val sortOpenDescription = stringResource(R.string.transactions_sort_open_options)
 
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // 1. Always-visible Filters + Sort split-button bar
+        // 1. Always-visible Filters + Sort-by / Order-by split-button bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1138,72 +1129,11 @@ private fun TransactionsFilterAndSortControls(
                 }
             }
 
-            val sortButtonColors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = if (isNonDefaultSort) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                },
-                contentColor = if (isNonDefaultSort) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-            )
-
-            SplitButtonLayout(
-                leadingButton = {
-                    SplitButtonDefaults.TonalLeadingButton(
-                        onClick = onToggleSortDirection,
-                        colors = sortButtonColors,
-                        shapes = SplitButtonDefaults.leadingButtonShapesFor(
-                            SplitButtonDefaults.SmallContainerHeight,
-                        ),
-                        contentPadding = PaddingValues(start = 14.dp, end = 10.dp),
-                        modifier = Modifier.semantics {
-                            contentDescription = sortFlipDescription
-                        },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_downward),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(17.dp)
-                                .graphicsLayer { rotationZ = sortArrowRotation },
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = sortLabel,
-                            style = if (isNonDefaultSort) {
-                                MaterialTheme.typography.labelLargeEmphasized
-                            } else {
-                                MaterialTheme.typography.labelLarge
-                            },
-                            maxLines = 1,
-                        )
-                    }
-                },
-                trailingButton = {
-                    SplitButtonDefaults.TonalTrailingButton(
-                        checked = isSortSheetOpen,
-                        onCheckedChange = { onOpenSortSheet() },
-                        colors = sortButtonColors,
-                        shapes = SplitButtonDefaults.trailingButtonShapesFor(
-                            SplitButtonDefaults.SmallContainerHeight,
-                        ),
-                        modifier = Modifier.semantics {
-                            contentDescription = sortOpenDescription
-                        },
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .size(SplitButtonDefaults.SmallTrailingButtonIconSize)
-                                .graphicsLayer { rotationZ = sortChevronRotation },
-                        )
-                    }
-                },
+            TransactionsSortControl(
+                sortField = filterState.sortField,
+                sortDirection = filterState.sortDirection,
+                onCycleSortField = onCycleSortField,
+                onToggleSortDirection = onToggleSortDirection,
             )
         }
 
@@ -1374,6 +1304,210 @@ private fun TransactionsFilterAndSortControls(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun TransactionsSortControl(
+    sortField: TransactionSortField,
+    sortDirection: TransactionSortDirection,
+    onCycleSortField: () -> Unit,
+    onToggleSortDirection: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hapticFeedback = LocalHapticFeedback.current
+    val isNonDefaultField = sortField != TransactionSortField.DATE
+    val isAscending = sortDirection == TransactionSortDirection.ASCENDING
+
+    val fieldContainerColor by animateColorAsState(
+        targetValue = if (isNonDefaultField) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "sortFieldContainerColor",
+    )
+    val fieldContentColor by animateColorAsState(
+        targetValue = if (isNonDefaultField) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "sortFieldContentColor",
+    )
+
+    val orderContainerColor by animateColorAsState(
+        targetValue = if (isAscending) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "sortOrderContainerColor",
+    )
+    val orderContentColor by animateColorAsState(
+        targetValue = if (isAscending) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "sortOrderContentColor",
+    )
+
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (isAscending) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "sortOrderArrowRotation",
+    )
+
+    val currentFieldLabel = stringResource(sortField.labelRes)
+    val nextFieldLabel = stringResource(sortField.next().labelRes)
+    val cycleDescription = stringResource(
+        R.string.transactions_sort_cycle_description,
+        currentFieldLabel,
+        nextFieldLabel,
+    )
+    val orderDescription = stringResource(
+        when (sortField) {
+            TransactionSortField.DATE -> if (isAscending) {
+                R.string.transactions_sort_order_oldest_description
+            } else {
+                R.string.transactions_sort_order_newest_description
+            }
+
+            TransactionSortField.AMOUNT -> if (isAscending) {
+                R.string.transactions_sort_order_lowest_description
+            } else {
+                R.string.transactions_sort_order_highest_description
+            }
+        },
+    )
+
+    SplitButtonLayout(
+        modifier = modifier,
+        leadingButton = {
+            SplitButtonDefaults.TonalLeadingButton(
+                onClick = {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onCycleSortField()
+                },
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = fieldContainerColor,
+                    contentColor = fieldContentColor,
+                ),
+                shapes = SplitButtonDefaults.leadingButtonShapesFor(
+                    SplitButtonDefaults.SmallContainerHeight,
+                ),
+                contentPadding = PaddingValues(start = 14.dp, end = 12.dp),
+                modifier = Modifier
+                    .animateContentSize(
+                        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    )
+                    .semantics { contentDescription = cycleDescription },
+            ) {
+                val motionScheme = MaterialTheme.motionScheme
+                AnimatedContent(
+                    targetState = sortField,
+                    transitionSpec = {
+                        val spatial = motionScheme.fastSpatialSpec<IntOffset>()
+                        val effects = motionScheme.fastEffectsSpec<Float>()
+                        (slideInVertically(animationSpec = spatial) { height -> height / 2 } +
+                            fadeIn(animationSpec = effects))
+                            .togetherWith(
+                                slideOutVertically(animationSpec = spatial) { height -> -height / 2 } +
+                                    fadeOut(animationSpec = effects),
+                            )
+                            .using(SizeTransform(clip = false))
+                    },
+                    label = "sortFieldCycleContent",
+                ) { field ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(field.iconRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Text(
+                            text = stringResource(field.labelRes),
+                            style = if (field != TransactionSortField.DATE) {
+                                MaterialTheme.typography.labelLargeEmphasized
+                            } else {
+                                MaterialTheme.typography.labelLarge
+                            },
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                SortFieldCycleIndicator(
+                    selectedIndex = sortField.ordinal,
+                    count = TransactionSortField.entries.size,
+                    activeColor = fieldContentColor,
+                )
+            }
+        },
+        trailingButton = {
+            SplitButtonDefaults.TonalTrailingButton(
+                checked = isAscending,
+                onCheckedChange = {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggleSortDirection()
+                },
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = orderContainerColor,
+                    contentColor = orderContentColor,
+                ),
+                shapes = SplitButtonDefaults.trailingButtonShapesFor(
+                    SplitButtonDefaults.SmallContainerHeight,
+                ),
+                modifier = Modifier.semantics {
+                    contentDescription = orderDescription
+                },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_downward),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .graphicsLayer { rotationZ = arrowRotation },
+                )
+            }
+        },
+    )
+}
+
+@Composable
+private fun SortFieldCycleIndicator(
+    selectedIndex: Int,
+    count: Int,
+    activeColor: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        repeat(count) { index ->
+            val isSelected = index == selectedIndex
+            val pipAlpha by animateFloatAsState(
+                targetValue = if (isSelected) 0.9f else 0.25f,
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "sortCyclePipAlpha",
+            )
+            Box(
+                modifier = Modifier
+                    .size(4.dp)
+                    .clip(CircleShape)
+                    .background(activeColor.copy(alpha = pipAlpha)),
+            )
         }
     }
 }
@@ -1687,7 +1821,7 @@ private fun TransactionsScreenPopulatedPreview() {
                 onClearSheetFilters = {},
                 onSelectDateFilter = {},
                 onStepMonth = {},
-                onSelectSortOrder = {},
+                onCycleSortField = {},
                 onToggleSortDirection = {},
                 onResetSecondaryFilters = {},
                 onViewAllTime = {},
@@ -1757,7 +1891,8 @@ private fun TransactionsScreenFilteredPreview() {
                         selectedAccountIds = setOf(1L),
                         selectedCategoryIds = setOf(1L),
                         dateFilter = PeriodDateFilter.Month(YearMonth.of(2026, 12)),
-                        sortOrder = TransactionSortOrder.HIGHEST_AMOUNT,
+                        sortField = TransactionSortField.AMOUNT,
+                        sortDirection = TransactionSortDirection.ASCENDING,
                     ),
                     summary = TransactionPeriodSummary(
                         totalIncome = BigDecimal.ZERO,
@@ -1781,7 +1916,7 @@ private fun TransactionsScreenFilteredPreview() {
                 onClearSheetFilters = {},
                 onSelectDateFilter = {},
                 onStepMonth = {},
-                onSelectSortOrder = {},
+                onCycleSortField = {},
                 onToggleSortDirection = {},
                 onResetSecondaryFilters = {},
                 onViewAllTime = {},
@@ -1822,7 +1957,7 @@ private fun TransactionsScreenEmptyPreview() {
                 onClearSheetFilters = {},
                 onSelectDateFilter = {},
                 onStepMonth = {},
-                onSelectSortOrder = {},
+                onCycleSortField = {},
                 onToggleSortDirection = {},
                 onResetSecondaryFilters = {},
                 onViewAllTime = {},

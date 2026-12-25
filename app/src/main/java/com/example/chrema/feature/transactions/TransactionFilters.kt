@@ -80,43 +80,29 @@ import java.math.BigDecimal
 import java.time.YearMonth
 import java.util.Locale
 
-enum class TransactionSortOrder(
-    @param:StringRes val shortLabelRes: Int,
+enum class TransactionSortField(
     @param:StringRes val labelRes: Int,
-    @param:StringRes val descriptionRes: Int,
+    @param:DrawableRes val iconRes: Int,
 ) {
-    NEWEST(
-        shortLabelRes = R.string.transactions_sort_newest,
-        labelRes = R.string.transactions_sort_newest_full,
-        descriptionRes = R.string.transactions_sort_newest_desc,
+    DATE(
+        labelRes = R.string.transactions_sort_by_date,
+        iconRes = R.drawable.ic_schedule,
     ),
-    OLDEST(
-        shortLabelRes = R.string.transactions_sort_oldest,
-        labelRes = R.string.transactions_sort_oldest_full,
-        descriptionRes = R.string.transactions_sort_oldest_desc,
-    ),
-    HIGHEST_AMOUNT(
-        shortLabelRes = R.string.transactions_sort_highest,
-        labelRes = R.string.transactions_sort_highest_full,
-        descriptionRes = R.string.transactions_sort_highest_desc,
-    ),
-    LOWEST_AMOUNT(
-        shortLabelRes = R.string.transactions_sort_lowest,
-        labelRes = R.string.transactions_sort_lowest_full,
-        descriptionRes = R.string.transactions_sort_lowest_desc,
+    AMOUNT(
+        labelRes = R.string.transactions_sort_by_amount,
+        iconRes = R.drawable.ic_payments,
     );
 
-    val isDescending: Boolean
-        get() = (this == NEWEST) || (this == HIGHEST_AMOUNT)
+    fun next(): TransactionSortField = entries[(ordinal + 1) % entries.size]
+}
 
-    val isAmountSort: Boolean
-        get() = (this == HIGHEST_AMOUNT) || (this == LOWEST_AMOUNT)
+enum class TransactionSortDirection {
+    DESCENDING,
+    ASCENDING;
 
-    fun flipped(): TransactionSortOrder = when (this) {
-        NEWEST -> OLDEST
-        OLDEST -> NEWEST
-        HIGHEST_AMOUNT -> LOWEST_AMOUNT
-        LOWEST_AMOUNT -> HIGHEST_AMOUNT
+    fun toggled(): TransactionSortDirection = when (this) {
+        DESCENDING -> ASCENDING
+        ASCENDING -> DESCENDING
     }
 }
 
@@ -127,19 +113,24 @@ data class TransactionFilterState(
     val selectedAccountIds: Set<Long> = emptySet(),
     val selectedCategoryIds: Set<Long> = emptySet(),
     val dateFilter: PeriodDateFilter = PeriodDateFilter.Month(YearMonth.now()),
-    val sortOrder: TransactionSortOrder = TransactionSortOrder.NEWEST,
+    val sortField: TransactionSortField = TransactionSortField.DATE,
+    val sortDirection: TransactionSortDirection = TransactionSortDirection.DESCENDING,
 ) {
     val activeSheetFilterCount: Int
         get() = (if (selectedType != null) 1 else 0) +
             selectedAccountIds.size +
             selectedCategoryIds.size
 
+    val isDefaultSort: Boolean
+        get() = (sortField == TransactionSortField.DATE) &&
+            (sortDirection == TransactionSortDirection.DESCENDING)
+
     val hasActiveSecondaryFilters: Boolean
         get() = searchQuery.isNotBlank() ||
             (selectedType != null) ||
             selectedAccountIds.isNotEmpty() ||
             selectedCategoryIds.isNotEmpty() ||
-            (sortOrder != TransactionSortOrder.NEWEST)
+            !isDefaultSort
 }
 
 fun TransactionRecord.matchesSecondaryFilters(
@@ -789,167 +780,6 @@ private fun CategoryChipGroup(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun TransactionSortSheet(
-    selectedSort: TransactionSortOrder,
-    onSelectSort: (TransactionSortOrder) -> Unit,
-    onDismissRequest: () -> Unit,
-) {
-    val sheetState = rememberBottomSheetState(
-        initialValue = SheetValue.Hidden,
-        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-    )
-
-    ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        TransactionSortSheetContent(
-            selectedSort = selectedSort,
-            onSelectSort = { sortOrder ->
-                onSelectSort(sortOrder)
-                onDismissRequest()
-            },
-        )
-    }
-}
-
-@Composable
-internal fun TransactionSortSheetContent(
-    selectedSort: TransactionSortOrder,
-    onSelectSort: (TransactionSortOrder) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val dateOptions = remember {
-        listOf(TransactionSortOrder.NEWEST, TransactionSortOrder.OLDEST)
-    }
-    val amountOptions = remember {
-        listOf(TransactionSortOrder.HIGHEST_AMOUNT, TransactionSortOrder.LOWEST_AMOUNT)
-    }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.transactions_sort_sheet_title),
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-
-        SortOptionGroup(
-            groupTitle = stringResource(R.string.transactions_sort_group_date),
-            iconRes = R.drawable.ic_schedule,
-            options = dateOptions,
-            selectedSort = selectedSort,
-            onSelectSort = onSelectSort,
-        )
-
-        SortOptionGroup(
-            groupTitle = stringResource(R.string.transactions_sort_group_amount),
-            iconRes = R.drawable.ic_payments,
-            options = amountOptions,
-            selectedSort = selectedSort,
-            onSelectSort = onSelectSort,
-        )
-    }
-}
-
-@Composable
-private fun SortOptionGroup(
-    groupTitle: String,
-    @DrawableRes iconRes: Int,
-    options: List<TransactionSortOrder>,
-    selectedSort: TransactionSortOrder,
-    onSelectSort: (TransactionSortOrder) -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(horizontal = 4.dp),
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = groupTitle,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        ) {
-            options.forEachIndexed { index, sortOrder ->
-                val isSelected = selectedSort == sortOrder
-                SegmentedListItem(
-                    selected = isSelected,
-                    onClick = { onSelectSort(sortOrder) },
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = index,
-                        count = options.size,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    colors = ListItemDefaults.segmentedColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                        selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedLeadingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedTrailingContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(
-                            alpha = 0.8f,
-                        ),
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-                    supportingContent = {
-                        Text(
-                            text = stringResource(sortOrder.descriptionRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    trailingContent = if (isSelected) {
-                        {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                ) {
-                    Text(
-                        text = stringResource(sortOrder.labelRes),
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Preview(name = "Filter Sheet - Light", showBackground = true, heightDp = 640)
 @Preview(
     name = "Filter Sheet - Dark",
@@ -992,25 +822,6 @@ private fun TransactionFilterSheetPreview() {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = 16.dp),
-            )
-        }
-    }
-}
-
-@Preview(name = "Sort Sheet - Light", showBackground = true)
-@Preview(
-    name = "Sort Sheet - Dark",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-)
-@Composable
-private fun TransactionSortSheetPreview() {
-    ChremaTheme {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            TransactionSortSheetContent(
-                selectedSort = TransactionSortOrder.HIGHEST_AMOUNT,
-                onSelectSort = {},
-                modifier = Modifier.padding(top = 16.dp),
             )
         }
     }

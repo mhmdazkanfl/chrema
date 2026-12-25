@@ -68,7 +68,7 @@ data class TransactionsUiState(
         get() = accounts.isNotEmpty()
 
     val isAmountSortActive: Boolean
-        get() = filterState.sortOrder.isAmountSort
+        get() = filterState.sortField == TransactionSortField.AMOUNT
 
     val selectedAccounts: List<Account>
         get() = accounts.filter { (id) -> id in filterState.selectedAccountIds }
@@ -152,26 +152,30 @@ class TransactionsViewModel(
             )
         }
 
-        val sorted = when (effectiveFilters.sortOrder) {
-            TransactionSortOrder.NEWEST -> filtered.sortedWith(
-                compareByDescending<TransactionRecord> { it.occurredAt }
-                    .thenByDescending { it.id },
-            )
+        val sorted = when (effectiveFilters.sortField) {
+            TransactionSortField.DATE -> when (effectiveFilters.sortDirection) {
+                TransactionSortDirection.DESCENDING -> filtered.sortedWith(
+                    compareByDescending<TransactionRecord> { it.occurredAt }
+                        .thenByDescending { it.id },
+                )
 
-            TransactionSortOrder.OLDEST -> filtered.sortedWith(
-                compareBy<TransactionRecord> { it.occurredAt }
-                    .thenBy { it.id },
-            )
+                TransactionSortDirection.ASCENDING -> filtered.sortedWith(
+                    compareBy<TransactionRecord> { it.occurredAt }
+                        .thenBy { it.id },
+                )
+            }
 
-            TransactionSortOrder.HIGHEST_AMOUNT -> filtered.sortedWith(
-                compareByDescending<TransactionRecord> { it.amount }
-                    .thenByDescending { it.occurredAt },
-            )
+            TransactionSortField.AMOUNT -> when (effectiveFilters.sortDirection) {
+                TransactionSortDirection.DESCENDING -> filtered.sortedWith(
+                    compareByDescending<TransactionRecord> { it.amount }
+                        .thenByDescending { it.occurredAt },
+                )
 
-            TransactionSortOrder.LOWEST_AMOUNT -> filtered.sortedWith(
-                compareBy<TransactionRecord> { it.amount }
-                    .thenByDescending { it.occurredAt },
-            )
+                TransactionSortDirection.ASCENDING -> filtered.sortedWith(
+                    compareBy<TransactionRecord> { it.amount }
+                        .thenByDescending { it.occurredAt },
+                )
+            }
         }
 
         var totalIncome = BigDecimal.ZERO
@@ -185,7 +189,7 @@ class TransactionsViewModel(
             }
         }
 
-        val dayGroups = if (!effectiveFilters.sortOrder.isAmountSort) {
+        val dayGroups = if (effectiveFilters.sortField == TransactionSortField.DATE) {
             sorted
                 .groupBy { tx -> tx.localDate(zoneId) }
                 .map { (date, items) ->
@@ -304,12 +308,14 @@ class TransactionsViewModel(
         }
     }
 
-    fun onSelectSortOrder(sortOrder: TransactionSortOrder) {
-        filterState.update { current -> current.copy(sortOrder = sortOrder) }
+    fun onCycleSortField() {
+        filterState.update { current -> current.copy(sortField = current.sortField.next()) }
     }
 
     fun onToggleSortDirection() {
-        filterState.update { current -> current.copy(sortOrder = current.sortOrder.flipped()) }
+        filterState.update { current ->
+            current.copy(sortDirection = current.sortDirection.toggled())
+        }
     }
 
     fun onResetSecondaryFilters() {
@@ -320,7 +326,8 @@ class TransactionsViewModel(
                 selectedType = null,
                 selectedAccountIds = emptySet(),
                 selectedCategoryIds = emptySet(),
-                sortOrder = TransactionSortOrder.NEWEST,
+                sortField = TransactionSortField.DATE,
+                sortDirection = TransactionSortDirection.DESCENDING,
             )
         }
     }
@@ -334,7 +341,8 @@ class TransactionsViewModel(
                 selectedAccountIds = emptySet(),
                 selectedCategoryIds = emptySet(),
                 dateFilter = PeriodDateFilter.AllTime,
-                sortOrder = TransactionSortOrder.NEWEST,
+                sortField = TransactionSortField.DATE,
+                sortDirection = TransactionSortDirection.DESCENDING,
             )
         }
     }
