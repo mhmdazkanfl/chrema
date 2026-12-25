@@ -145,9 +145,11 @@
     <string name="transactions_period_past_7_days">Past 7 days</string>
     <string name="transactions_period_past_30_days">Past 30 days</string>
     <string name="transactions_period_this_year">This year</string>
+    <string name="transactions_period_max">Max</string>
     <string name="transactions_period_all_time">All time</string>
-    <string name="transactions_period_custom_range">Custom range</string>
-    <string name="transactions_period_custom_range_subtitle">Pick start and end dates</string>
+    <string name="transactions_period_custom_date">Custom date</string>
+    <string name="transactions_period_custom_date_subtitle">Pick a single day or date range</string>
+    <string name="transactions_period_custom_date_title">Select date or range</string>
     <string name="transactions_summary_net_label">Net cash flow</string>
     <string name="transactions_summary_income_label">Income</string>
     <string name="transactions_summary_expense_label">Expense</string>

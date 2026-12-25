@@ -12,12 +12,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -32,9 +35,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
@@ -70,6 +75,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -377,6 +385,27 @@ fun TransactionPeriodPickerSheet(
     }
 }
 
+private data class PeriodPresetOption(
+    val filter: TransactionDateFilter,
+    val label: String,
+    val subtitle: String,
+    val weight: Float = 1f,
+)
+
+@Composable
+private fun formatPeriodRangeSubtitle(
+    start: LocalDate,
+    end: LocalDate,
+    includeYearOnEnd: Boolean,
+    shortFormatter: DateTimeFormatter,
+    fullFormatter: DateTimeFormatter,
+): String {
+    val startText = remember(start, shortFormatter) { start.format(shortFormatter) }
+    val endFormatter = if (includeYearOnEnd) fullFormatter else shortFormatter
+    val endText = remember(end, endFormatter) { end.format(endFormatter) }
+    return stringResource(R.string.home_cash_flow_date_range_format, startText, endText)
+}
+
 @Composable
 internal fun TransactionPeriodPickerSheetContent(
     selectedFilter: TransactionDateFilter,
@@ -388,20 +417,102 @@ internal fun TransactionPeriodPickerSheetContent(
 ) {
     val currentMonth = remember(today) { YearMonth.from(today) }
     val lastMonth = remember(currentMonth) { currentMonth.minusMonths(1) }
+    val shortDateFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
+    }
+    val fullDateFormatter = remember(locale) {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale)
+    }
 
-    val presets = listOf(
-        TransactionDateFilter.Month(currentMonth) to stringResource(R.string.transactions_period_this_month),
-        TransactionDateFilter.Month(lastMonth) to stringResource(R.string.transactions_period_last_month),
-        TransactionDateFilter.Today to stringResource(R.string.transactions_period_today),
-        TransactionDateFilter.Past7Days to stringResource(R.string.transactions_period_past_7_days),
-        TransactionDateFilter.Past30Days to stringResource(R.string.transactions_period_past_30_days),
-        TransactionDateFilter.ThisYear to stringResource(R.string.transactions_period_this_year),
-        TransactionDateFilter.AllTime to stringResource(R.string.transactions_period_all_time),
+    val currentMonthSubtitle = formatPeriodRangeSubtitle(
+        start = currentMonth.atDay(1),
+        end = currentMonth.atEndOfMonth(),
+        includeYearOnEnd = currentMonth.year != today.year,
+        shortFormatter = shortDateFormatter,
+        fullFormatter = fullDateFormatter,
+    )
+    val lastMonthSubtitle = formatPeriodRangeSubtitle(
+        start = lastMonth.atDay(1),
+        end = lastMonth.atEndOfMonth(),
+        includeYearOnEnd = lastMonth.year != today.year,
+        shortFormatter = shortDateFormatter,
+        fullFormatter = fullDateFormatter,
+    )
+    val todaySubtitle = remember(today, shortDateFormatter) {
+        today.format(shortDateFormatter)
+    }
+    val past7DaysSubtitle = formatPeriodRangeSubtitle(
+        start = today.minusDays(6),
+        end = today,
+        includeYearOnEnd = false,
+        shortFormatter = shortDateFormatter,
+        fullFormatter = fullDateFormatter,
+    )
+    val past30DaysSubtitle = formatPeriodRangeSubtitle(
+        start = today.minusDays(29),
+        end = today,
+        includeYearOnEnd = false,
+        shortFormatter = shortDateFormatter,
+        fullFormatter = fullDateFormatter,
+    )
+    val thisYearSubtitle = formatPeriodRangeSubtitle(
+        start = LocalDate.of(today.year, 1, 1),
+        end = LocalDate.of(today.year, 12, 31),
+        includeYearOnEnd = true,
+        shortFormatter = shortDateFormatter,
+        fullFormatter = fullDateFormatter,
     )
 
-    val customRangeSubtitle = (selectedFilter as? TransactionDateFilter.CustomRange)?.let {
+    val presetRows = listOf(
+        listOf(
+            PeriodPresetOption(
+                filter = TransactionDateFilter.Month(currentMonth),
+                label = stringResource(R.string.transactions_period_this_month),
+                subtitle = currentMonthSubtitle,
+            ),
+            PeriodPresetOption(
+                filter = TransactionDateFilter.Month(lastMonth),
+                label = stringResource(R.string.transactions_period_last_month),
+                subtitle = lastMonthSubtitle,
+            ),
+        ),
+        listOf(
+            PeriodPresetOption(
+                filter = TransactionDateFilter.Today,
+                label = stringResource(R.string.transactions_period_today),
+                subtitle = todaySubtitle,
+                weight = 0.72f,
+            ),
+            PeriodPresetOption(
+                filter = TransactionDateFilter.Past7Days,
+                label = stringResource(R.string.transactions_period_past_7_days),
+                subtitle = past7DaysSubtitle,
+                weight = 1.08f,
+            ),
+            PeriodPresetOption(
+                filter = TransactionDateFilter.Past30Days,
+                label = stringResource(R.string.transactions_period_past_30_days),
+                subtitle = past30DaysSubtitle,
+                weight = 1.20f,
+            ),
+        ),
+        listOf(
+            PeriodPresetOption(
+                filter = TransactionDateFilter.ThisYear,
+                label = stringResource(R.string.transactions_period_this_year),
+                subtitle = thisYearSubtitle,
+            ),
+            PeriodPresetOption(
+                filter = TransactionDateFilter.AllTime,
+                label = stringResource(R.string.transactions_period_max),
+                subtitle = stringResource(R.string.transactions_period_all_time),
+            ),
+        ),
+    )
+
+    val customDateSubtitle = (selectedFilter as? TransactionDateFilter.CustomRange)?.let {
         formatTransactionPeriodLabel(filter = it, today = today, locale = locale)
-    } ?: stringResource(R.string.transactions_period_custom_range_subtitle)
+    } ?: stringResource(R.string.transactions_period_custom_date_subtitle)
 
     Column(
         modifier = modifier
@@ -422,48 +533,132 @@ internal fun TransactionPeriodPickerSheetContent(
                 .selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            presets.chunked(2).forEach { rowPresets ->
-                Row(
+            presetRows.forEach { rowPresets ->
+                val isCompactRow = rowPresets.size > 2
+                val horizontalPadding = if (isCompactRow) 6.dp else 14.dp
+                ButtonGroup(
+                    overflowIndicator = { menuState ->
+                        ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(
+                        ButtonGroupDefaults.ConnectedSpaceBetween,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    rowPresets.forEach { (filter, label) ->
-                        val isSelected = selectedFilter == filter
-                        FilledTonalToggleButton(
-                            checked = isSelected,
-                            onCheckedChange = { onSelectFilter(filter) },
-                            buttonSize = ToggleButtonSize.Small,
-                            colors = FilledTonalToggleButtonDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            icon = if (isSelected) {
-                                {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_check),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                    )
+                    rowPresets.forEachIndexed { index, option ->
+                        val isSelected = selectedFilter == option.filter
+                        customItem(
+                            buttonGroupContent = {
+                                val interactionSource = remember { MutableInteractionSource() }
+                                val shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    rowPresets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                                 }
-                            } else {
-                                null
-                            },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(
-                                text = label,
-                                style = if (isSelected) {
-                                    MaterialTheme.typography.titleSmallEmphasized
+                                val subtitleColor = if (isSelected) {
+                                    MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
                                 } else {
-                                    MaterialTheme.typography.titleSmall
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                                FilledTonalToggleButton(
+                                    checked = isSelected,
+                                    onCheckedChange = { onSelectFilter(option.filter) },
+                                    buttonSize = ToggleButtonSize.Medium,
+                                    shapes = shapes,
+                                    colors = FilledTonalToggleButtonDefaults.colors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    ),
+                                    contentPadding = PaddingValues(
+                                        horizontal = horizontalPadding,
+                                        vertical = 6.dp,
+                                    ),
+                                    interactionSource = interactionSource,
+                                    modifier = Modifier
+                                        .weight(option.weight)
+                                        .animateWidth(
+                                            interactionSource = interactionSource,
+                                            compressionLimit = horizontalPadding,
+                                        )
+                                        .semantics { role = Role.RadioButton },
+                                ) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.Center,
+                                        ) {
+                                            if (isSelected) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_check),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Spacer(
+                                                    modifier = Modifier.width(
+                                                        if (isCompactRow) 4.dp else 6.dp,
+                                                    ),
+                                                )
+                                            }
+                                            Text(
+                                                text = option.label,
+                                                style = if (isSelected) {
+                                                    MaterialTheme.typography.labelLargeEmphasized
+                                                } else {
+                                                    MaterialTheme.typography.labelLarge
+                                                },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                        Text(
+                                            text = option.subtitle,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFeatureSettings = "tnum",
+                                            ),
+                                            color = subtitleColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            },
+                            menuContent = { menuState ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Column {
+                                            Text(text = option.label)
+                                            Text(
+                                                text = option.subtitle,
+                                                style = MaterialTheme.typography.bodySmall.copy(
+                                                    fontFeatureSettings = "tnum",
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    },
+                                    leadingIcon = if (isSelected) {
+                                        {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_check),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    onClick = {
+                                        onSelectFilter(option.filter)
+                                        menuState.dismiss()
+                                    },
+                                )
+                            },
+                        )
                     }
                 }
             }
@@ -496,7 +691,7 @@ internal fun TransactionPeriodPickerSheetContent(
             },
             supportingContent = {
                 Text(
-                    text = customRangeSubtitle,
+                    text = customDateSubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -513,7 +708,7 @@ internal fun TransactionPeriodPickerSheetContent(
             },
         ) {
             Text(
-                text = stringResource(R.string.transactions_period_custom_range),
+                text = stringResource(R.string.transactions_period_custom_date),
                 style = MaterialTheme.typography.titleSmallEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -563,7 +758,7 @@ fun TransactionCustomDateRangeDialog(
             state = state,
             title = {
                 Text(
-                    text = stringResource(R.string.home_cash_flow_custom_range_title),
+                    text = stringResource(R.string.transactions_period_custom_date_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
                 )
