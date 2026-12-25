@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -198,16 +198,16 @@ fun AccountsScreen(
                                     .padding(
                                         start = SECTION_HORIZONTAL_PADDING,
                                         end = SECTION_HORIZONTAL_PADDING,
-                                        bottom = 20.dp,
+                                        bottom = if (uiState.groups.isEmpty()) 0.dp else 20.dp,
                                     ),
                             )
                         }
                     }
 
-                    items(
+                    itemsIndexed(
                         items = uiState.groups,
-                        key = { section -> "group_${section.group.id}" },
-                    ) { section ->
+                        key = { _, section -> "group_${section.group.id}" },
+                    ) { index, section ->
                         AccountGroupCardSection(
                             section = section,
                             locale = locale,
@@ -217,7 +217,7 @@ fun AccountsScreen(
                                 .padding(
                                     start = SECTION_HORIZONTAL_PADDING,
                                     end = SECTION_HORIZONTAL_PADDING,
-                                    bottom = 20.dp,
+                                    bottom = if (index == uiState.groups.lastIndex) 0.dp else 20.dp,
                                 ),
                         )
                     }

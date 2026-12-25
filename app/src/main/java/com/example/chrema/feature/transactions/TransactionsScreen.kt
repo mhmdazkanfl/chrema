@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -296,7 +295,7 @@ fun TransactionsScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 104.dp),
+                contentPadding = PaddingValues(bottom = 96.dp),
             ) {
                 stickyHeader(key = "transactions_header") {
                     TransactionsStickyHeader(
@@ -456,10 +455,10 @@ fun TransactionsScreen(
                             )
                         }
                     } else {
-                        items(
+                        itemsIndexed(
                             items = uiState.dayGroups,
-                            key = { group -> "day_${group.date}" },
-                        ) { dayGroup ->
+                            key = { _, group -> "day_${group.date}" },
+                        ) { index, dayGroup ->
                             TransactionDayGroupSection(
                                 dayGroup = dayGroup,
                                 today = today,
@@ -471,7 +470,11 @@ fun TransactionsScreen(
                                     .padding(
                                         start = SECTION_HORIZONTAL_PADDING,
                                         end = SECTION_HORIZONTAL_PADDING,
-                                        bottom = 18.dp,
+                                        bottom = if (index == uiState.dayGroups.lastIndex) {
+                                            0.dp
+                                        } else {
+                                            18.dp
+                                        },
                                     ),
                             )
                         }
