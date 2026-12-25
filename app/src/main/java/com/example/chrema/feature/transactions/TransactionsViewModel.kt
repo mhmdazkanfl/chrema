@@ -53,6 +53,7 @@ data class TransactionsUiState(
     val categories: List<TransactionCategory> = emptyList(),
     val hasAnyTransactions: Boolean = false,
     val filterState: TransactionFilterState = TransactionFilterState(),
+    val periodTransactions: List<TransactionRecord> = emptyList(),
     val summary: TransactionPeriodSummary = TransactionPeriodSummary(),
     val dayGroups: List<TransactionDayGroup> = emptyList(),
     val flatTransactions: List<TransactionRecord> = emptyList(),
@@ -62,11 +63,13 @@ data class TransactionsUiState(
         get() = accounts.isNotEmpty()
 
     val isAmountSortActive: Boolean
-        get() = (filterState.sortOrder == TransactionSortOrder.HIGHEST_AMOUNT) ||
-            (filterState.sortOrder == TransactionSortOrder.LOWEST_AMOUNT)
+        get() = filterState.sortOrder.isAmountSort
 
-    val selectedAccount: Account?
-        get() = accounts.firstOrNull { (id) -> id == filterState.selectedAccountId }
+    val selectedAccounts: List<Account>
+        get() = accounts.filter { (id) -> id in filterState.selectedAccountIds }
+
+    val selectedCategories: List<TransactionCategory>
+        get() = categories.filter { (id) -> id in filterState.selectedCategoryIds }
 }
 
 class TransactionsViewModel(
@@ -76,6 +79,7 @@ class TransactionsViewModel(
 
     private val filterState = MutableStateFlow(TransactionFilterState())
     private val pendingUndoDelete = MutableStateFlow<DeletedTransactionSnapshot?>(null)
+    private var latestCategories: List<TransactionCategory> = emptyList()
 
     val searchQueryState: TextFieldState = TextFieldState()
 
@@ -98,30 +102,28 @@ class TransactionsViewModel(
         filterState,
         pendingUndoDelete,
     ) { accounts, categories, allTransactions, filters, undoSnapshot ->
+        latestCategories = categories
         val today = LocalDate.now()
         val zoneId = ZoneId.systemDefault()
-        val validAccountId = filters.selectedAccountId?.takeIf { selectedId ->
+        val validAccountIds = filters.selectedAccountIds.filterTo(linkedSetOf()) { selectedId ->
             accounts.any { it.id == selectedId }
         }
-        val validCategoryIds = filters.selectedCategoryIds.filterTo(linkedSetOf()) { selectedId ->
-            categories.any { it.id == selectedId }
-        }
+        val validCategoryIds = pruneCategoriesForType(
+            selectedCategoryIds = filters.selectedCategoryIds.filterTo(linkedSetOf()) { selectedId ->
+                categories.any { it.id == selectedId }
+            },
+            selectedType = filters.selectedType,
+            categories = categories,
+        )
         val effectiveFilters = filters.copy(
-            selectedAccountId = validAccountId,
+            selectedAccountIds = validAccountIds,
             selectedCategoryIds = validCategoryIds,
         )
 
         val normalizedQuery = effectiveFilters.searchQuery.trim()
-        val filtered = allTransactions.filter { tx ->
+        val periodAndSearchFiltered = allTransactions.filter { tx ->
             val txDate = tx.localDate(zoneId)
             val matchesDate = effectiveFilters.dateFilter.matches(date = txDate, today = today)
-            val matchesType = effectiveFilters.selectedType == null ||
-                tx.type == effectiveFilters.selectedType
-            val matchesAccount = effectiveFilters.selectedAccountId == null ||
-                tx.account.id == effectiveFilters.selectedAccountId ||
-                tx.destinationAccount?.id == effectiveFilters.selectedAccountId
-            val matchesCategory = effectiveFilters.selectedCategoryIds.isEmpty() ||
-                (tx.category != null && tx.category.id in effectiveFilters.selectedCategoryIds)
             val matchesQuery = normalizedQuery.isEmpty() ||
                 tx.title.contains(normalizedQuery, ignoreCase = true) ||
                 tx.note.contains(normalizedQuery, ignoreCase = true) ||
@@ -129,7 +131,15 @@ class TransactionsViewModel(
                 (tx.destinationAccount?.name?.contains(normalizedQuery, ignoreCase = true) == true) ||
                 (tx.category?.name?.contains(normalizedQuery, ignoreCase = true) == true)
 
-            matchesDate && matchesType && matchesAccount && matchesCategory && matchesQuery
+            matchesDate && matchesQuery
+        }
+
+        val filtered = periodAndSearchFiltered.filter { tx ->
+            tx.matchesSecondaryFilters(
+                selectedType = effectiveFilters.selectedType,
+                selectedAccountIds = effectiveFilters.selectedAccountIds,
+                selectedCategoryIds = effectiveFilters.selectedCategoryIds,
+            )
         }
 
         val sorted = when (effectiveFilters.sortOrder) {
@@ -165,10 +175,7 @@ class TransactionsViewModel(
             }
         }
 
-        val dayGroups = if (
-            (effectiveFilters.sortOrder == TransactionSortOrder.NEWEST) ||
-            (effectiveFilters.sortOrder == TransactionSortOrder.OLDEST)
-        ) {
+        val dayGroups = if (!effectiveFilters.sortOrder.isAmountSort) {
             sorted
                 .groupBy { tx -> tx.localDate(zoneId) }
                 .map { (date, items) ->
@@ -195,6 +202,7 @@ class TransactionsViewModel(
             categories = categories,
             hasAnyTransactions = allTransactions.isNotEmpty(),
             filterState = effectiveFilters,
+            periodTransactions = periodAndSearchFiltered,
             summary = TransactionPeriodSummary(
                 totalIncome = totalIncome,
                 totalExpense = totalExpense,
@@ -219,25 +227,57 @@ class TransactionsViewModel(
 
     fun onSelectType(type: TransactionType?) {
         filterState.update { current ->
-            val nextType = if (current.selectedType == type) null else type
-            val nextCategories = if (nextType == TransactionType.TRANSFER) {
-                emptySet()
-            } else {
-                current.selectedCategoryIds
-            }
+            val nextCategories = pruneCategoriesForType(
+                selectedCategoryIds = current.selectedCategoryIds,
+                selectedType = type,
+                categories = latestCategories,
+            )
             current.copy(
-                selectedType = nextType,
+                selectedType = type,
                 selectedCategoryIds = nextCategories,
             )
         }
     }
 
-    fun onSelectAccount(accountId: Long?) {
-        filterState.update { current -> current.copy(selectedAccountId = accountId) }
+    fun onApplyFilters(
+        selectedType: TransactionType?,
+        selectedAccountIds: Set<Long>,
+        selectedCategoryIds: Set<Long>,
+    ) {
+        filterState.update { current ->
+            val prunedCategories = pruneCategoriesForType(
+                selectedCategoryIds = selectedCategoryIds,
+                selectedType = selectedType,
+                categories = latestCategories,
+            )
+            current.copy(
+                selectedType = selectedType,
+                selectedAccountIds = selectedAccountIds,
+                selectedCategoryIds = prunedCategories,
+            )
+        }
     }
 
-    fun onApplyCategories(categoryIds: Set<Long>) {
-        filterState.update { current -> current.copy(selectedCategoryIds = categoryIds) }
+    fun onRemoveAccountFilter(accountId: Long) {
+        filterState.update { current ->
+            current.copy(selectedAccountIds = current.selectedAccountIds - accountId)
+        }
+    }
+
+    fun onRemoveCategoryFilter(categoryId: Long) {
+        filterState.update { current ->
+            current.copy(selectedCategoryIds = current.selectedCategoryIds - categoryId)
+        }
+    }
+
+    fun onClearSheetFilters() {
+        filterState.update { current ->
+            current.copy(
+                selectedType = null,
+                selectedAccountIds = emptySet(),
+                selectedCategoryIds = emptySet(),
+            )
+        }
     }
 
     fun onSelectDateFilter(dateFilter: TransactionDateFilter) {
@@ -258,13 +298,17 @@ class TransactionsViewModel(
         filterState.update { current -> current.copy(sortOrder = sortOrder) }
     }
 
+    fun onToggleSortDirection() {
+        filterState.update { current -> current.copy(sortOrder = current.sortOrder.flipped()) }
+    }
+
     fun onResetSecondaryFilters() {
         searchQueryState.clearText()
         filterState.update { current ->
             current.copy(
                 searchQuery = "",
                 selectedType = null,
-                selectedAccountId = null,
+                selectedAccountIds = emptySet(),
                 selectedCategoryIds = emptySet(),
                 sortOrder = TransactionSortOrder.NEWEST,
             )
@@ -277,7 +321,7 @@ class TransactionsViewModel(
             current.copy(
                 searchQuery = "",
                 selectedType = null,
-                selectedAccountId = null,
+                selectedAccountIds = emptySet(),
                 selectedCategoryIds = emptySet(),
                 dateFilter = TransactionDateFilter.AllTime,
                 sortOrder = TransactionSortOrder.NEWEST,

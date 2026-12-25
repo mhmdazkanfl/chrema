@@ -37,11 +37,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
@@ -52,10 +52,13 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -73,6 +76,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -116,8 +120,7 @@ private enum class ActiveTransactionModal {
     NONE,
     PERIOD_PICKER,
     CUSTOM_DATE_RANGE,
-    ACCOUNT_FILTER,
-    CATEGORY_FILTER,
+    FILTERS,
     SORT_ORDER,
 }
 
@@ -142,11 +145,14 @@ fun EntryProviderScope<NavKey>.transactionsEntry(
             onManageCategories = onManageCategories,
             onClearSearchQuery = transactionsViewModel::onClearSearchQuery,
             onSelectType = transactionsViewModel::onSelectType,
-            onSelectAccount = transactionsViewModel::onSelectAccount,
-            onApplyCategories = transactionsViewModel::onApplyCategories,
+            onApplyFilters = transactionsViewModel::onApplyFilters,
+            onRemoveAccountFilter = transactionsViewModel::onRemoveAccountFilter,
+            onRemoveCategoryFilter = transactionsViewModel::onRemoveCategoryFilter,
+            onClearSheetFilters = transactionsViewModel::onClearSheetFilters,
             onSelectDateFilter = transactionsViewModel::onSelectDateFilter,
             onStepMonth = transactionsViewModel::onStepMonth,
             onSelectSortOrder = transactionsViewModel::onSelectSortOrder,
+            onToggleSortDirection = transactionsViewModel::onToggleSortDirection,
             onResetSecondaryFilters = transactionsViewModel::onResetSecondaryFilters,
             onViewAllTime = transactionsViewModel::onViewAllTime,
             onDeleteTransaction = transactionsViewModel::onDeleteTransaction,
@@ -166,11 +172,14 @@ fun TransactionsScreen(
     onManageCategories: () -> Unit,
     onClearSearchQuery: () -> Unit,
     onSelectType: (TransactionType?) -> Unit,
-    onSelectAccount: (Long?) -> Unit,
-    onApplyCategories: (Set<Long>) -> Unit,
+    onApplyFilters: (TransactionType?, Set<Long>, Set<Long>) -> Unit,
+    onRemoveAccountFilter: (Long) -> Unit,
+    onRemoveCategoryFilter: (Long) -> Unit,
+    onClearSheetFilters: () -> Unit,
     onSelectDateFilter: (TransactionDateFilter) -> Unit,
     onStepMonth: (Long) -> Unit,
     onSelectSortOrder: (TransactionSortOrder) -> Unit,
+    onToggleSortDirection: () -> Unit,
     onResetSecondaryFilters: () -> Unit,
     onViewAllTime: () -> Unit,
     onDeleteTransaction: (Long) -> Unit,
@@ -326,21 +335,21 @@ fun TransactionsScreen(
                     }
 
                     item(key = "transactions_filters") {
-                        TransactionsFilterRow(
+                        TransactionsFilterAndSortControls(
                             filterState = uiState.filterState,
-                            categories = uiState.categories,
-                            selectedAccountName = uiState.selectedAccount?.name,
+                            selectedAccounts = uiState.selectedAccounts,
+                            selectedCategories = uiState.selectedCategories,
+                            isSortSheetOpen = activeModal == ActiveTransactionModal.SORT_ORDER,
                             onSelectType = onSelectType,
-                            onOpenAccountSheet = { activeModal = ActiveTransactionModal.ACCOUNT_FILTER },
-                            onOpenCategorySheet = { activeModal = ActiveTransactionModal.CATEGORY_FILTER },
+                            onOpenFilterSheet = { activeModal = ActiveTransactionModal.FILTERS },
+                            onToggleSortDirection = onToggleSortDirection,
                             onOpenSortSheet = { activeModal = ActiveTransactionModal.SORT_ORDER },
-                            onClearFilters = {
-                                isSearchExpanded = false
-                                onResetSecondaryFilters()
-                            },
+                            onRemoveAccountFilter = onRemoveAccountFilter,
+                            onRemoveCategoryFilter = onRemoveCategoryFilter,
+                            onClearSheetFilters = onClearSheetFilters,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 16.dp),
+                                .padding(bottom = 10.dp),
                         )
                     }
 
@@ -363,6 +372,38 @@ fun TransactionsScreen(
                             )
                         }
                     } else if (uiState.isAmountSortActive) {
+                        item(key = "transactions_amount_sort_header") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = SECTION_HORIZONTAL_PADDING + 4.dp,
+                                        end = SECTION_HORIZONTAL_PADDING + 4.dp,
+                                        top = 2.dp,
+                                        bottom = 8.dp,
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = stringResource(uiState.filterState.sortOrder.labelRes),
+                                    style = MaterialTheme.typography.titleSmallEmphasized,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = pluralStringResource(
+                                        R.plurals.transactions_count,
+                                        uiState.flatTransactions.size,
+                                        uiState.flatTransactions.size,
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+
                         itemsIndexed(
                             items = uiState.flatTransactions,
                             key = { _, tx -> "flat_tx_${tx.id}" },
@@ -376,6 +417,7 @@ fun TransactionsScreen(
                                 shapes = shapes,
                                 locale = locale,
                                 showDateInsteadOfAccount = false,
+                                showDateInSubtitle = true,
                                 onClick = { onTransactionClick(transaction.id) },
                                 onDelete = { onDeleteTransaction(transaction.id) },
                                 modifier = Modifier.padding(
@@ -447,9 +489,10 @@ fun TransactionsScreen(
         ActiveTransactionModal.NONE -> Unit
 
         ActiveTransactionModal.PERIOD_PICKER -> {
-            TransactionPeriodPickerDialog(
+            TransactionPeriodPickerSheet(
                 selectedFilter = uiState.filterState.dateFilter,
                 today = today,
+                locale = locale,
                 onSelectFilter = onSelectDateFilter,
                 onSelectCustomRange = {
                     activeModal = ActiveTransactionModal.CUSTOM_DATE_RANGE
@@ -471,22 +514,14 @@ fun TransactionsScreen(
             )
         }
 
-        ActiveTransactionModal.ACCOUNT_FILTER -> {
-            TransactionAccountFilterSheet(
+        ActiveTransactionModal.FILTERS -> {
+            TransactionFilterSheet(
+                filterState = uiState.filterState,
                 accounts = uiState.accounts,
-                selectedAccountId = uiState.filterState.selectedAccountId,
-                locale = locale,
-                onSelectAccount = onSelectAccount,
-                onDismissRequest = { activeModal = ActiveTransactionModal.NONE },
-            )
-        }
-
-        ActiveTransactionModal.CATEGORY_FILTER -> {
-            TransactionCategoryFilterSheet(
                 categories = uiState.categories,
-                selectedCategoryIds = uiState.filterState.selectedCategoryIds,
-                onApply = onApplyCategories,
-                onManageCategories = onManageCategories,
+                periodTransactions = uiState.periodTransactions,
+                locale = locale,
+                onApplyFilters = onApplyFilters,
                 onDismissRequest = { activeModal = ActiveTransactionModal.NONE },
             )
         }
@@ -954,140 +989,355 @@ private fun SummaryFlowTile(
 }
 
 @Composable
-private fun TransactionsFilterRow(
+private fun TransactionsFilterAndSortControls(
     filterState: TransactionFilterState,
-    categories: List<TransactionCategory>,
-    selectedAccountName: String?,
+    selectedAccounts: List<Account>,
+    selectedCategories: List<TransactionCategory>,
+    isSortSheetOpen: Boolean,
     onSelectType: (TransactionType?) -> Unit,
-    onOpenAccountSheet: () -> Unit,
-    onOpenCategorySheet: () -> Unit,
+    onOpenFilterSheet: () -> Unit,
+    onToggleSortDirection: () -> Unit,
     onOpenSortSheet: () -> Unit,
-    onClearFilters: () -> Unit,
+    onRemoveAccountFilter: (Long) -> Unit,
+    onRemoveCategoryFilter: (Long) -> Unit,
+    onClearSheetFilters: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = SECTION_HORIZONTAL_PADDING),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (filterState.hasActiveSecondaryFilters) {
-            FilterChip(
-                selected = false,
-                onClick = onClearFilters,
-                shapes = FilterChipDefaults.shapes(),
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
-                label = { Text(text = stringResource(R.string.transactions_filter_clear)) },
-            )
-        }
+    val activeFilterCount = filterState.activeSheetFilterCount
+    val hasActiveSheetFilters = activeFilterCount > 0
+    val isNonDefaultSort = filterState.sortOrder != TransactionSortOrder.NEWEST
 
-        TransactionType.entries.forEach { type ->
-            val isSelected = filterState.selectedType == type
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelectType(type) },
-                shapes = FilterChipDefaults.shapes(),
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(type.iconRes()),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
-                },
-                label = { Text(text = stringResource(type.labelRes())) },
-            )
-        }
+    val sortArrowRotation by animateFloatAsState(
+        targetValue = if (filterState.sortOrder.isDescending) 0f else 180f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "sortDirectionArrowRotation",
+    )
+    val sortChevronRotation by animateFloatAsState(
+        targetValue = if (isSortSheetOpen) 180f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "sortChevronRotation",
+    )
 
-        FilterChip(
-            selected = selectedAccountName != null,
-            onClick = onOpenAccountSheet,
-            shapes = FilterChipDefaults.shapes(),
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_accounts_outlined),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-            },
-            label = {
-                Text(
-                    text = selectedAccountName ?: stringResource(R.string.transactions_filter_account),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            trailingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-            },
+    val filterButtonDescription = if (hasActiveSheetFilters) {
+        pluralStringResource(
+            R.plurals.transactions_filter_button_active_description,
+            activeFilterCount,
+            activeFilterCount,
         )
+    } else {
+        stringResource(R.string.transactions_filter_button_description)
+    }
+    val sortLabel = stringResource(filterState.sortOrder.shortLabelRes)
+    val sortFlipDescription = stringResource(R.string.transactions_sort_flip_direction, sortLabel)
+    val sortOpenDescription = stringResource(R.string.transactions_sort_open_options)
 
-        if (filterState.selectedType != TransactionType.TRANSFER) {
-            val categoryCount = filterState.selectedCategoryIds.size
-            val categoryLabel = when (categoryCount) {
-                0 -> stringResource(R.string.transactions_filter_category)
-                1 -> {
-                    val singleId = filterState.selectedCategoryIds.first()
-                    categories.firstOrNull { it.id == singleId }?.name
-                        ?: pluralStringResource(
-                            R.plurals.transactions_filter_categories_count,
-                            1,
-                            1,
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        // 1. Always-visible Filters + Sort split-button bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = SECTION_HORIZONTAL_PADDING),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            FilledTonalButton(
+                onClick = onOpenFilterSheet,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = if (hasActiveSheetFilters) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    contentColor = if (hasActiveSheetFilters) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                ),
+                contentPadding = PaddingValues(
+                    start = 14.dp,
+                    end = if (hasActiveSheetFilters) 10.dp else 16.dp,
+                    top = 0.dp,
+                    bottom = 0.dp,
+                ),
+                modifier = Modifier
+                    .height(SplitButtonDefaults.SmallContainerHeight)
+                    .semantics { contentDescription = filterButtonDescription },
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_tune),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.transactions_filter_button),
+                    style = if (hasActiveSheetFilters) {
+                        MaterialTheme.typography.labelLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.labelLarge
+                    },
+                    maxLines = 1,
+                )
+                if (hasActiveSheetFilters) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ) {
+                        Text(
+                            text = activeFilterCount.toString(),
+                            style = MaterialTheme.typography.labelSmallEmphasized.copy(
+                                fontFeatureSettings = "tnum",
+                            ),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                         )
+                    }
+                }
+            }
+
+            val sortButtonColors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = if (isNonDefaultSort) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                contentColor = if (isNonDefaultSort) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+
+            SplitButtonLayout(
+                leadingButton = {
+                    SplitButtonDefaults.TonalLeadingButton(
+                        onClick = onToggleSortDirection,
+                        colors = sortButtonColors,
+                        shapes = SplitButtonDefaults.leadingButtonShapesFor(
+                            SplitButtonDefaults.SmallContainerHeight,
+                        ),
+                        contentPadding = PaddingValues(start = 14.dp, end = 10.dp),
+                        modifier = Modifier.semantics {
+                            contentDescription = sortFlipDescription
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_downward),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(17.dp)
+                                .graphicsLayer { rotationZ = sortArrowRotation },
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = sortLabel,
+                            style = if (isNonDefaultSort) {
+                                MaterialTheme.typography.labelLargeEmphasized
+                            } else {
+                                MaterialTheme.typography.labelLarge
+                            },
+                            maxLines = 1,
+                        )
+                    }
+                },
+                trailingButton = {
+                    SplitButtonDefaults.TonalTrailingButton(
+                        checked = isSortSheetOpen,
+                        onCheckedChange = { onOpenSortSheet() },
+                        colors = sortButtonColors,
+                        shapes = SplitButtonDefaults.trailingButtonShapesFor(
+                            SplitButtonDefaults.SmallContainerHeight,
+                        ),
+                        modifier = Modifier.semantics {
+                            contentDescription = sortOpenDescription
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(SplitButtonDefaults.SmallTrailingButtonIconSize)
+                                .graphicsLayer { rotationZ = sortChevronRotation },
+                        )
+                    }
+                },
+            )
+        }
+
+        // 2. Dismissible active filter pills (only shown when type, accounts, or categories are filtered)
+        val selectedType = filterState.selectedType
+        val hasPills = (selectedType != null) ||
+            selectedAccounts.isNotEmpty() ||
+            selectedCategories.isNotEmpty()
+        AnimatedVisibility(
+            visible = hasPills,
+            enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) +
+                fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
+            exit = shrinkVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
+                fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
+        ) {
+            val extendedColors = ChremaThemeDefaults.extendedColors
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = SECTION_HORIZONTAL_PADDING),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                selectedType?.let { type ->
+                    val typeLabel = stringResource(type.labelRes())
+                    val removeDesc = stringResource(
+                        R.string.transactions_filter_remove_chip,
+                        typeLabel,
+                    )
+                    val typeContainer = transactionTypeContainerColor(type)
+                    val typeContent = transactionTypeOnContainerColor(type)
+                    InputChip(
+                        selected = true,
+                        onClick = { onSelectType(null) },
+                        shapes = InputChipDefaults.shapes(),
+                        border = null,
+                        colors = InputChipDefaults.inputChipColors(
+                            selectedContainerColor = typeContainer,
+                            selectedLabelColor = typeContent,
+                            selectedLeadingIconColor = typeContent,
+                            selectedTrailingIconColor = typeContent,
+                        ),
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(type.iconRes()),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = typeLabel,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        trailingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        },
+                        modifier = Modifier.semantics { contentDescription = removeDesc },
+                    )
                 }
 
-                else -> pluralStringResource(
-                    R.plurals.transactions_filter_categories_count,
-                    categoryCount,
-                    categoryCount,
-                )
-            }
-            FilterChip(
-                selected = categoryCount > 0,
-                onClick = onOpenCategorySheet,
-                shapes = FilterChipDefaults.shapes(),
-                label = {
-                    Text(
-                        text = categoryLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                selectedAccounts.forEach { account ->
+                    val removeDesc = stringResource(
+                        R.string.transactions_filter_remove_chip,
+                        account.name,
                     )
-                },
-                trailingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                    InputChip(
+                        selected = true,
+                        onClick = { onRemoveAccountFilter(account.id) },
+                        shapes = InputChipDefaults.shapes(),
+                        border = null,
+                        colors = InputChipDefaults.inputChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            selectedTrailingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ),
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_accounts_outlined),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = account.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        trailingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        },
+                        modifier = Modifier.semantics { contentDescription = removeDesc },
                     )
-                },
-            )
-        }
+                }
 
-        FilterChip(
-            selected = filterState.sortOrder != TransactionSortOrder.NEWEST,
-            onClick = onOpenSortSheet,
-            shapes = FilterChipDefaults.shapes(),
-            leadingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_sort),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-            },
-            label = {
-                Text(text = stringResource(filterState.sortOrder.labelRes))
-            },
-        )
+                selectedCategories.forEach { category ->
+                    val removeDesc = stringResource(
+                        R.string.transactions_filter_remove_chip,
+                        category.name,
+                    )
+                    val chipContainer = when (category.type) {
+                        TransactionType.EXPENSE -> extendedColors.expenseContainer
+                        TransactionType.INCOME -> extendedColors.incomeContainer
+                        TransactionType.TRANSFER -> extendedColors.transferContainer
+                    }
+                    val chipContent = when (category.type) {
+                        TransactionType.EXPENSE -> extendedColors.onExpenseContainer
+                        TransactionType.INCOME -> extendedColors.onIncomeContainer
+                        TransactionType.TRANSFER -> extendedColors.onTransferContainer
+                    }
+                    InputChip(
+                        selected = true,
+                        onClick = { onRemoveCategoryFilter(category.id) },
+                        shapes = InputChipDefaults.shapes(),
+                        border = null,
+                        colors = InputChipDefaults.inputChipColors(
+                            selectedContainerColor = chipContainer,
+                            selectedLabelColor = chipContent,
+                            selectedLeadingIconColor = chipContent,
+                            selectedTrailingIconColor = chipContent,
+                        ),
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_category),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = category.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        trailingIcon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = null,
+                                modifier = Modifier.size(15.dp),
+                            )
+                        },
+                        modifier = Modifier.semantics { contentDescription = removeDesc },
+                    )
+                }
+
+                if (activeFilterCount >= 2) {
+                    TextButton(
+                        onClick = onClearSheetFilters,
+                        shapes = ButtonDefaults.shapes(),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(text = stringResource(R.string.transactions_filter_clear_all))
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1168,6 +1418,7 @@ private fun SwipeableTransactionRow(
     onClick: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    showDateInSubtitle: Boolean = false,
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
 
@@ -1211,6 +1462,7 @@ private fun SwipeableTransactionRow(
             locale = locale,
             onClick = onClick,
             showDateInsteadOfAccount = showDateInsteadOfAccount,
+            showDateInSubtitle = showDateInSubtitle,
         )
     }
 }
@@ -1392,11 +1644,108 @@ private fun TransactionsScreenPopulatedPreview() {
                 onManageCategories = {},
                 onClearSearchQuery = {},
                 onSelectType = {},
-                onSelectAccount = {},
-                onApplyCategories = {},
+                onApplyFilters = { _, _, _ -> },
+                onRemoveAccountFilter = {},
+                onRemoveCategoryFilter = {},
+                onClearSheetFilters = {},
                 onSelectDateFilter = {},
                 onStepMonth = {},
                 onSelectSortOrder = {},
+                onToggleSortDirection = {},
+                onResetSecondaryFilters = {},
+                onViewAllTime = {},
+                onDeleteTransaction = {},
+                onUndoDelete = {},
+                onDismissUndoDelete = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Filtered & Sorted - Light", showBackground = true)
+@Preview(
+    name = "Filtered & Sorted - Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun TransactionsScreenFilteredPreview() {
+    val today = LocalDate.of(2026, 12, 22)
+    val zoneId = ZoneId.systemDefault()
+    val todayMillis = today.atTime(10, 0).atZone(zoneId).toInstant().toEpochMilli()
+    val checking = TransactionAccountRef(id = 1, name = "Main Checking")
+    val sampleTxs = listOf(
+        TransactionRecord(
+            id = 1,
+            type = TransactionType.EXPENSE,
+            amount = BigDecimal("89.90"),
+            title = "Whole Foods Market",
+            note = "Weekly groceries",
+            category = TransactionCategory(1, "Food & Dining", TransactionType.EXPENSE),
+            account = checking,
+            destinationAccount = null,
+            occurredAt = todayMillis,
+            createdAt = todayMillis,
+        ),
+        TransactionRecord(
+            id = 2,
+            type = TransactionType.EXPENSE,
+            amount = BigDecimal("14.50"),
+            title = "Blue Bottle Coffee",
+            note = "Morning latte",
+            category = TransactionCategory(1, "Food & Dining", TransactionType.EXPENSE),
+            account = checking,
+            destinationAccount = null,
+            occurredAt = todayMillis,
+            createdAt = todayMillis,
+        ),
+    )
+
+    ChremaTheme {
+        Surface {
+            TransactionsScreen(
+                uiState = TransactionsUiState(
+                    isLoading = false,
+                    accounts = listOf(
+                        Account(1, null, "Main Checking", "", BigDecimal("5250.50")),
+                        Account(2, null, "Savings", "", BigDecimal("9200.00")),
+                    ),
+                    categories = listOf(
+                        TransactionCategory(1, "Food & Dining", TransactionType.EXPENSE),
+                        TransactionCategory(2, "Salary", TransactionType.INCOME),
+                    ),
+                    hasAnyTransactions = true,
+                    filterState = TransactionFilterState(
+                        selectedType = TransactionType.EXPENSE,
+                        selectedAccountIds = setOf(1L),
+                        selectedCategoryIds = setOf(1L),
+                        dateFilter = TransactionDateFilter.Month(YearMonth.of(2026, 12)),
+                        sortOrder = TransactionSortOrder.HIGHEST_AMOUNT,
+                    ),
+                    summary = TransactionPeriodSummary(
+                        totalIncome = BigDecimal.ZERO,
+                        totalExpense = BigDecimal("104.40"),
+                        netFlow = BigDecimal("-104.40"),
+                        transferVolume = BigDecimal.ZERO,
+                        transactionCount = 2,
+                    ),
+                    flatTransactions = sampleTxs,
+                ),
+                searchQueryState = rememberTextFieldState(),
+                onAddTransaction = {},
+                onTransactionClick = {},
+                onAddAccount = {},
+                onManageCategories = {},
+                onClearSearchQuery = {},
+                onSelectType = {},
+                onApplyFilters = { _, _, _ -> },
+                onRemoveAccountFilter = {},
+                onRemoveCategoryFilter = {},
+                onClearSheetFilters = {},
+                onSelectDateFilter = {},
+                onStepMonth = {},
+                onSelectSortOrder = {},
+                onToggleSortDirection = {},
                 onResetSecondaryFilters = {},
                 onViewAllTime = {},
                 onDeleteTransaction = {},
@@ -1430,11 +1779,14 @@ private fun TransactionsScreenEmptyPreview() {
                 onManageCategories = {},
                 onClearSearchQuery = {},
                 onSelectType = {},
-                onSelectAccount = {},
-                onApplyCategories = {},
+                onApplyFilters = { _, _, _ -> },
+                onRemoveAccountFilter = {},
+                onRemoveCategoryFilter = {},
+                onClearSheetFilters = {},
                 onSelectDateFilter = {},
                 onStepMonth = {},
                 onSelectSortOrder = {},
+                onToggleSortDirection = {},
                 onResetSecondaryFilters = {},
                 onViewAllTime = {},
                 onDeleteTransaction = {},

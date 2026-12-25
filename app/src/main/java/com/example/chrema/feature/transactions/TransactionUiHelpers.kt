@@ -183,6 +183,7 @@ fun TransactionRowItem(
     modifier: Modifier = Modifier,
     perspectiveAccountId: Long? = null,
     showDateInsteadOfAccount: Boolean = false,
+    showDateInSubtitle: Boolean = false,
 ) {
     val categoryName = transaction.category?.name
     val typeLabel = stringResource(transaction.type.labelRes())
@@ -204,10 +205,10 @@ fun TransactionRowItem(
     val dateFormatter = remember(locale) {
         DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
     }
+    val formattedDate = remember(transaction.occurredAt, dateFormatter) {
+        transaction.localDate().format(dateFormatter)
+    }
     val subtitle = if (showDateInsteadOfAccount) {
-        val formattedDate = remember(transaction.occurredAt, dateFormatter) {
-            transaction.localDate().format(dateFormatter)
-        }
         when {
             transaction.type == TransactionType.TRANSFER -> {
                 val otherParty = if (perspectiveAccountId == transaction.account.id) {
@@ -224,7 +225,7 @@ fun TransactionRowItem(
             else -> formattedDate
         }
     } else {
-        when (transaction.type) {
+        val baseSubtitle = when (transaction.type) {
             TransactionType.TRANSFER -> {
                 if (transaction.title.isNotBlank()) {
                     stringResource(
@@ -247,6 +248,7 @@ fun TransactionRowItem(
                 }
             }
         }
+        if (showDateInSubtitle) "$formattedDate · $baseSubtitle" else baseSubtitle
     }
 
     val containerTint = transactionTypeContainerColor(transaction.type)
