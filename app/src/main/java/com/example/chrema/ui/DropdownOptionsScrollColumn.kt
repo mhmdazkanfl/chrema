@@ -23,13 +23,11 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import kotlin.math.roundToInt
 
 private const val DEFAULT_MAX_VISIBLE_DROPDOWN_OPTIONS = 4
-private val DROPDOWN_SCROLLBAR_GUTTER = 10.dp
 private val DROPDOWN_SCROLLBAR_WIDTH = 4.dp
-private val DROPDOWN_SCROLLBAR_END_INSET = 4.dp
-private val DROPDOWN_SCROLLBAR_VERTICAL_INSET = 12.dp
 private val DROPDOWN_SCROLLBAR_MIN_THUMB_HEIGHT = 24.dp
 private val DROPDOWN_EDGE_FADE_HEIGHT = 20.dp
 
@@ -45,6 +43,10 @@ fun DropdownOptionsScrollColumn(
     maxVisibleItems: Int = DEFAULT_MAX_VISIBLE_DROPDOWN_OPTIONS,
     content: @Composable () -> Unit,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
+    val scrollbarEndInset = spacing.xs
+    val scrollbarVerticalInset = spacing.md
+    val scrollbarGutter = scrollbarEndInset + DROPDOWN_SCROLLBAR_WIDTH + spacing.xxs
     val scrollBounds = remember { DropdownScrollBounds() }
     var scrollOffsetPx by remember { mutableFloatStateOf(0f) }
     val scrollableState = rememberScrollableState { delta ->
@@ -114,8 +116,8 @@ fun DropdownOptionsScrollColumn(
                     }
 
                     val scrollbarWidth = DROPDOWN_SCROLLBAR_WIDTH.toPx()
-                    val endInset = DROPDOWN_SCROLLBAR_END_INSET.toPx()
-                    val verticalInset = DROPDOWN_SCROLLBAR_VERTICAL_INSET.toPx()
+                    val endInset = scrollbarEndInset.toPx()
+                    val verticalInset = scrollbarVerticalInset.toPx()
                     val trackHeight = (size.height - (verticalInset * 2f)).coerceAtLeast(0f)
                     if (trackHeight > 0f) {
                         val trackX = if (layoutDirection == LayoutDirection.Ltr) {
@@ -150,7 +152,7 @@ fun DropdownOptionsScrollColumn(
             },
     ) { measurables, constraints ->
         val hasOverflow = measurables.size > maxVisibleItems
-        val scrollbarGutterPx = if (hasOverflow) DROPDOWN_SCROLLBAR_GUTTER.roundToPx() else 0
+        val scrollbarGutterPx = if (hasOverflow) scrollbarGutter.roundToPx() else 0
         val contentMaxWidth = if (constraints.hasBoundedWidth) {
             (constraints.maxWidth - scrollbarGutterPx).coerceAtLeast(0)
         } else {

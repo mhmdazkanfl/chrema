@@ -68,6 +68,7 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import com.example.chrema.R
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
@@ -221,14 +222,23 @@ fun ChremaEmptyState(
     badgePolygons: List<RoundedPolygon> = ChremaEmptyStateDefaults.PrimaryPolygons,
     primaryActionStyle: ChremaEmptyStateActionStyle = ChremaEmptyStateActionStyle.Filled,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val isStandard = size == ChremaEmptyStateSize.Standard
     val containerShape = if (isStandard) {
         MaterialTheme.shapes.extraLargeIncreased
     } else {
         MaterialTheme.shapes.extraLarge
     }
-    val horizontalPadding = if (isStandard) 28.dp else 24.dp
-    val verticalPadding = if (isStandard) 40.dp else 28.dp
+    val horizontalPadding = if (isStandard) {
+        spacing.emptyStateHorizontal
+    } else {
+        spacing.emptyStateCompactHorizontal
+    }
+    val verticalPadding = if (isStandard) {
+        spacing.emptyStateVertical
+    } else {
+        spacing.emptyStateCompactVertical
+    }
 
     Surface(
         modifier = modifier,
@@ -251,7 +261,7 @@ fun ChremaEmptyState(
                 floatAmplitude = if (isStandard) 3.dp else 2.dp,
             )
 
-            Spacer(modifier = Modifier.height(if (isStandard) 20.dp else 14.dp))
+            Spacer(modifier = Modifier.height(if (isStandard) spacing.xl else spacing.md))
 
             Text(
                 text = title,
@@ -264,7 +274,7 @@ fun ChremaEmptyState(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(if (isStandard) 10.dp else 6.dp))
+            Spacer(modifier = Modifier.height(if (isStandard) spacing.sm else spacing.compactGap))
 
             Text(
                 text = description,
@@ -275,7 +285,11 @@ fun ChremaEmptyState(
             )
 
             if ((primaryAction != null) || (secondaryAction != null)) {
-                Spacer(modifier = Modifier.height(if (isStandard) 28.dp else 20.dp))
+                Spacer(
+                    modifier = Modifier.height(
+                        if (isStandard) spacing.xl + spacing.sm else spacing.xl,
+                    ),
+                )
 
                 ChremaEmptyStateActionGroup(
                     primaryAction = primaryAction,
@@ -571,10 +585,17 @@ private fun ChremaEmptyStateActionGroup(
         MaterialTheme.typography.labelLargeEmphasized
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     FlowRow(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        horizontalArrangement = Arrangement.spacedBy(
+            spacing.inlineGap,
+            Alignment.CenterHorizontally,
+        ),
+        verticalArrangement = Arrangement.spacedBy(
+            spacing.inlineGap,
+            Alignment.CenterVertically,
+        ),
     ) {
         if (primaryAction != null) {
             val contentPadding = ButtonDefaults.contentPaddingFor(
@@ -723,7 +744,7 @@ private fun ChremaEmptyStatePrimaryPreview() {
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(ChremaThemeDefaults.spacing.screenHorizontal),
             )
         }
     }
@@ -752,7 +773,7 @@ private fun ChremaEmptyStateSecondaryPreview() {
                 badgePolygons = ChremaEmptyStateDefaults.SecondaryPolygons,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(ChremaThemeDefaults.spacing.screenHorizontal),
             )
         }
     }
@@ -786,7 +807,7 @@ private fun ChremaEmptyStateCompactPreview() {
                 primaryActionStyle = ChremaEmptyStateActionStyle.Tonal,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp),
+                    .padding(ChremaThemeDefaults.spacing.screenHorizontal),
             )
         }
     }

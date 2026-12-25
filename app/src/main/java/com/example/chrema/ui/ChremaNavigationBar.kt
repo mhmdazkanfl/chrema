@@ -69,6 +69,7 @@ import com.example.chrema.navigation.MENU_NAV_KEYS
 import com.example.chrema.navigation.MenuDestination
 import com.example.chrema.navigation.TopLevelDestination
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 
 internal val DEFAULT_COLLAPSED_NAV_BAR_HEIGHT = 64.dp
 
@@ -79,7 +80,6 @@ private val DRAG_HANDLE_HEIGHT = 4.dp
 private val DRAG_EXPAND_THRESHOLD = 36.dp
 private val DRAG_COLLAPSE_THRESHOLD = 40.dp
 private val MENU_TILE_MIN_HEIGHT = 56.dp
-private val MENU_GRID_SPACING = 10.dp
 
 @Composable
 internal fun ChremaNavigationBar(
@@ -92,6 +92,7 @@ internal fun ChremaNavigationBar(
     onCollapsedBarHeightChanged: (Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val density = LocalDensity.current
     val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Dp>()
 
@@ -165,7 +166,7 @@ internal fun ChremaNavigationBar(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp, bottom = 2.dp),
+                        .padding(top = spacing.sm, bottom = spacing.xxs),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
@@ -272,6 +273,7 @@ private fun ExpandedMenuContent(
     onSelectMenuDestination: (MenuDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val rows = remember { MenuDestination.entries.chunked(2) }
 
     Column(
@@ -280,7 +282,7 @@ private fun ExpandedMenuContent(
             .verticalScroll(rememberScrollState()),
     ) {
         HorizontalDivider(
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(spacing.screenHorizontalPadding),
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
         )
 
@@ -288,15 +290,15 @@ private fun ExpandedMenuContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(MENU_GRID_SPACING),
+                .padding(spacing.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.inlineGap),
         ) {
             rows.forEach { rowItems ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Max),
-                    horizontalArrangement = Arrangement.spacedBy(MENU_GRID_SPACING),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
                 ) {
                     rowItems.forEach { destination ->
                         val isSelected = selectedDestination == destination.navKey
@@ -325,6 +327,7 @@ private fun MenuDestinationTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val label = stringResource(destination.labelRes)
     val iconRes = if (selected) destination.selectedIconRes else destination.unselectedIconRes
     val shape = if (selected) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large
@@ -360,9 +363,9 @@ private fun MenuDestinationTile(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = MENU_TILE_MIN_HEIGHT)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(spacing.listItemContentPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.listItemContentGap),
         ) {
             Icon(
                 painter = painterResource(iconRes),

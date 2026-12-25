@@ -28,9 +28,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.example.chrema.R
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 
 @Composable
 fun ChremaTopAppBar(
@@ -131,7 +131,7 @@ private fun ChremaTopAppBarTopLevelPreview() {
                 FilledTonalIconButton(
                     onClick = {},
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.padding(end = 12.dp),
+                    modifier = Modifier.padding(end = ChremaThemeDefaults.spacing.topBarActionEnd),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_visibility),

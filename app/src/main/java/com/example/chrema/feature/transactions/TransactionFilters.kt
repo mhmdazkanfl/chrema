@@ -223,7 +223,10 @@ fun TransactionTypeFilterBar(
                     checkedContainerColor = checkedContainerColor,
                     checkedContentColor = checkedContentColor,
                 ),
-                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                contentPadding = PaddingValues(
+                    horizontal = ChremaThemeDefaults.spacing.compactGap,
+                    vertical = ChremaThemeDefaults.spacing.none,
+                ),
                 modifier = Modifier.weight(segmentWeight),
             ) {
                 Text(
@@ -332,6 +335,7 @@ internal fun TransactionFilterSheetContent(
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "filterSheetBottomScrollFade",
     )
+    val spacing = ChremaThemeDefaults.spacing
     val sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
     Column(
@@ -341,8 +345,8 @@ internal fun TransactionFilterSheetContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 12.dp)
+                .padding(horizontal = spacing.sheetHorizontal)
+                .padding(bottom = spacing.md)
                 .heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -382,12 +386,12 @@ internal fun TransactionFilterSheetContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(scrollState)
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 4.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                    .padding(horizontal = spacing.sheetHorizontal)
+                    .padding(top = spacing.xs, bottom = spacing.sheetBottom),
+                verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
             ) {
                 // 1. Transaction type
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(spacing.cardHeaderGap)) {
                     FilterSectionHeader(
                         title = stringResource(R.string.transactions_filter_section_type),
                     )
@@ -406,7 +410,7 @@ internal fun TransactionFilterSheetContent(
 
                 // 2. Accounts (multi-select)
                 if (accounts.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.cardHeaderGap)) {
                         FilterSectionHeader(
                             title = stringResource(R.string.transactions_filter_section_accounts),
                             selectedCount = draftAccountIds.size,
@@ -450,7 +454,7 @@ internal fun TransactionFilterSheetContent(
                     exit = shrinkVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
                         fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.cardHeaderGap)) {
                         FilterSectionHeader(
                             title = stringResource(R.string.transactions_filter_section_categories),
                             selectedCount = draftCategoryIds.size,
@@ -547,8 +551,8 @@ internal fun TransactionFilterSheetContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(top = 14.dp, bottom = 24.dp),
+                .padding(horizontal = spacing.sheetHorizontal)
+                .padding(top = spacing.formFooterVertical, bottom = spacing.xxl),
         ) {
             val ctaText = if (matchingCount == 0) {
                 stringResource(R.string.transactions_filter_show_no_results)
@@ -584,10 +588,11 @@ private fun FilterSectionHeader(
     modifier: Modifier = Modifier,
     selectedCount: Int = 0,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     Row(
         modifier = modifier.heightIn(min = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
     ) {
         Text(
             text = title,
@@ -605,7 +610,7 @@ private fun FilterSectionHeader(
                         fontFeatureSettings = "tnum",
                     ),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(spacing.badgeContentPadding),
                 )
             }
         }
@@ -637,7 +642,7 @@ private fun AccountMultiSelectRow(
                 alpha = 0.8f,
             ),
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
         leadingContent = {
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -726,7 +731,8 @@ private fun CategoryChipGroup(
     selectedContentColor: Color,
     onToggle: (Long) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val spacing = ChremaThemeDefaults.spacing
+    Column(verticalArrangement = Arrangement.spacedBy(spacing.sectionHeaderGap)) {
         title?.let { heading ->
             Text(
                 text = heading,
@@ -735,8 +741,8 @@ private fun CategoryChipGroup(
             )
         }
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
+            verticalArrangement = Arrangement.spacedBy(spacing.compactGap),
         ) {
             categories.forEach { (id, name) ->
                 val isSelected = id in selectedIds
@@ -821,7 +827,7 @@ private fun TransactionFilterSheetPreview() {
                 onApplyFilters = { _, _, _ -> },
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = 16.dp),
+                    .padding(top = ChremaThemeDefaults.spacing.screenTop),
             )
         }
     }

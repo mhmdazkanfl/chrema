@@ -133,8 +133,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
 
-private val SECTION_HORIZONTAL_PADDING = 20.dp
-
 private enum class ActiveTransactionModal {
     NONE,
     PERIOD_PICKER,
@@ -205,6 +203,7 @@ fun TransactionsScreen(
     onDismissUndoDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val listState = rememberLazyListState()
     val emptyScrollState = rememberScrollState()
     val isFullEmptyState = !uiState.isLoading && (!uiState.hasAccounts || !uiState.hasAnyTransactions)
@@ -270,10 +269,10 @@ fun TransactionsScreen(
                         .fillMaxWidth()
                         .verticalScroll(emptyScrollState)
                         .padding(
-                            start = SECTION_HORIZONTAL_PADDING,
-                            end = SECTION_HORIZONTAL_PADDING,
-                            top = 16.dp,
-                            bottom = 36.dp,
+                            start = spacing.screenHorizontal,
+                            end = spacing.screenHorizontal,
+                            top = spacing.screenTop,
+                            bottom = spacing.screenBottom,
                         ),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -295,7 +294,7 @@ fun TransactionsScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = spacing.fabScrollContentPadding,
             ) {
                 stickyHeader(key = "transactions_header") {
                     TransactionsStickyHeader(
@@ -330,10 +329,10 @@ fun TransactionsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = SECTION_HORIZONTAL_PADDING,
-                                    end = SECTION_HORIZONTAL_PADDING,
-                                    top = 12.dp,
-                                    bottom = 12.dp,
+                                    start = spacing.screenHorizontal,
+                                    end = spacing.screenHorizontal,
+                                    top = spacing.md,
+                                    bottom = spacing.md,
                                 ),
                         )
                     }
@@ -345,9 +344,9 @@ fun TransactionsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = SECTION_HORIZONTAL_PADDING,
-                                    end = SECTION_HORIZONTAL_PADDING,
-                                    bottom = 14.dp,
+                                    start = spacing.screenHorizontal,
+                                    end = spacing.screenHorizontal,
+                                    bottom = spacing.md,
                                 ),
                         )
                     }
@@ -366,7 +365,7 @@ fun TransactionsScreen(
                             onClearSheetFilters = onClearSheetFilters,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 10.dp),
+                                .padding(bottom = spacing.sm),
                         )
                     }
 
@@ -385,7 +384,10 @@ fun TransactionsScreen(
                                 },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 16.dp),
+                                    .padding(
+                                        horizontal = spacing.screenHorizontal,
+                                        vertical = spacing.screenTop,
+                                    ),
                             )
                         }
                     } else if (uiState.isAmountSortActive) {
@@ -394,10 +396,10 @@ fun TransactionsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(
-                                        start = SECTION_HORIZONTAL_PADDING + 4.dp,
-                                        end = SECTION_HORIZONTAL_PADDING + 4.dp,
-                                        top = 6.dp,
-                                        bottom = 6.dp + ListItemDefaults.SegmentedGap,
+                                        start = spacing.screenHorizontal + spacing.sectionHeaderInset,
+                                        end = spacing.screenHorizontal + spacing.sectionHeaderInset,
+                                        top = spacing.compactGap,
+                                        bottom = spacing.compactGap + ListItemDefaults.SegmentedGap,
                                     ),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -444,10 +446,10 @@ fun TransactionsScreen(
                                 onClick = { onTransactionClick(transaction.id) },
                                 onDelete = { onDeleteTransaction(transaction.id) },
                                 modifier = Modifier.padding(
-                                    start = SECTION_HORIZONTAL_PADDING,
-                                    end = SECTION_HORIZONTAL_PADDING,
+                                    start = spacing.screenHorizontal,
+                                    end = spacing.screenHorizontal,
                                     bottom = if (index == uiState.flatTransactions.lastIndex) {
-                                        0.dp
+                                        spacing.none
                                     } else {
                                         ListItemDefaults.SegmentedGap
                                     },
@@ -468,12 +470,12 @@ fun TransactionsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(
-                                        start = SECTION_HORIZONTAL_PADDING,
-                                        end = SECTION_HORIZONTAL_PADDING,
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.screenHorizontal,
                                         bottom = if (index == uiState.dayGroups.lastIndex) {
-                                            0.dp
+                                            spacing.none
                                         } else {
-                                            18.dp
+                                            spacing.sectionGap
                                         },
                                     ),
                             )
@@ -487,7 +489,10 @@ fun TransactionsScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp, vertical = 84.dp),
+                .padding(
+                    horizontal = spacing.fabMargin,
+                    vertical = spacing.fabScrollBottom - spacing.md,
+                ),
         )
 
         SmallExtendedFloatingActionButton(
@@ -504,7 +509,7 @@ fun TransactionsScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(spacing.fabMargin)
                 .animateFloatingActionButton(
                     visible = uiState.hasAccounts && uiState.hasAnyTransactions,
                     alignment = Alignment.BottomEnd,
@@ -566,6 +571,7 @@ private fun TransactionsStickyHeader(
     onClearSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val keyboardController = LocalSoftwareKeyboardController.current
 
     ChremaTopAppBar(
@@ -574,21 +580,21 @@ private fun TransactionsStickyHeader(
         modifier = modifier,
         actions = {
             Row(
-                modifier = Modifier.padding(end = 12.dp),
+                modifier = Modifier.padding(end = spacing.topBarActionEnd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
             ) {
                 FilledTonalButton(
                     onClick = onManageCategories,
                     shapes = ButtonDefaults.shapes(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = spacing.compactButtonContentPadding,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_category),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(spacing.compactGap))
                     Text(text = stringResource(R.string.transactions_categories_button))
                 }
 
@@ -646,7 +652,7 @@ private fun TransactionsStickyHeader(
                             painter = painterResource(R.drawable.ic_search),
                             contentDescription = null,
                             modifier = Modifier
-                                .padding(start = 10.dp)
+                                .padding(start = spacing.sm)
                                 .size(20.dp),
                         )
                     },
@@ -662,7 +668,7 @@ private fun TransactionsStickyHeader(
                                 }
                             },
                             shapes = IconButtonDefaults.shapes(),
-                            modifier = Modifier.padding(end = 10.dp),
+                            modifier = Modifier.padding(end = spacing.sm),
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_cancel),
@@ -685,9 +691,9 @@ private fun TransactionsStickyHeader(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
-                            start = SECTION_HORIZONTAL_PADDING,
-                            end = SECTION_HORIZONTAL_PADDING,
-                            bottom = 12.dp,
+                            start = spacing.screenHorizontal,
+                            end = spacing.screenHorizontal,
+                            bottom = spacing.md,
                         )
                         .focusRequester(focusRequester),
                 )
@@ -706,6 +712,7 @@ private fun PeriodNavigatorBar(
     onOpenPeriodPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val periodLabel = formatPeriodLabel(
         filter = dateFilter,
         today = today,
@@ -717,7 +724,7 @@ private fun PeriodNavigatorBar(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
     ) {
         if (isMonthMode) {
             FilledTonalIconButton(
@@ -740,7 +747,10 @@ private fun PeriodNavigatorBar(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+            contentPadding = PaddingValues(
+                horizontal = spacing.buttonHorizontal,
+                vertical = spacing.none,
+            ),
             modifier = Modifier
                 .weight(1f)
                 .height(40.dp)
@@ -752,14 +762,14 @@ private fun PeriodNavigatorBar(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
             )
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(spacing.inlineGap))
             Text(
                 text = periodLabel,
                 style = MaterialTheme.typography.titleSmallEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(spacing.microGap))
             Icon(
                 painter = painterResource(R.drawable.ic_keyboard_arrow_down),
                 contentDescription = null,
@@ -790,6 +800,7 @@ private fun TransactionsSummaryCard(
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val extendedColors = ChremaThemeDefaults.extendedColors
     val formattedNet = remember(summary.netFlow, locale) {
         formatSignedNetAmount(amount = summary.netFlow, locale = locale)
@@ -835,8 +846,8 @@ private fun TransactionsSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(spacing.heroCardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.cardContentGap),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -845,7 +856,7 @@ private fun TransactionsSummaryCard(
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap),
                 ) {
                     Text(
                         text = stringResource(R.string.transactions_summary_net_label),
@@ -880,12 +891,13 @@ private fun TransactionsSummaryCard(
                             fontFeatureSettings = "tnum",
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(spacing.pillContentPadding),
                     )
                 }
             }
 
             // Proportional income vs expense split bar
+            val splitBarGap = spacing.connectedCardGap
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -897,7 +909,7 @@ private fun TransactionsSummaryCard(
                     drawRoundRect(color = trackColor, cornerRadius = radius)
                 } else {
                     val gapPx = if ((animatedIncomeRatio > 0.01f) && (animatedIncomeRatio < 0.99f)) {
-                        3.dp.toPx()
+                        splitBarGap.toPx()
                     } else {
                         0f
                     }
@@ -926,7 +938,7 @@ private fun TransactionsSummaryCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
             ) {
                 SummaryFlowTile(
                     label = stringResource(R.string.transactions_summary_income_label),
@@ -955,7 +967,7 @@ private fun TransactionsSummaryCard(
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.compactGap),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_swap_horiz),
@@ -989,6 +1001,7 @@ private fun SummaryFlowTile(
     onContainerColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
@@ -997,12 +1010,12 @@ private fun SummaryFlowTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = spacing.md, vertical = spacing.md),
+            verticalArrangement = Arrangement.spacedBy(spacing.microGap),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.microGap),
             ) {
                 Icon(
                     painter = painterResource(iconRes),
@@ -1062,15 +1075,16 @@ private fun TransactionsFilterAndSortControls(
         stringResource(R.string.transactions_filter_button_description)
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.microGap),
     ) {
         // 1. Always-visible Filters + Sort-by / Order-by split-button bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = SECTION_HORIZONTAL_PADDING),
+                .padding(horizontal = spacing.screenHorizontal),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -1090,10 +1104,14 @@ private fun TransactionsFilterAndSortControls(
                     },
                 ),
                 contentPadding = PaddingValues(
-                    start = 14.dp,
-                    end = if (hasActiveSheetFilters) 10.dp else 16.dp,
-                    top = 0.dp,
-                    bottom = 0.dp,
+                    start = spacing.md,
+                    end = if (hasActiveSheetFilters) {
+                        spacing.sm
+                    } else {
+                        spacing.buttonHorizontal
+                    },
+                    top = spacing.none,
+                    bottom = spacing.none,
                 ),
                 modifier = Modifier
                     .height(SplitButtonDefaults.SmallContainerHeight)
@@ -1104,7 +1122,7 @@ private fun TransactionsFilterAndSortControls(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(spacing.compactGap))
                 Text(
                     text = stringResource(R.string.transactions_filter_button),
                     style = if (hasActiveSheetFilters) {
@@ -1115,7 +1133,7 @@ private fun TransactionsFilterAndSortControls(
                     maxLines = 1,
                 )
                 if (hasActiveSheetFilters) {
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(spacing.inlineGap))
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primary,
@@ -1126,7 +1144,7 @@ private fun TransactionsFilterAndSortControls(
                             style = MaterialTheme.typography.labelSmallEmphasized.copy(
                                 fontFeatureSettings = "tnum",
                             ),
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(spacing.badgeContentPadding),
                         )
                     }
                 }
@@ -1157,8 +1175,8 @@ private fun TransactionsFilterAndSortControls(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = SECTION_HORIZONTAL_PADDING),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = spacing.screenHorizontal),
+                horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 selectedType?.let { type ->
@@ -1301,7 +1319,10 @@ private fun TransactionsFilterAndSortControls(
                     TextButton(
                         onClick = onClearSheetFilters,
                         shapes = ButtonDefaults.shapes(),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = spacing.compactButtonHorizontal,
+                            vertical = spacing.xs,
+                        ),
                     ) {
                         Text(text = stringResource(R.string.transactions_filter_clear_all))
                     }
@@ -1319,6 +1340,7 @@ private fun TransactionsSortControl(
     onToggleSortDirection: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val hapticFeedback = LocalHapticFeedback.current
     val isNonDefaultField = sortField != TransactionSortField.DATE
     val isAscending = sortDirection == TransactionSortDirection.ASCENDING
@@ -1405,7 +1427,10 @@ private fun TransactionsSortControl(
                 shapes = SplitButtonDefaults.leadingButtonShapesFor(
                     SplitButtonDefaults.SmallContainerHeight,
                 ),
-                contentPadding = PaddingValues(start = 14.dp, end = 12.dp),
+                contentPadding = PaddingValues(
+                    start = spacing.compactButtonHorizontal,
+                    end = spacing.compactButtonHorizontal,
+                ),
                 modifier = Modifier
                     .animateContentSize(
                         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
@@ -1430,7 +1455,7 @@ private fun TransactionsSortControl(
                 ) { field ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(spacing.compactGap),
                     ) {
                         Icon(
                             painter = painterResource(field.iconRes),
@@ -1448,7 +1473,7 @@ private fun TransactionsSortControl(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(spacing.inlineGap))
                 SortFieldCycleIndicator(
                     selectedIndex = sortField.ordinal,
                     count = TransactionSortField.entries.size,
@@ -1495,7 +1520,7 @@ private fun SortFieldCycleIndicator(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        verticalArrangement = Arrangement.spacedBy(ChremaThemeDefaults.spacing.xxs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         repeat(count) { index ->
@@ -1524,6 +1549,7 @@ private fun TransactionDayGroupSection(
     onDeleteTransaction: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val extendedColors = ChremaThemeDefaults.extendedColors
     val dayLabel = formatRelativeDayLabel(date = dayGroup.date, today = today, locale = locale)
     val formattedDayNet = remember(dayGroup.netFlow, locale) {
@@ -1542,7 +1568,7 @@ private fun TransactionDayGroupSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 6.dp),
+                .padding(horizontal = spacing.sectionHeaderInset, vertical = spacing.compactGap),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -1617,7 +1643,7 @@ private fun SwipeableTransactionRow(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = ChremaThemeDefaults.spacing.screenHorizontal),
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     Icon(

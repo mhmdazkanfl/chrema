@@ -51,6 +51,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.chrema.R
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -301,6 +302,7 @@ internal fun ChremaPeriodPickerSheetContent(
         ),
     )
 
+    val spacing = ChremaThemeDefaults.spacing
     val customDateSubtitle = (selectedFilter as? PeriodDateFilter.CustomRange)?.let {
         formatPeriodLabel(filter = it, today = today, locale = locale)
     } ?: stringResource(R.string.period_custom_date_subtitle)
@@ -308,9 +310,9 @@ internal fun ChremaPeriodPickerSheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(horizontal = spacing.sheetHorizontal)
+            .padding(bottom = spacing.sheetBottom),
+        verticalArrangement = Arrangement.spacedBy(spacing.sheetSectionGap),
     ) {
         Text(
             text = stringResource(R.string.period_picker_title),
@@ -322,11 +324,15 @@ internal fun ChremaPeriodPickerSheetContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.inlineGap),
         ) {
             presetRows.forEach { rowPresets ->
                 val isCompactRow = rowPresets.size > 2
-                val horizontalPadding = if (isCompactRow) 6.dp else 14.dp
+                val horizontalPadding = if (isCompactRow) {
+                    spacing.compactGap
+                } else {
+                    spacing.pillHorizontal
+                }
                 ButtonGroup(
                     overflowIndicator = { menuState ->
                         ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
@@ -364,7 +370,7 @@ internal fun ChremaPeriodPickerSheetContent(
                                     ),
                                     contentPadding = PaddingValues(
                                         horizontal = horizontalPadding,
-                                        vertical = 6.dp,
+                                        vertical = spacing.pillVertical,
                                     ),
                                     interactionSource = interactionSource,
                                     modifier = Modifier
@@ -377,7 +383,9 @@ internal fun ChremaPeriodPickerSheetContent(
                                 ) {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        verticalArrangement = Arrangement.spacedBy(
+                                            spacing.listItemTextGap,
+                                        ),
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -391,7 +399,11 @@ internal fun ChremaPeriodPickerSheetContent(
                                                 )
                                                 Spacer(
                                                     modifier = Modifier.width(
-                                                        if (isCompactRow) 4.dp else 6.dp,
+                                                        if (isCompactRow) {
+                                                            spacing.microGap
+                                                        } else {
+                                                            spacing.compactGap
+                                                        },
                                                     ),
                                                 )
                                             }
@@ -472,7 +484,7 @@ internal fun ChremaPeriodPickerSheetContent(
                     alpha = 0.8f,
                 ),
             ),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            contentPadding = spacing.listItemContentPadding,
             leadingContent = {
                 Icon(
                     painter = painterResource(R.drawable.ic_date_range),
@@ -516,6 +528,7 @@ fun ChremaCustomDateRangeDialog(
     onConfirm: (LocalDate, LocalDate) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val state = rememberDateRangePickerState(
         initialSelectedStartDate = initialRange?.startDate,
         initialSelectedEndDate = initialRange?.endDate,
@@ -553,7 +566,11 @@ fun ChremaCustomDateRangeDialog(
                 Text(
                     text = stringResource(R.string.period_custom_date_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                    modifier = Modifier.padding(
+                        start = spacing.dialogPadding,
+                        end = spacing.dialogPadding,
+                        top = spacing.lg,
+                    ),
                 )
             },
         )
@@ -576,7 +593,7 @@ private fun ChremaPeriodPickerSheetPreview() {
                 locale = Locale.US,
                 onSelectFilter = {},
                 onSelectCustomRange = {},
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = ChremaThemeDefaults.spacing.screenTop),
             )
         }
     }

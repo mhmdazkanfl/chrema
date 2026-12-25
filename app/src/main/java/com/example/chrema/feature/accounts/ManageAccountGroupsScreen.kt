@@ -59,9 +59,7 @@ import com.example.chrema.data.repository.AccountGroupWithCount
 import com.example.chrema.navigation.ManageAccountGroupsNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
-
-private val MANAGE_HORIZONTAL_PADDING = 20.dp
-private val MANAGE_ITEM_GAP = 2.dp
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 
 private val ManageSingleItemShape = RoundedCornerShape(20.dp)
 private val ManageTopItemShape = RoundedCornerShape(
@@ -116,6 +114,7 @@ fun ManageAccountGroupsScreen(
     onConfirmDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
@@ -137,12 +136,12 @@ fun ManageAccountGroupsScreen(
                     .weight(1f)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(
-                    start = MANAGE_HORIZONTAL_PADDING,
-                    end = MANAGE_HORIZONTAL_PADDING,
-                    top = 16.dp,
-                    bottom = 96.dp,
+                    start = spacing.screenHorizontal,
+                    end = spacing.screenHorizontal,
+                    top = spacing.screenTop,
+                    bottom = spacing.fabScrollBottom,
                 ),
-                verticalArrangement = Arrangement.spacedBy(MANAGE_ITEM_GAP),
+                verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
             ) {
                 if (!uiState.isLoading && uiState.groups.isEmpty()) {
                     item(key = "groups_empty") {
@@ -150,7 +149,7 @@ fun ManageAccountGroupsScreen(
                             onAddGroup = onOpenCreateDialog,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp),
+                                .padding(top = spacing.sm),
                         )
                     }
                 } else {
@@ -181,7 +180,7 @@ fun ManageAccountGroupsScreen(
                 scaleOut(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp),
+                .padding(spacing.fabMargin),
         ) {
             ExtendedFloatingActionButton(
                 onClick = onOpenCreateDialog,
@@ -257,6 +256,7 @@ private fun ManageGroupRow(
         )
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
@@ -265,13 +265,13 @@ private fun ManageGroupRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(spacing.listItemActionContentPadding),
+            horizontalArrangement = Arrangement.spacedBy(spacing.microGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap),
             ) {
                 Text(
                     text = item.group.name,
@@ -319,6 +319,7 @@ private fun ManageGroupsEmptyState(
     onAddGroup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
@@ -327,7 +328,7 @@ private fun ManageGroupsEmptyState(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = spacing.xxl, vertical = spacing.xxxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
@@ -345,7 +346,7 @@ private fun ManageGroupsEmptyState(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(spacing.lg))
 
             Text(
                 text = stringResource(R.string.manage_groups_empty_title),
@@ -354,7 +355,7 @@ private fun ManageGroupsEmptyState(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(spacing.sm))
 
             Text(
                 text = stringResource(R.string.manage_groups_empty_subtitle),
@@ -363,7 +364,7 @@ private fun ManageGroupsEmptyState(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(spacing.xxl))
 
             Button(onClick = onAddGroup) {
                 Icon(
@@ -371,7 +372,7 @@ private fun ManageGroupsEmptyState(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(spacing.inlineGap))
                 Text(text = stringResource(R.string.manage_groups_add_button))
             }
         }
@@ -386,6 +387,7 @@ private fun DeleteGroupConfirmDialog(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val message = if (item.accountCount > 0) {
         pluralStringResource(
             R.plurals.manage_groups_delete_dialog_message_with_accounts,
@@ -409,7 +411,7 @@ private fun DeleteGroupConfirmDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(spacing.dialogPadding),
             ) {
                 Text(
                     text = stringResource(
@@ -420,7 +422,7 @@ private fun DeleteGroupConfirmDialog(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(spacing.md))
 
                 Text(
                     text = message,
@@ -428,7 +430,7 @@ private fun DeleteGroupConfirmDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(spacing.dialogActionsTopGap))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -442,7 +444,7 @@ private fun DeleteGroupConfirmDialog(
                         Text(text = stringResource(R.string.action_cancel))
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(spacing.dialogActionGap))
 
                     Button(
                         onClick = onConfirm,

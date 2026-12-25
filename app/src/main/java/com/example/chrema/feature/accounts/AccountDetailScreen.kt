@@ -5,7 +5,6 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,14 +49,12 @@ import com.example.chrema.feature.transactions.transactionRowShape
 import com.example.chrema.navigation.AccountDetailNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val DETAIL_HORIZONTAL_PADDING = 20.dp
-private val DETAIL_ITEM_GAP = 2.dp
 
 private val DetailTopItemShape = RoundedCornerShape(
     topStart = 20.dp,
@@ -104,6 +101,7 @@ fun AccountDetailScreen(
     onTransactionClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val scrollState = rememberScrollState()
     val isScrolled by remember {
         derivedStateOf { scrollState.value > 0 }
@@ -137,7 +135,7 @@ fun AccountDetailScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(DETAIL_HORIZONTAL_PADDING),
+                        .padding(spacing.screenHorizontal),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -154,8 +152,11 @@ fun AccountDetailScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .verticalScroll(scrollState)
-                        .padding(horizontal = DETAIL_HORIZONTAL_PADDING, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                        .padding(
+                            horizontal = spacing.screenHorizontal,
+                            vertical = spacing.screenTop,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.sectionGapLarge),
                 ) {
                     AccountBalanceOverviewCard(
                         account = account,
@@ -192,6 +193,7 @@ private fun AccountDetailTopBar(
     onEditAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     ChremaTopAppBar(
         title = title,
         isScrolled = isScrolled,
@@ -202,15 +204,15 @@ private fun AccountDetailTopBar(
                 FilledTonalButton(
                     onClick = onEditAccount,
                     shapes = ButtonDefaults.shapes(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.padding(end = 12.dp),
+                    contentPadding = spacing.compactButtonContentPadding,
+                    modifier = Modifier.padding(end = spacing.topBarActionEnd),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_edit),
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(spacing.compactGap))
                     Text(text = stringResource(R.string.account_detail_edit_button))
                 }
             }
@@ -239,6 +241,7 @@ private fun AccountBalanceOverviewCard(
         MaterialTheme.colorScheme.onPrimaryContainer
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
@@ -247,8 +250,8 @@ private fun AccountBalanceOverviewCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(spacing.heroCardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.compactGap),
         ) {
             Text(
                 text = stringResource(R.string.account_detail_available_balance),
@@ -289,20 +292,21 @@ private fun AccountDetailsSection(
     }
     val hasDescription = account.description.isNotBlank()
 
+    val spacing = ChremaThemeDefaults.spacing
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.sectionHeaderGap),
     ) {
         Text(
             text = stringResource(R.string.account_detail_section_title),
             style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = spacing.sectionHeaderInset),
         )
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(DETAIL_ITEM_GAP),
+            verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
         ) {
             AccountDetailFieldRow(
                 label = stringResource(R.string.add_account_name_label),
@@ -345,6 +349,7 @@ private fun AccountDetailFieldRow(
     modifier: Modifier = Modifier,
     isMuted: Boolean = false,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
@@ -353,8 +358,8 @@ private fun AccountDetailFieldRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(spacing.listItemContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.microGap),
         ) {
             Text(
                 text = label,
@@ -383,14 +388,15 @@ private fun AccountRecentTransactionsSection(
     onTransactionClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.sectionHeaderGap),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = spacing.sectionHeaderInset),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -402,14 +408,14 @@ private fun AccountRecentTransactionsSection(
 
             FilledTonalButton(
                 onClick = onAddTransaction,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                contentPadding = spacing.pillContentPadding,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(modifier = Modifier.width(4.dp))
+                Spacer(modifier = Modifier.width(spacing.microGap))
                 Text(text = stringResource(R.string.account_detail_add_transaction_button))
             }
         }
@@ -424,13 +430,13 @@ private fun AccountRecentTransactionsSection(
                     text = stringResource(R.string.account_detail_no_transactions),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp),
+                    modifier = Modifier.padding(spacing.cardContentPadding),
                 )
             }
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(DETAIL_ITEM_GAP),
+                verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
             ) {
                 transactions.forEachIndexed { index, transaction ->
                     TransactionRowItem(

@@ -69,8 +69,7 @@ import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.navigation.ManageCategoriesNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
-
-private val MANAGE_HORIZONTAL_PADDING = 20.dp
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 
 fun EntryProviderScope<NavKey>.manageCategoriesEntry(
     onNavigateBack: () -> Unit,
@@ -112,6 +111,7 @@ fun ManageCategoriesScreen(
     onConfirmDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
@@ -137,10 +137,10 @@ fun ManageCategoriesScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
-                        start = MANAGE_HORIZONTAL_PADDING,
-                        end = MANAGE_HORIZONTAL_PADDING,
-                        top = 12.dp,
-                        bottom = 8.dp,
+                        start = spacing.screenHorizontal,
+                        end = spacing.screenHorizontal,
+                        top = spacing.md,
+                        bottom = spacing.sm,
                     ),
             )
 
@@ -150,10 +150,10 @@ fun ManageCategoriesScreen(
                     .weight(1f)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(
-                    start = MANAGE_HORIZONTAL_PADDING,
-                    end = MANAGE_HORIZONTAL_PADDING,
-                    top = 8.dp,
-                    bottom = 96.dp,
+                    start = spacing.screenHorizontal,
+                    end = spacing.screenHorizontal,
+                    top = spacing.sm,
+                    bottom = spacing.fabScrollBottom,
                 ),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
@@ -164,7 +164,7 @@ fun ManageCategoriesScreen(
                             onCreateCategory = onOpenCreateDialog,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 16.dp),
+                                .padding(vertical = spacing.screenTop),
                         )
                     }
                 } else {
@@ -201,7 +201,7 @@ fun ManageCategoriesScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(spacing.fabMargin)
                 .animateFloatingActionButton(
                     visible = visibleCategories.isNotEmpty(),
                     alignment = Alignment.BottomEnd,
@@ -277,6 +277,7 @@ private fun CategoryTypeSwitcher(
     onSelectType: (TransactionType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val types = listOf(
         TransactionType.EXPENSE to expenseCount,
         TransactionType.INCOME to incomeCount,
@@ -309,7 +310,7 @@ private fun CategoryTypeSwitcher(
                     checkedContainerColor = transactionTypeContainerColor(type),
                     checkedContentColor = transactionTypeOnContainerColor(type),
                 ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                contentPadding = spacing.compactButtonContentPadding,
                 modifier = Modifier.weight(1f),
             ) {
                 Text(
@@ -318,7 +319,7 @@ private fun CategoryTypeSwitcher(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(spacing.compactGap))
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelMedium.copy(
@@ -349,6 +350,7 @@ private fun ManageCategoryRow(
         )
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     SegmentedListItem(
         shapes = shapes,
         modifier = modifier.fillMaxWidth(),
@@ -356,7 +358,7 @@ private fun ManageCategoryRow(
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        contentPadding = PaddingValues(start = 18.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
+        contentPadding = spacing.listItemActionContentPadding,
         supportingContent = {
             Text(
                 text = countLabel,
@@ -371,7 +373,7 @@ private fun ManageCategoryRow(
         trailingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
             ) {
                 IconButton(
                     onClick = onRenameClick,
@@ -419,6 +421,7 @@ private fun ManageCategoriesEmptyState(
     onCreateCategory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
@@ -427,7 +430,7 @@ private fun ManageCategoriesEmptyState(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = spacing.xxl, vertical = spacing.xxxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -443,7 +446,7 @@ private fun ManageCategoriesEmptyState(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(spacing.sm))
 
             Text(
                 text = stringResource(R.string.manage_categories_empty_subtitle),
@@ -452,7 +455,7 @@ private fun ManageCategoriesEmptyState(
                 textAlign = TextAlign.Center,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(spacing.xxl))
 
             Button(
                 onClick = onCreateCategory,
@@ -463,7 +466,7 @@ private fun ManageCategoriesEmptyState(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(spacing.inlineGap))
                 Text(text = stringResource(R.string.manage_categories_add_button))
             }
         }
@@ -483,6 +486,7 @@ internal fun CategoryNameEditorDialog(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -496,7 +500,7 @@ internal fun CategoryNameEditorDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(spacing.dialogPadding),
             ) {
                 Text(
                     text = title,
@@ -505,7 +509,7 @@ internal fun CategoryNameEditorDialog(
                 )
 
                 if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(spacing.dialogTitleGap))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
@@ -513,7 +517,7 @@ internal fun CategoryNameEditorDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(spacing.dialogBodyGap))
 
                 OutlinedTextField(
                     state = categoryNameState,
@@ -545,7 +549,7 @@ internal fun CategoryNameEditorDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(spacing.dialogActionsTopGap))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -560,7 +564,7 @@ internal fun CategoryNameEditorDialog(
                         Text(text = stringResource(R.string.action_cancel))
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(spacing.dialogActionGap))
 
                     Button(
                         onClick = onConfirm,
@@ -584,6 +588,7 @@ private fun DeleteCategoryConfirmDialog(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val message = if (item.transactionCount == 0) {
         stringResource(R.string.manage_categories_delete_dialog_message_empty)
     } else {
@@ -607,7 +612,7 @@ private fun DeleteCategoryConfirmDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(spacing.dialogPadding),
             ) {
                 Text(
                     text = stringResource(
@@ -618,7 +623,7 @@ private fun DeleteCategoryConfirmDialog(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(spacing.md))
 
                 Text(
                     text = message,
@@ -626,7 +631,7 @@ private fun DeleteCategoryConfirmDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(spacing.dialogActionsTopGap))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -641,7 +646,7 @@ private fun DeleteCategoryConfirmDialog(
                         Text(text = stringResource(R.string.action_cancel))
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(spacing.dialogActionGap))
 
                     Button(
                         onClick = onConfirm,

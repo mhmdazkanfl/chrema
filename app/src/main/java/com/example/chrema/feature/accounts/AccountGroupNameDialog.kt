@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.chrema.R
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 
 enum class AccountGroupNameError {
     BLANK,
@@ -46,6 +47,7 @@ internal fun AccountGroupNameDialog(
     onConfirm: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     BasicAlertDialog(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
@@ -59,7 +61,7 @@ internal fun AccountGroupNameDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(spacing.dialogPadding),
             ) {
                 Text(
                     text = title,
@@ -68,7 +70,7 @@ internal fun AccountGroupNameDialog(
                 )
 
                 if (subtitle != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(spacing.dialogTitleGap))
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
@@ -76,7 +78,7 @@ internal fun AccountGroupNameDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(spacing.dialogBodyGap))
 
                 OutlinedTextField(
                     state = groupNameState,
@@ -110,7 +112,7 @@ internal fun AccountGroupNameDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(spacing.dialogActionsTopGap))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -124,7 +126,7 @@ internal fun AccountGroupNameDialog(
                         Text(text = stringResource(R.string.action_cancel))
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(spacing.dialogActionGap))
 
                     Button(
                         onClick = onConfirm,

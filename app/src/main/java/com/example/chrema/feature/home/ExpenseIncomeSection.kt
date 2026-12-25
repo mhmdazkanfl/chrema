@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -187,15 +186,16 @@ fun ExpenseIncomeSection(
         stringResource(R.string.home_net_cash_flow_description_hidden, periodLabel)
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = SECTION_HORIZONTAL_PADDING, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sectionGap),
+        verticalArrangement = Arrangement.spacedBy(spacing.cardContentGap),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.cardContentGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -216,13 +216,13 @@ fun ExpenseIncomeSection(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(CONNECTED_CARD_GAP),
+            verticalArrangement = Arrangement.spacedBy(spacing.connectedCardGap),
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(CONNECTED_CARD_GAP),
+                horizontalArrangement = Arrangement.spacedBy(spacing.connectedCardGap),
             ) {
                 CashFlowMetricCard(
                     label = stringResource(R.string.home_expense_label),
@@ -310,10 +310,11 @@ private fun CashFlowPeriodButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     FilledTonalButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        contentPadding = spacing.pillContentPadding,
         modifier = modifier
             .heightIn(min = ButtonDefaults.ExtraSmallContainerHeight)
             .semantics { contentDescription = accessibilityDescription },
@@ -323,7 +324,7 @@ private fun CashFlowPeriodButton(
             contentDescription = null,
             modifier = Modifier.size(16.dp),
         )
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(spacing.compactGap))
         Text(
             text = label,
             style = MaterialTheme.typography.labelMediumEmphasized.copy(
@@ -332,7 +333,7 @@ private fun CashFlowPeriodButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(modifier = Modifier.width(2.dp))
+        Spacer(modifier = Modifier.width(spacing.xxs))
         Icon(
             painter = painterResource(R.drawable.ic_keyboard_arrow_down),
             contentDescription = null,
@@ -355,6 +356,7 @@ private fun CashFlowMetricCard(
     accessibilityDescription: String,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val amountStyle = MaterialTheme.typography.titleLargeEmphasized.copy(
         fontFeatureSettings = "tnum",
@@ -373,12 +375,12 @@ private fun CashFlowMetricCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(spacing.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.cardContentGap),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.cardHeaderGap),
             ) {
                 Surface(
                     shape = CircleShape,
@@ -404,7 +406,7 @@ private fun CashFlowMetricCard(
                 )
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap)) {
                 AnimatedContent(
                     targetState = isBalanceVisible,
                     transitionSpec = {
@@ -452,6 +454,7 @@ private fun NetCashFlowFooterCard(
     accessibilityDescription: String,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
     val netValueColor = when {
         !isBalanceVisible -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -475,12 +478,12 @@ private fun NetCashFlowFooterCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(spacing.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.cardContentGap),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.cardContentGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -532,6 +535,8 @@ private fun CashFlowRatioBar(
     emptyTrackColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
+    val segmentGap = spacing.connectedCardGap
     val animatedExpenseRatio by animateFloatAsState(
         targetValue = if (hasActivity) expenseRatio else 0f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
@@ -560,7 +565,7 @@ private fun CashFlowRatioBar(
 
         when {
             hasExpense && hasIncome -> {
-                val gapPx = RATIO_BAR_SEGMENT_GAP.toPx()
+                val gapPx = segmentGap.toPx()
                 val usableWidth = (size.width - gapPx).coerceAtLeast(0f)
                 val minSegmentWidth = size.height.coerceAtMost(usableWidth / 2f)
                 val expenseWidth = (usableWidth * animatedExpenseRatio)
@@ -615,12 +620,9 @@ private fun formatSignedNetCurrency(
     }
 }
 
-private val SECTION_HORIZONTAL_PADDING = 20.dp
-private val CONNECTED_CARD_GAP = 4.dp
 private val OUTER_CARD_CORNER = 24.dp
 private val INNER_CARD_CORNER = 8.dp
 private val RATIO_BAR_HEIGHT = 8.dp
-private val RATIO_BAR_SEGMENT_GAP = 4.dp
 
 private val ExpenseCardShape = RoundedCornerShape(
     topStart = OUTER_CARD_CORNER,

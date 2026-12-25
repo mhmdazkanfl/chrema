@@ -9,7 +9,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,11 +59,9 @@ import com.example.chrema.ui.ChremaEmptyStateAction
 import com.example.chrema.ui.ChremaEmptyStateDefaults
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.util.Locale
-
-private val SECTION_HORIZONTAL_PADDING = 20.dp
-private val GROUP_ITEM_GAP = 2.dp
 
 private val GroupSingleItemShape = RoundedCornerShape(20.dp)
 private val GroupTopItemShape = RoundedCornerShape(
@@ -107,6 +104,7 @@ fun AccountsScreen(
     onManageGroups: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val listState = rememberLazyListState()
     val emptyScrollState = rememberScrollState()
     val isEmptyState = !uiState.isLoading && !uiState.hasAccounts
@@ -144,10 +142,10 @@ fun AccountsScreen(
                         .fillMaxWidth()
                         .verticalScroll(emptyScrollState)
                         .padding(
-                            start = SECTION_HORIZONTAL_PADDING,
-                            end = SECTION_HORIZONTAL_PADDING,
-                            top = 16.dp,
-                            bottom = 36.dp,
+                            start = spacing.screenHorizontal,
+                            end = spacing.screenHorizontal,
+                            top = spacing.screenTop,
+                            bottom = spacing.screenBottom,
                         ),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -162,7 +160,7 @@ fun AccountsScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 96.dp),
+                contentPadding = spacing.fabScrollContentPadding,
             ) {
                 stickyHeader(key = "accounts_header") {
                     AccountsStickyHeader(
@@ -179,10 +177,10 @@ fun AccountsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = SECTION_HORIZONTAL_PADDING,
-                                    end = SECTION_HORIZONTAL_PADDING,
-                                    top = 12.dp,
-                                    bottom = 20.dp,
+                                    start = spacing.screenHorizontal,
+                                    end = spacing.screenHorizontal,
+                                    top = spacing.md,
+                                    bottom = spacing.sectionGap,
                                 ),
                         )
                     }
@@ -196,9 +194,13 @@ fun AccountsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(
-                                        start = SECTION_HORIZONTAL_PADDING,
-                                        end = SECTION_HORIZONTAL_PADDING,
-                                        bottom = if (uiState.groups.isEmpty()) 0.dp else 20.dp,
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.screenHorizontal,
+                                        bottom = if (uiState.groups.isEmpty()) {
+                                            spacing.none
+                                        } else {
+                                            spacing.sectionGap
+                                        },
                                     ),
                             )
                         }
@@ -215,9 +217,13 @@ fun AccountsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = SECTION_HORIZONTAL_PADDING,
-                                    end = SECTION_HORIZONTAL_PADDING,
-                                    bottom = if (index == uiState.groups.lastIndex) 0.dp else 20.dp,
+                                    start = spacing.screenHorizontal,
+                                    end = spacing.screenHorizontal,
+                                    bottom = if (index == uiState.groups.lastIndex) {
+                                        spacing.none
+                                    } else {
+                                        spacing.sectionGap
+                                    },
                                 ),
                         )
                     }
@@ -233,7 +239,7 @@ fun AccountsScreen(
                 scaleOut(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp),
+                .padding(spacing.fabMargin),
         ) {
             ExtendedFloatingActionButton(
                 onClick = onAddAccount,
@@ -258,6 +264,7 @@ private fun AccountsStickyHeader(
     onManageGroups: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     ChremaTopAppBar(
         title = stringResource(R.string.nav_accounts),
         isScrolled = isScrolled,
@@ -266,15 +273,15 @@ private fun AccountsStickyHeader(
             FilledTonalButton(
                 onClick = onManageGroups,
                 shapes = ButtonDefaults.shapes(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                modifier = Modifier.padding(end = 12.dp),
+                contentPadding = spacing.compactButtonContentPadding,
+                modifier = Modifier.padding(end = spacing.topBarActionEnd),
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_folder),
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(spacing.compactGap))
                 Text(text = stringResource(R.string.accounts_manage_groups_button))
             }
         },
@@ -287,6 +294,7 @@ private fun TotalBalanceSummaryCard(
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val formattedTotal = remember(totalBalance, locale) {
         formatCurrency(amount = totalBalance, locale = locale)
     }
@@ -299,8 +307,8 @@ private fun TotalBalanceSummaryCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(spacing.heroCardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.compactGap),
         ) {
             Text(
                 text = stringResource(R.string.accounts_total_balance_label),
@@ -333,7 +341,7 @@ private fun UngroupedAccountsSection(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_GAP),
+        verticalArrangement = Arrangement.spacedBy(ChremaThemeDefaults.spacing.segmentedItemGap),
     ) {
         accounts.forEachIndexed { index, account ->
             val shape = accountRowShape(index = index, count = accounts.size)
@@ -354,19 +362,20 @@ private fun AccountGroupCardSection(
     onAccountClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val formattedGroupTotal = remember(section.totalBalance, locale) {
         formatCurrency(amount = section.totalBalance, locale = locale)
     }
 
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.sectionHeaderGap),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = spacing.sectionHeaderInset),
+            horizontalArrangement = Arrangement.spacedBy(spacing.listItemContentGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -390,7 +399,7 @@ private fun AccountGroupCardSection(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(GROUP_ITEM_GAP),
+            verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
         ) {
             section.accounts.forEachIndexed { index, account ->
                 val shape = accountRowShape(index = index, count = section.accounts.size)
@@ -413,6 +422,7 @@ private fun AccountRowItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val formattedBalance = remember(account.balance, locale) {
         formatCurrency(amount = account.balance, locale = locale)
     }
@@ -431,13 +441,13 @@ private fun AccountRowItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(spacing.listItemChevronContentPadding),
+            horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap),
             ) {
                 Text(
                     text = account.name,

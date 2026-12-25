@@ -102,15 +102,11 @@ import com.example.chrema.navigation.AddTransactionNavKey
 import com.example.chrema.navigation.EditTransactionNavKey
 import com.example.chrema.ui.DropdownOptionsScrollColumn
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val FORM_HORIZONTAL_PADDING = 20.dp
-private val MENU_SHADOW_HORIZONTAL_PADDING = 8.dp
-private val MENU_SHADOW_TOP_PADDING = 4.dp
-private val MENU_SHADOW_BOTTOM_PADDING = 12.dp
 
 fun EntryProviderScope<NavKey>.addTransactionEntry(
     onNavigateBack: () -> Unit,
@@ -207,6 +203,7 @@ fun AddTransactionScreen(
     onSaveTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val scrollState = rememberScrollState()
     val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
 
@@ -265,8 +262,8 @@ fun AddTransactionScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(horizontal = FORM_HORIZONTAL_PADDING, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+                .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenTop),
+            verticalArrangement = Arrangement.spacedBy(spacing.formFieldGap),
         ) {
             TransactionTypeSegmentedBar(
                 selectedType = uiState.type,
@@ -287,7 +284,7 @@ fun AddTransactionScreen(
             )
 
             // Account Selection (Single or From/To Transfer)
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing.formSectionGap)) {
                 AccountPickerField(
                     label = stringResource(
                         if (uiState.type == TransactionType.TRANSFER) {
@@ -317,9 +314,9 @@ fun AddTransactionScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(spacing.listItemContentPadding),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(spacing.cardHeaderGap),
                             ) {
                                 Text(
                                     text = stringResource(
@@ -464,7 +461,10 @@ fun AddTransactionScreen(
                         ((uiState.type != TransactionType.TRANSFER) || uiState.canRecordTransfer),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = FORM_HORIZONTAL_PADDING, vertical = 14.dp)
+                        .padding(
+                            horizontal = spacing.screenHorizontal,
+                            vertical = spacing.formFooterVertical,
+                        )
                         .heightIn(min = 52.dp),
                 ) {
                     Text(
@@ -577,7 +577,7 @@ private fun TransactionTypeSegmentedBar(
                     checkedContainerColor = transactionTypeContainerColor(type),
                     checkedContentColor = transactionTypeOnContainerColor(type),
                 ),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(all = ChremaThemeDefaults.spacing.sm),
                 icon = {
                     Icon(
                         painter = painterResource(type.iconRes()),
@@ -672,6 +672,7 @@ private fun HeroAmountCard(
         label = "amountCardAccent",
     )
 
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
@@ -680,8 +681,8 @@ private fun HeroAmountCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(spacing.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing.cardHeaderGap),
         ) {
             OutlinedTextField(
                 state = amountState,
@@ -693,7 +694,7 @@ private fun HeroAmountCard(
                             text = currencySymbol,
                             style = MaterialTheme.typography.headlineSmallEmphasized,
                             color = accentColor.copy(alpha = 0.8f),
-                            modifier = Modifier.padding(end = 6.dp),
+                            modifier = Modifier.padding(end = spacing.compactGap),
                         )
                     }
                 } else {
@@ -741,6 +742,7 @@ private fun TransactionCategoryDropdownField(
     onCreateNewCategory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val density = LocalDensity.current
     var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
     var expanded by remember { mutableStateOf(value = false) }
@@ -792,15 +794,18 @@ private fun TransactionCategoryDropdownField(
             onDismissRequest = { expanded = false },
             popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
                 dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
-                offset = DpOffset(x = -MENU_SHADOW_HORIZONTAL_PADDING, y = 0.dp),
+                offset = DpOffset(
+                    x = -spacing.dropdownMenuShadowHorizontal,
+                    y = spacing.none,
+                ),
             ),
             modifier = Modifier
                 .exposedDropdownSize(matchAnchorWidth = false)
                 .padding(
-                    start = MENU_SHADOW_HORIZONTAL_PADDING,
-                    top = MENU_SHADOW_TOP_PADDING,
-                    end = MENU_SHADOW_HORIZONTAL_PADDING,
-                    bottom = MENU_SHADOW_BOTTOM_PADDING,
+                    start = spacing.dropdownMenuShadowHorizontal,
+                    top = spacing.dropdownMenuShadowTop,
+                    end = spacing.dropdownMenuShadowHorizontal,
+                    bottom = spacing.dropdownMenuShadowBottom,
                 ),
         ) {
             val optionCount = categories.size + 1
@@ -916,6 +921,7 @@ private fun AccountPickerField(
     onSelectAccount: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val density = LocalDensity.current
     var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
     var expanded by remember { mutableStateOf(value = false) }
@@ -956,8 +962,8 @@ private fun AccountPickerField(
             trailingIcon = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(end = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
+                    modifier = Modifier.padding(end = spacing.md),
                 ) {
                     if (selectedBalanceText != null) {
                         Text(
@@ -989,15 +995,18 @@ private fun AccountPickerField(
             onDismissRequest = { expanded = false },
             popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
                 dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
-                offset = DpOffset(x = -MENU_SHADOW_HORIZONTAL_PADDING, y = 0.dp),
+                offset = DpOffset(
+                    x = -spacing.dropdownMenuShadowHorizontal,
+                    y = spacing.none,
+                ),
             ),
             modifier = Modifier
                 .exposedDropdownSize(matchAnchorWidth = false)
                 .padding(
-                    start = MENU_SHADOW_HORIZONTAL_PADDING,
-                    top = MENU_SHADOW_TOP_PADDING,
-                    end = MENU_SHADOW_HORIZONTAL_PADDING,
-                    bottom = MENU_SHADOW_BOTTOM_PADDING,
+                    start = spacing.dropdownMenuShadowHorizontal,
+                    top = spacing.dropdownMenuShadowTop,
+                    end = spacing.dropdownMenuShadowHorizontal,
+                    bottom = spacing.dropdownMenuShadowBottom,
                 ),
         ) {
             val groupModifier = if (anchorWidthPx > 0) {
@@ -1076,20 +1085,21 @@ private fun TransactionDateSelector(
         stringResource(R.string.add_transaction_pick_date)
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(spacing.formLabelGap),
     ) {
         Text(
             text = stringResource(R.string.add_transaction_date_label),
             style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 2.dp),
+            modifier = Modifier.padding(horizontal = spacing.xxs),
         )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             FilterChip(

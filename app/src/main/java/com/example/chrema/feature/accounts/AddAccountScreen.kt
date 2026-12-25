@@ -74,12 +74,8 @@ import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.DropdownOptionsScrollColumn
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.util.Locale
-
-private val FORM_HORIZONTAL_PADDING = 20.dp
-private val MENU_SHADOW_HORIZONTAL_PADDING = 8.dp
-private val MENU_SHADOW_TOP_PADDING = 4.dp
-private val MENU_SHADOW_BOTTOM_PADDING = 12.dp
 
 fun EntryProviderScope<NavKey>.addAccountEntry(
     onNavigateBack: () -> Unit,
@@ -149,6 +145,7 @@ fun AddAccountScreen(
     onSaveAccount: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val scrollState = rememberScrollState()
     val isScrolled by remember {
         derivedStateOf { scrollState.value > 0 }
@@ -207,8 +204,8 @@ fun AddAccountScreen(
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(horizontal = FORM_HORIZONTAL_PADDING, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = spacing.screenHorizontal, vertical = spacing.screenTop),
+            verticalArrangement = Arrangement.spacedBy(spacing.formFieldGap),
         ) {
             OutlinedTextField(
                 state = nameState,
@@ -260,7 +257,7 @@ fun AddAccountScreen(
                     {
                         Text(
                             text = currencySpec.currencySymbol,
-                            modifier = Modifier.padding(end = 4.dp),
+                            modifier = Modifier.padding(end = spacing.microGap),
                         )
                     }
                 } else {
@@ -329,7 +326,10 @@ fun AddAccountScreen(
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = FORM_HORIZONTAL_PADDING, vertical = 14.dp)
+                        .padding(
+                            horizontal = spacing.screenHorizontal,
+                            vertical = spacing.formFooterVertical,
+                        )
                         .heightIn(min = 52.dp),
                 ) {
                     Text(
@@ -371,6 +371,7 @@ private fun AccountGroupDropdownField(
     onCreateNewGroup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val density = LocalDensity.current
     var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
     val selectedGroupText = selectedGroup?.name.orEmpty()
@@ -419,15 +420,18 @@ private fun AccountGroupDropdownField(
             onDismissRequest = { onExpandedChange(false) },
             popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
                 dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
-                offset = DpOffset(x = -MENU_SHADOW_HORIZONTAL_PADDING, y = 0.dp),
+                offset = DpOffset(
+                    x = -spacing.dropdownMenuShadowHorizontal,
+                    y = spacing.none,
+                ),
             ),
             modifier = Modifier
                 .exposedDropdownSize(matchAnchorWidth = false)
                 .padding(
-                    start = MENU_SHADOW_HORIZONTAL_PADDING,
-                    top = MENU_SHADOW_TOP_PADDING,
-                    end = MENU_SHADOW_HORIZONTAL_PADDING,
-                    bottom = MENU_SHADOW_BOTTOM_PADDING,
+                    start = spacing.dropdownMenuShadowHorizontal,
+                    top = spacing.dropdownMenuShadowTop,
+                    end = spacing.dropdownMenuShadowHorizontal,
+                    bottom = spacing.dropdownMenuShadowBottom,
                 ),
         ) {
             val selectableCount = groups.size + 1

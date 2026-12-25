@@ -5,7 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -278,6 +277,7 @@ fun TransactionRowItem(
         )
     }
 
+    val spacing = ChremaThemeDefaults.spacing
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
@@ -286,7 +286,7 @@ fun TransactionRowItem(
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = spacing.listItemContentPadding,
         leadingContent = {
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -306,7 +306,7 @@ fun TransactionRowItem(
         supportingContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.microGap),
             ) {
                 Text(
                     text = subtitle,

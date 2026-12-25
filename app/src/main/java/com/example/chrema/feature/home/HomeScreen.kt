@@ -67,12 +67,11 @@ import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.PeriodDateFilter
 import com.example.chrema.ui.theme.ChremaTheme
+import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
-
-private val SECTION_HORIZONTAL_PADDING = 20.dp
 
 fun EntryProviderScope<NavKey>.homeEntry(
     onNavigateToAccounts: () -> Unit,
@@ -115,6 +114,7 @@ fun HomeScreen(
     onAddTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
@@ -137,7 +137,11 @@ fun HomeScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                bottom = if (uiState.hasAccounts) 96.dp else 28.dp,
+                bottom = if (uiState.hasAccounts) {
+                    spacing.fabScrollBottom
+                } else {
+                    spacing.sheetBottom
+                },
             ),
         ) {
             stickyHeader(key = "home_header") {
@@ -182,10 +186,10 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING - 8.dp,
-                                top = 4.dp,
-                                bottom = 8.dp,
+                                start = spacing.screenHorizontal,
+                                end = spacing.sectionHeaderActionEnd,
+                                top = spacing.xs,
+                                bottom = spacing.sectionHeaderGap,
                             ),
                     )
                 }
@@ -201,9 +205,9 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = SECTION_HORIZONTAL_PADDING,
-                                    end = SECTION_HORIZONTAL_PADDING,
-                                    bottom = 20.dp,
+                                    start = spacing.screenHorizontal,
+                                    end = spacing.screenHorizontal,
+                                    bottom = spacing.sectionGap,
                                 ),
                         )
                     }
@@ -223,10 +227,10 @@ fun HomeScreen(
                             onGroupClick = onNavigateToAccounts,
                             onAccountClick = onAccountClick,
                             modifier = Modifier.padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING,
+                                start = spacing.screenHorizontal,
+                                end = spacing.screenHorizontal,
                                 bottom = if (index == uiState.accountEntries.lastIndex) {
-                                    20.dp
+                                    spacing.sectionGap
                                 } else {
                                     ListItemDefaults.SegmentedGap
                                 },
@@ -247,10 +251,10 @@ fun HomeScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING - 8.dp,
-                                top = 4.dp,
-                                bottom = 8.dp,
+                                start = spacing.screenHorizontal,
+                                end = spacing.sectionHeaderActionEnd,
+                                top = spacing.xs,
+                                bottom = spacing.sectionHeaderGap,
                             ),
                     )
                 }
@@ -269,7 +273,7 @@ fun HomeScreen(
                             onActionClick = onAddTransaction,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = SECTION_HORIZONTAL_PADDING),
+                                .padding(spacing.screenHorizontalPadding),
                         )
                     }
                 } else {
@@ -288,10 +292,10 @@ fun HomeScreen(
                             isAmountVisible = uiState.isBalanceVisible,
                             onClick = { onTransactionClick(transaction.id) },
                             modifier = Modifier.padding(
-                                start = SECTION_HORIZONTAL_PADDING,
-                                end = SECTION_HORIZONTAL_PADDING,
+                                start = spacing.screenHorizontal,
+                                end = spacing.screenHorizontal,
                                 bottom = if (index == uiState.todayTransactions.lastIndex) {
-                                    0.dp
+                                    spacing.none
                                 } else {
                                     ListItemDefaults.SegmentedGap
                                 },
@@ -316,7 +320,7 @@ fun HomeScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(16.dp)
+                .padding(spacing.fabMargin)
                 .animateFloatingActionButton(
                     visible = !uiState.isLoading && uiState.hasAccounts,
                     alignment = Alignment.BottomEnd,
@@ -343,7 +347,7 @@ private fun HomeStickyHeader(
                 FilledTonalIconButton(
                     onClick = onToggleBalanceVisibility,
                     shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.padding(end = 12.dp),
+                    modifier = Modifier.padding(end = ChremaThemeDefaults.spacing.topBarActionEnd),
                 ) {
                     Icon(
                         painter = painterResource(
@@ -389,10 +393,14 @@ private fun HomeSectionHeader(
         )
 
         if (actionLabel != null) {
+            val spacing = ChremaThemeDefaults.spacing
             TextButton(
                 onClick = onActionClick,
                 shapes = ButtonDefaults.shapes(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(
+                    horizontal = spacing.compactButtonHorizontal,
+                    vertical = spacing.xs,
+                ),
             ) {
                 Text(
                     text = actionLabel,
@@ -467,7 +475,7 @@ private fun HomeAccountEntryRow(
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
         leadingContent = {
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -538,6 +546,7 @@ private fun HomeSectionEmptyCard(
     onActionClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
@@ -546,9 +555,9 @@ private fun HomeSectionEmptyCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(spacing.heroCardContentPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(spacing.compactGap),
         ) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -564,7 +573,7 @@ private fun HomeSectionEmptyCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(spacing.xs))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmallEmphasized,
@@ -578,7 +587,7 @@ private fun HomeSectionEmptyCard(
                 textAlign = TextAlign.Center,
             )
             if (actionLabel != null) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(spacing.compactGap))
                 FilledTonalButton(
                     onClick = onActionClick,
                     shapes = ButtonDefaults.shapes(),
@@ -588,7 +597,7 @@ private fun HomeSectionEmptyCard(
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(spacing.compactGap))
                     Text(text = actionLabel)
                 }
             }

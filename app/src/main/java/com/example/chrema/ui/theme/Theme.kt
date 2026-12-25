@@ -169,12 +169,18 @@ object ChremaThemeDefaults {
         @Composable
         @ReadOnlyComposable
         get() = LocalChremaExtendedColors.current
+
+    val spacing: ChremaSpacing
+        @Composable
+        @ReadOnlyComposable
+        get() = LocalChremaSpacing.current
 }
 
 @Composable
 fun ChremaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    spacing: ChremaSpacing = ChremaDefaultSpacing,
     content: @Composable () -> Unit,
 ) {
     val colorScheme: ColorScheme = when {
@@ -189,7 +195,10 @@ fun ChremaTheme(
 
     val extendedColors = if (darkTheme) ChremaDarkExtendedColors else ChremaLightExtendedColors
 
-    CompositionLocalProvider(LocalChremaExtendedColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalChremaExtendedColors provides extendedColors,
+        LocalChremaSpacing provides spacing,
+    ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             motionScheme = MotionScheme.expressive(),

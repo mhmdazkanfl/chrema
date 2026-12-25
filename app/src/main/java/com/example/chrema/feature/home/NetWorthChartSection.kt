@@ -259,16 +259,17 @@ fun NetWorthChartSection(
         fontFeatureSettings = "tnum",
     )
 
+    val spacing = ChremaThemeDefaults.spacing
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 8.dp),
+            .padding(top = spacing.sm),
     ) {
         if (visiblePoints.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = HORIZONTAL_CONTENT_PADDING),
+                    .padding(horizontal = spacing.screenHorizontal),
             ) {
                 Text(
                     text = stringResource(R.string.home_net_worth_title),
@@ -277,7 +278,7 @@ fun NetWorthChartSection(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(spacing.md))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -291,7 +292,7 @@ fun NetWorthChartSection(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(spacing.lg))
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
             )
@@ -302,8 +303,8 @@ fun NetWorthChartSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = HORIZONTAL_CONTENT_PADDING),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+                .padding(horizontal = spacing.screenHorizontal),
+            verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap),
         ) {
             Text(
                 text = stringResource(R.string.home_net_worth_title),
@@ -332,7 +333,7 @@ fun NetWorthChartSection(
             }
 
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing.compactGap),
                 verticalArrangement = Arrangement.Center,
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
@@ -365,7 +366,7 @@ fun NetWorthChartSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(spacing.md))
 
         val isLandscape = LocalConfiguration.current.orientation ==
             Configuration.ORIENTATION_LANDSCAPE
@@ -406,7 +407,7 @@ fun NetWorthChartSection(
                 availableWidth = maxWidth,
                 isLandscape = isLandscape,
             )
-            val plotWidthDp = (maxWidth - (HORIZONTAL_CONTENT_PADDING * 2)).coerceAtLeast(1.dp)
+            val plotWidthDp = (maxWidth - (spacing.screenHorizontal * 2)).coerceAtLeast(1.dp)
             val maxTicks = floor(plotWidthDp / MIN_TICK_SPACING).toInt().coerceIn(2, 10)
             val axisTicks = remember(visiblePoints, axisDateFormatter, maxTicks) {
                 buildAxisTicks(
@@ -438,12 +439,12 @@ fun NetWorthChartSection(
                         .semantics { contentDescription = chartDescription },
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(spacing.compactGap))
 
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = HORIZONTAL_CONTENT_PADDING),
+                        .padding(horizontal = spacing.screenHorizontal),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     axisTicks.forEach { (index, label) ->
@@ -463,15 +464,15 @@ fun NetWorthChartSection(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(spacing.lg))
 
         NetWorthRangeSelector(
             selectedRange = selectedRange,
             onSelectRange = onSelectRange,
-            modifier = Modifier.padding(horizontal = HORIZONTAL_CONTENT_PADDING),
+            modifier = Modifier.padding(horizontal = spacing.screenHorizontal),
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(spacing.lg))
 
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
@@ -485,6 +486,7 @@ private fun NetWorthRangeSelector(
     onSelectRange: (NetWorthRange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
     val ranges = NetWorthRange.entries
     val labelStyle = MaterialTheme.typography.labelMediumEmphasized.copy(
         fontFeatureSettings = "tnum",
@@ -512,7 +514,10 @@ private fun NetWorthRangeSelector(
                 },
                 buttonSize = ToggleButtonSize.ExtraSmall,
                 shapes = shapes,
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(
+                    horizontal = spacing.xs,
+                    vertical = spacing.pillVertical,
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .semantics { contentDescription = description },
@@ -586,13 +591,21 @@ private fun NetWorthLineChartCanvas(
     onSelectIndex: (Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val spacing = ChremaThemeDefaults.spacing
+    val horizontalContentPadding = spacing.screenHorizontal
+    val plotHorizontalInset = horizontalContentPadding / 2
+    val plotVerticalInset = spacing.xl + spacing.xxs
+    val labelGapDp = spacing.compactGap
+    val zeroLabelGapDp = spacing.xxs
+    val labelBackdropPadX = spacing.xs
+    val labelBackdropPadY = spacing.xxs / 2
     val hapticFeedback = LocalHapticFeedback.current
     val textMeasurer = rememberTextMeasurer()
     val currentOnSelectIndex by rememberUpdatedState(onSelectIndex)
 
     Canvas(
-        modifier = modifier.pointerInput(points) {
-            val plotInsetPx = PLOT_HORIZONTAL_INSET.toPx()
+        modifier = modifier.pointerInput(points, plotHorizontalInset) {
+            val plotInsetPx = plotHorizontalInset.toPx()
             val touchSlop = viewConfiguration.touchSlop
             val hapticStep = (points.size / MAX_SCRUB_HAPTIC_TICKS).coerceAtLeast(1)
 
@@ -678,9 +691,9 @@ private fun NetWorthLineChartCanvas(
         val normalizedValues = yDomain.normalizedValues
         if (normalizedValues.isEmpty()) return@Canvas
 
-        val plotLeft = PLOT_HORIZONTAL_INSET.toPx()
+        val plotLeft = plotHorizontalInset.toPx()
         val plotRight = (size.width - plotLeft).coerceAtLeast(plotLeft)
-        val plotTop = 22.dp.toPx()
+        val plotTop = plotVerticalInset.toPx()
         val plotBottom = (size.height - plotTop).coerceAtLeast(plotTop)
         val plotWidth = plotRight - plotLeft
         val plotHeight = plotBottom - plotTop
@@ -720,11 +733,11 @@ private fun NetWorthLineChartCanvas(
                 text = zeroLabel,
                 style = labelStyle.copy(color = labelColor),
             )
-            val zeroLabelY = (zeroY - zeroLayout.size.height - 2.dp.toPx())
+            val zeroLabelY = (zeroY - zeroLayout.size.height - zeroLabelGapDp.toPx())
                 .coerceIn(0f, (size.height - zeroLayout.size.height).coerceAtLeast(0f))
             drawText(
                 textLayoutResult = zeroLayout,
-                topLeft = Offset(x = HORIZONTAL_CONTENT_PADDING.toPx(), y = zeroLabelY),
+                topLeft = Offset(x = horizontalContentPadding.toPx(), y = zeroLabelY),
             )
         }
 
@@ -845,8 +858,10 @@ private fun NetWorthLineChartCanvas(
         )
 
         // Pin High and Low value labels directly above peak and below trough
-        val horizontalLabelInset = HORIZONTAL_CONTENT_PADDING.toPx()
-        val labelGap = 6.dp.toPx()
+        val horizontalLabelInset = horizontalContentPadding.toPx()
+        val labelGap = labelGapDp.toPx()
+        val backdropPadX = labelBackdropPadX.toPx()
+        val backdropPadY = labelBackdropPadY.toPx()
         if (highLabel != null) {
             val peakPoint = coordinates[yDomain.peakIndex]
             drawPinnedValueLabel(
@@ -858,6 +873,8 @@ private fun NetWorthLineChartCanvas(
                 anchorY = peakPoint.y - labelGap,
                 alignAbove = true,
                 horizontalInset = horizontalLabelInset,
+                backdropPadX = backdropPadX,
+                backdropPadY = backdropPadY,
             )
         }
         if (lowLabel != null) {
@@ -871,6 +888,8 @@ private fun NetWorthLineChartCanvas(
                 anchorY = troughPoint.y + labelGap,
                 alignAbove = false,
                 horizontalInset = horizontalLabelInset,
+                backdropPadX = backdropPadX,
+                backdropPadY = backdropPadY,
             )
         }
     }
@@ -912,6 +931,8 @@ private fun DrawScope.drawPinnedValueLabel(
     anchorY: Float,
     alignAbove: Boolean,
     horizontalInset: Float,
+    backdropPadX: Float,
+    backdropPadY: Float,
 ) {
     val layoutResult = textMeasurer.measure(text = text, style = style)
     val textWidth = layoutResult.size.width.toFloat()
@@ -920,12 +941,10 @@ private fun DrawScope.drawPinnedValueLabel(
     val x = (anchorX - (textWidth / 2f)).coerceIn(horizontalInset, maxX)
     val rawY = if (alignAbove) anchorY - textHeight else anchorY
     val y = rawY.coerceIn(0f, (size.height - textHeight).coerceAtLeast(0f))
-    val padX = 4.dp.toPx()
-    val padY = 1.dp.toPx()
     drawRoundRect(
         color = backdropColor.copy(alpha = 0.92f),
-        topLeft = Offset(x = x - padX, y = y - padY),
-        size = Size(width = textWidth + (2f * padX), height = textHeight + (2f * padY)),
+        topLeft = Offset(x = x - backdropPadX, y = y - backdropPadY),
+        size = Size(width = textWidth + (2f * backdropPadX), height = textHeight + (2f * backdropPadY)),
         cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
     )
     drawText(
@@ -1263,8 +1282,6 @@ private fun formatSignedPercent(
     }
 }
 
-private val HORIZONTAL_CONTENT_PADDING = 20.dp
-private val PLOT_HORIZONTAL_INSET = 10.dp
 private val MIN_TICK_SPACING = 72.dp
 private val COMPACT_CHART_HEIGHT = 212.dp
 private val WIDE_CHART_HEIGHT = 268.dp
