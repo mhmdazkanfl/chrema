@@ -104,12 +104,16 @@ import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.navigation.TransactionsNavKey
+import com.example.chrema.ui.ChremaCustomDateRangeDialog
 import com.example.chrema.ui.ChremaEmptyState
 import com.example.chrema.ui.ChremaEmptyStateAction
 import com.example.chrema.ui.ChremaEmptyStateActionStyle
 import com.example.chrema.ui.ChremaEmptyStateDefaults
 import com.example.chrema.ui.ChremaEmptyStateSize
+import com.example.chrema.ui.ChremaPeriodPickerSheet
 import com.example.chrema.ui.ChremaTopAppBar
+import com.example.chrema.ui.PeriodDateFilter
+import com.example.chrema.ui.formatPeriodLabel
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
@@ -181,7 +185,7 @@ fun TransactionsScreen(
     onRemoveAccountFilter: (Long) -> Unit,
     onRemoveCategoryFilter: (Long) -> Unit,
     onClearSheetFilters: () -> Unit,
-    onSelectDateFilter: (TransactionDateFilter) -> Unit,
+    onSelectDateFilter: (PeriodDateFilter) -> Unit,
     onStepMonth: (Long) -> Unit,
     onSelectSortOrder: (TransactionSortOrder) -> Unit,
     onToggleSortDirection: () -> Unit,
@@ -362,7 +366,7 @@ fun TransactionsScreen(
                         item(key = "transactions_filtered_empty") {
                             TransactionsFilteredEmptyState(
                                 hasSecondaryFilters = uiState.filterState.hasActiveSecondaryFilters,
-                                isAllTime = uiState.filterState.dateFilter is TransactionDateFilter.AllTime,
+                                isAllTime = uiState.filterState.dateFilter is PeriodDateFilter.AllTime,
                                 onResetFilters = {
                                     isSearchExpanded = false
                                     onResetSecondaryFilters()
@@ -494,7 +498,7 @@ fun TransactionsScreen(
         ActiveTransactionModal.NONE -> Unit
 
         ActiveTransactionModal.PERIOD_PICKER -> {
-            TransactionPeriodPickerSheet(
+            ChremaPeriodPickerSheet(
                 selectedFilter = uiState.filterState.dateFilter,
                 today = today,
                 locale = locale,
@@ -507,11 +511,11 @@ fun TransactionsScreen(
         }
 
         ActiveTransactionModal.CUSTOM_DATE_RANGE -> {
-            TransactionCustomDateRangeDialog(
-                initialRange = uiState.filterState.dateFilter as? TransactionDateFilter.CustomRange,
+            ChremaCustomDateRangeDialog(
+                initialRange = uiState.filterState.dateFilter as? PeriodDateFilter.CustomRange,
                 onConfirm = { start, end ->
                     onSelectDateFilter(
-                        TransactionDateFilter.CustomRange(startDate = start, endDate = end),
+                        PeriodDateFilter.CustomRange(startDate = start, endDate = end),
                     )
                     activeModal = ActiveTransactionModal.NONE
                 },
@@ -684,7 +688,7 @@ private fun TransactionsStickyHeader(
 
 @Composable
 private fun PeriodNavigatorBar(
-    dateFilter: TransactionDateFilter,
+    dateFilter: PeriodDateFilter,
     today: LocalDate,
     locale: Locale,
     onPreviousMonth: () -> Unit,
@@ -692,13 +696,13 @@ private fun PeriodNavigatorBar(
     onOpenPeriodPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val periodLabel = formatTransactionPeriodLabel(
+    val periodLabel = formatPeriodLabel(
         filter = dateFilter,
         today = today,
         locale = locale,
     )
     val periodDescription = stringResource(R.string.transactions_change_period, periodLabel)
-    val isMonthMode = dateFilter is TransactionDateFilter.Month
+    val isMonthMode = dateFilter is PeriodDateFilter.Month
 
     Row(
         modifier = modifier,
@@ -1647,7 +1651,7 @@ private fun TransactionsScreenPopulatedPreview() {
                     ),
                     hasAnyTransactions = true,
                     filterState = TransactionFilterState(
-                        dateFilter = TransactionDateFilter.Month(YearMonth.of(2026, 12)),
+                        dateFilter = PeriodDateFilter.Month(YearMonth.of(2026, 12)),
                     ),
                     summary = TransactionPeriodSummary(
                         totalIncome = BigDecimal("3200.00"),
@@ -1752,7 +1756,7 @@ private fun TransactionsScreenFilteredPreview() {
                         selectedType = TransactionType.EXPENSE,
                         selectedAccountIds = setOf(1L),
                         selectedCategoryIds = setOf(1L),
-                        dateFilter = TransactionDateFilter.Month(YearMonth.of(2026, 12)),
+                        dateFilter = PeriodDateFilter.Month(YearMonth.of(2026, 12)),
                         sortOrder = TransactionSortOrder.HIGHEST_AMOUNT,
                     ),
                     summary = TransactionPeriodSummary(

@@ -17,6 +17,8 @@ import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
+import com.example.chrema.ui.PeriodDateFilter
+import com.example.chrema.ui.matches
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -288,17 +290,17 @@ class TransactionsViewModel(
         }
     }
 
-    fun onSelectDateFilter(dateFilter: TransactionDateFilter) {
+    fun onSelectDateFilter(dateFilter: PeriodDateFilter) {
         filterState.update { current -> current.copy(dateFilter = dateFilter) }
     }
 
     fun onStepMonth(deltaMonths: Long) {
         filterState.update { current ->
             val baseMonth = when (val filter = current.dateFilter) {
-                is TransactionDateFilter.Month -> filter.yearMonth
+                is PeriodDateFilter.Month -> filter.yearMonth
                 else -> YearMonth.now()
             }
-            current.copy(dateFilter = TransactionDateFilter.Month(baseMonth.plusMonths(deltaMonths)))
+            current.copy(dateFilter = PeriodDateFilter.Month(baseMonth.plusMonths(deltaMonths)))
         }
     }
 
@@ -331,7 +333,7 @@ class TransactionsViewModel(
                 selectedType = null,
                 selectedAccountIds = emptySet(),
                 selectedCategoryIds = emptySet(),
-                dateFilter = TransactionDateFilter.AllTime,
+                dateFilter = PeriodDateFilter.AllTime,
                 sortOrder = TransactionSortOrder.NEWEST,
             )
         }

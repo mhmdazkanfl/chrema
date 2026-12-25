@@ -33,8 +33,11 @@ import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.ui.ChremaTopAppBar
+import com.example.chrema.ui.PeriodDateFilter
+import com.example.chrema.ui.PeriodDateFilterSaver
 import com.example.chrema.ui.theme.ChremaTheme
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
 
 @Immutable
@@ -46,19 +49,19 @@ data class HomeUiState(
         endDate = DEFAULT_PREVIEW_END_DATE,
     ),
     val expenseIncomeSummary: ExpenseIncomeSummary = sampleExpenseIncomeSummary(
-        filter = CashFlowDateFilter.OneMonth,
+        filter = PeriodDateFilter.Month(YearMonth.from(DEFAULT_PREVIEW_END_DATE)),
         referenceDate = DEFAULT_PREVIEW_END_DATE,
     ),
 )
 
 fun EntryProviderScope<NavKey>.homeEntry() {
     entry<HomeNavKey> {
+        val today = remember { LocalDate.now() }
         var isBalanceVisible by rememberSaveable { mutableStateOf(true) }
         var selectedNetWorthRange by rememberSaveable { mutableStateOf(NetWorthRange.ONE_MONTH) }
-        var selectedCashFlowFilter by rememberSaveable(stateSaver = CashFlowDateFilterSaver) {
-            mutableStateOf(CashFlowDateFilter.OneMonth)
+        var selectedCashFlowFilter by rememberSaveable(stateSaver = PeriodDateFilterSaver) {
+            mutableStateOf(PeriodDateFilter.Month(YearMonth.from(today)))
         }
-        val today = remember { LocalDate.now() }
         val netWorthHistory = remember(today) {
             sampleDailyNetWorthHistory(endDate = today)
         }
@@ -100,7 +103,7 @@ fun HomeScreen(
     uiState: HomeUiState,
     onToggleBalanceVisibility: () -> Unit,
     onSelectNetWorthRange: (NetWorthRange) -> Unit,
-    onSelectCashFlowFilter: (CashFlowDateFilter) -> Unit,
+    onSelectCashFlowFilter: (PeriodDateFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()

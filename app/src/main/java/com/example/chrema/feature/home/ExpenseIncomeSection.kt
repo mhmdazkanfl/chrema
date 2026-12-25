@@ -55,38 +55,50 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.ui.ChremaCustomDateRangeDialog
+import com.example.chrema.ui.ChremaPeriodPickerSheet
+import com.example.chrema.ui.PeriodDateFilter
+import com.example.chrema.ui.formatPeriodLabel
+import com.example.chrema.ui.matches
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.time.LocalDate
+import java.time.YearMonth
 import java.util.Locale
 
 @Immutable
+data class DailyCashFlow(
+    val date: LocalDate,
+    val expense: BigDecimal,
+    val income: BigDecimal,
+)
+
+@Immutable
 data class ExpenseIncomeSummary(
-    val filter: CashFlowDateFilter,
+    val filter: PeriodDateFilter,
     val expense: BigDecimal,
     val income: BigDecimal,
     val referenceDate: LocalDate = DEFAULT_PREVIEW_END_DATE,
 )
 
-private enum class CashFlowDialogStep {
+private enum class ActiveCashFlowModal {
     NONE,
-    FILTER_LIST,
-    CUSTOM_RANGE,
-    CUSTOM_DAY,
+    PERIOD_PICKER,
+    CUSTOM_DATE_RANGE,
 }
 
 @Composable
 fun ExpenseIncomeSection(
     summary: ExpenseIncomeSummary,
-    onSelectFilter: (CashFlowDateFilter) -> Unit,
+    onSelectFilter: (PeriodDateFilter) -> Unit,
     isBalanceVisible: Boolean,
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
-    var activeDialog by rememberSaveable { mutableStateOf(CashFlowDialogStep.NONE) }
+    var activeModal by rememberSaveable { mutableStateOf(ActiveCashFlowModal.NONE) }
 
     val safeExpense = remember(summary.expense) {
         summary.expense.coerceAtLeast(BigDecimal.ZERO)
@@ -116,9 +128,9 @@ fun ExpenseIncomeSection(
         if (hasActivity) (1f - expenseRatio).coerceIn(0f, 1f) else 0f
     }
 
-    val periodLabel = formatCashFlowFilterButtonLabel(
+    val periodLabel = formatPeriodLabel(
         filter = summary.filter,
-        referenceDate = summary.referenceDate,
+        today = summary.referenceDate,
         locale = locale,
     )
 
@@ -198,7 +210,7 @@ fun ExpenseIncomeSection(
             CashFlowPeriodButton(
                 label = periodLabel,
                 accessibilityDescription = periodButtonDescription,
-                onClick = { activeDialog = CashFlowDialogStep.FILTER_LIST },
+                onClick = { activeModal = ActiveCashFlowModal.PERIOD_PICKER },
             )
         }
 
@@ -257,56 +269,35 @@ fun ExpenseIncomeSection(
         }
     }
 
-    when (activeDialog) {
-        CashFlowDialogStep.NONE -> Unit
+    when (activeModal) {
+        ActiveCashFlowModal.NONE -> Unit
 
-        CashFlowDialogStep.FILTER_LIST -> {
-            CashFlowDateFilterDialog(
+        ActiveCashFlowModal.PERIOD_PICKER -> {
+            ChremaPeriodPickerSheet(
                 selectedFilter = summary.filter,
-                referenceDate = summary.referenceDate,
+                today = summary.referenceDate,
                 locale = locale,
-                onDismissRequest = { activeDialog = CashFlowDialogStep.NONE },
-                onSelectPreset = { preset ->
-                    onSelectFilter(preset)
-                    activeDialog = CashFlowDialogStep.NONE
+                onSelectFilter = onSelectFilter,
+                onSelectCustomRange = {
+                    activeModal = ActiveCashFlowModal.CUSTOM_DATE_RANGE
                 },
-                onOpenCustomRange = { activeDialog = CashFlowDialogStep.CUSTOM_RANGE },
-                onOpenCustomDay = { activeDialog = CashFlowDialogStep.CUSTOM_DAY },
+                onDismissRequest = { activeModal = ActiveCashFlowModal.NONE },
             )
         }
 
-        CashFlowDialogStep.CUSTOM_RANGE -> {
-            val currentRange = summary.filter as? CashFlowDateFilter.CustomRange
-            val initialStart = currentRange?.startDate ?: summary.referenceDate.minusDays(6)
-            val initialEnd = currentRange?.endDate ?: summary.referenceDate
-
-            CashFlowCustomRangeDialog(
-                initialStartDate = initialStart,
-                initialEndDate = initialEnd,
+        ActiveCashFlowModal.CUSTOM_DATE_RANGE -> {
+            ChremaCustomDateRangeDialog(
+                initialRange = summary.filter as? PeriodDateFilter.CustomRange,
                 onConfirm = { startDate, endDate ->
                     onSelectFilter(
-                        CashFlowDateFilter.CustomRange(
+                        PeriodDateFilter.CustomRange(
                             startDate = startDate,
                             endDate = endDate,
                         ),
                     )
-                    activeDialog = CashFlowDialogStep.NONE
+                    activeModal = ActiveCashFlowModal.NONE
                 },
-                onDismissRequest = { activeDialog = CashFlowDialogStep.FILTER_LIST },
-            )
-        }
-
-        CashFlowDialogStep.CUSTOM_DAY -> {
-            val currentDay = summary.filter as? CashFlowDateFilter.CustomDay
-            val initialDate = currentDay?.date ?: summary.referenceDate
-
-            CashFlowCustomDayDialog(
-                initialDate = initialDate,
-                onConfirm = { selectedDate ->
-                    onSelectFilter(CashFlowDateFilter.CustomDay(date = selectedDate))
-                    activeDialog = CashFlowDialogStep.NONE
-                },
-                onDismissRequest = { activeDialog = CashFlowDialogStep.FILTER_LIST },
+                onDismissRequest = { activeModal = ActiveCashFlowModal.NONE },
             )
         }
     }
@@ -650,8 +641,62 @@ private val NetFooterCardShape = RoundedCornerShape(
     bottomEnd = OUTER_CARD_CORNER,
 )
 
+private const val SAMPLE_CASH_FLOW_DAYS = 900
+
+fun summarizeCashFlow(
+    entries: List<DailyCashFlow>,
+    filter: PeriodDateFilter,
+    referenceDate: LocalDate,
+): ExpenseIncomeSummary {
+    val matching = entries.filter { (date) ->
+        filter.matches(date = date, today = referenceDate)
+    }
+
+    var totalExpense = BigDecimal.ZERO
+    var totalIncome = BigDecimal.ZERO
+    for ((_, expense, income) in matching) {
+        totalExpense = totalExpense.add(expense.coerceAtLeast(BigDecimal.ZERO))
+        totalIncome = totalIncome.add(income.coerceAtLeast(BigDecimal.ZERO))
+    }
+
+    return ExpenseIncomeSummary(
+        filter = filter,
+        expense = totalExpense,
+        income = totalIncome,
+        referenceDate = referenceDate,
+    )
+}
+
+fun sampleDailyCashFlowHistory(
+    endDate: LocalDate = LocalDate.now(),
+): List<DailyCashFlow> = List(SAMPLE_CASH_FLOW_DAYS) { index ->
+    val daysBeforeEnd = (SAMPLE_CASH_FLOW_DAYS - 1 - index).toLong()
+    val date = endDate.minusDays(daysBeforeEnd)
+    val dayOfMonth = date.dayOfMonth
+    val dayOfWeek = date.dayOfWeek.value
+
+    val baseExpense = 4_500L + ((dayOfWeek * 1_200L) % 6_000L) + ((dayOfMonth * 350L) % 4_000L)
+    val recurringBill = when (dayOfMonth) {
+        1 -> 45_000L
+        15 -> 22_000L
+        else -> 0L
+    }
+    val income = when {
+        dayOfMonth == 25 -> 260_000L
+        dayOfMonth == 10 -> 60_000L
+        (dayOfWeek == 5) && ((dayOfMonth % 2) == 0) -> 18_000L
+        else -> 0L
+    }
+
+    DailyCashFlow(
+        date = date,
+        expense = BigDecimal.valueOf(baseExpense + recurringBill),
+        income = BigDecimal.valueOf(income),
+    )
+}
+
 fun sampleExpenseIncomeSummary(
-    filter: CashFlowDateFilter = CashFlowDateFilter.OneMonth,
+    filter: PeriodDateFilter = PeriodDateFilter.Month(YearMonth.now()),
     referenceDate: LocalDate = LocalDate.now(),
 ): ExpenseIncomeSummary = summarizeCashFlow(
     entries = sampleDailyCashFlowHistory(endDate = referenceDate),
@@ -671,7 +716,7 @@ private fun ExpenseIncomeSectionPreview() {
         Surface {
             ExpenseIncomeSection(
                 summary = sampleExpenseIncomeSummary(
-                    filter = CashFlowDateFilter.OneMonth,
+                    filter = PeriodDateFilter.Month(YearMonth.from(DEFAULT_PREVIEW_END_DATE)),
                     referenceDate = DEFAULT_PREVIEW_END_DATE,
                 ),
                 onSelectFilter = {},
@@ -689,7 +734,7 @@ private fun ExpenseIncomeSectionCustomRangePreview() {
         Surface {
             ExpenseIncomeSection(
                 summary = ExpenseIncomeSummary(
-                    filter = CashFlowDateFilter.CustomRange(
+                    filter = PeriodDateFilter.CustomRange(
                         startDate = DEFAULT_PREVIEW_END_DATE.minusDays(10),
                         endDate = DEFAULT_PREVIEW_END_DATE,
                     ),
@@ -712,7 +757,7 @@ private fun ExpenseIncomeSectionHiddenPreview() {
         Surface {
             ExpenseIncomeSection(
                 summary = sampleExpenseIncomeSummary(
-                    filter = CashFlowDateFilter.OneMonth,
+                    filter = PeriodDateFilter.Month(YearMonth.from(DEFAULT_PREVIEW_END_DATE)),
                     referenceDate = DEFAULT_PREVIEW_END_DATE,
                 ),
                 onSelectFilter = {},
@@ -730,7 +775,7 @@ private fun ExpenseIncomeSectionEmptyPreview() {
         Surface {
             ExpenseIncomeSection(
                 summary = ExpenseIncomeSummary(
-                    filter = CashFlowDateFilter.Today,
+                    filter = PeriodDateFilter.Today,
                     expense = BigDecimal.ZERO,
                     income = BigDecimal.ZERO,
                     referenceDate = DEFAULT_PREVIEW_END_DATE,
