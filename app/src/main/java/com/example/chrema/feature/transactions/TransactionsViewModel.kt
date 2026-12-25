@@ -17,10 +17,13 @@ import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -84,9 +87,14 @@ class TransactionsViewModel(
     val searchQueryState: TextFieldState = TextFieldState()
 
     init {
+        @OptIn(FlowPreview::class)
         viewModelScope.launch {
             snapshotFlow { searchQueryState.text.toString() }
                 .drop(1)
+                .distinctUntilChanged()
+                .debounce { query ->
+                    if (query.isBlank()) 0L else SEARCH_DEBOUNCE_MILLIS
+                }
                 .collect { query ->
                     filterState.update { current ->
                         if (current.searchQuery == query) current else current.copy(searchQuery = query)
@@ -351,6 +359,7 @@ class TransactionsViewModel(
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5_000L
+        private const val SEARCH_DEBOUNCE_MILLIS = 300L
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {

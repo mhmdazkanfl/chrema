@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -72,17 +73,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -547,6 +552,8 @@ private fun TransactionsStickyHeader(
     onClearSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     ChremaTopAppBar(
         title = stringResource(R.string.nav_transactions),
         isScrolled = isScrolled || isSearchExpanded,
@@ -574,7 +581,12 @@ private fun TransactionsStickyHeader(
                 if (showSearchAction) {
                     FilledTonalIconToggleButton(
                         checked = isSearchExpanded,
-                        onCheckedChange = { onToggleSearch() },
+                        onCheckedChange = {
+                            if (isSearchExpanded) {
+                                keyboardController?.hide()
+                            }
+                            onToggleSearch()
+                        },
                         shapes = IconButtonDefaults.toggleableShapes(),
                     ) {
                         Icon(
@@ -601,6 +613,11 @@ private fun TransactionsStickyHeader(
                 exit = shrinkVertically(animationSpec = MaterialTheme.motionScheme.fastSpatialSpec()) +
                     fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
             ) {
+                val focusRequester = remember { FocusRequester() }
+                LaunchedEffect(Unit) {
+                    focusRequester.requestFocus()
+                }
+
                 OutlinedTextField(
                     state = searchQueryState,
                     placeholder = {
@@ -614,27 +631,42 @@ private fun TransactionsStickyHeader(
                         Icon(
                             painter = painterResource(R.drawable.ic_search),
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier
+                                .padding(start = 10.dp)
+                                .size(20.dp),
                         )
                     },
-                    trailingIcon = if (searchQueryState.text.isNotEmpty()) {
-                        {
-                            IconButton(
-                                onClick = onClearSearch,
-                                shapes = IconButtonDefaults.shapes(),
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_close),
-                                    contentDescription = stringResource(R.string.transactions_search_clear),
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
+                    trailingIcon = {
+                        val hasQuery = searchQueryState.text.isNotEmpty()
+                        IconButton(
+                            onClick = {
+                                if (hasQuery) {
+                                    onClearSearch()
+                                } else {
+                                    keyboardController?.hide()
+                                    onToggleSearch()
+                                }
+                            },
+                            shapes = IconButtonDefaults.shapes(),
+                            modifier = Modifier.padding(end = 10.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_cancel),
+                                contentDescription = stringResource(
+                                    if (hasQuery) {
+                                        R.string.transactions_search_clear
+                                    } else {
+                                        R.string.transactions_search_close
+                                    },
+                                ),
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
-                    } else {
-                        null
                     },
                     lineLimits = TextFieldLineLimits.SingleLine,
-                    shape = CircleShape,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    onKeyboardAction = { keyboardController?.hide() },
+                    shape = OutlinedTextFieldDefaults.roundedShape,
                     colors = OutlinedTextFieldDefaults.tonalColors(),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -642,7 +674,8 @@ private fun TransactionsStickyHeader(
                             start = SECTION_HORIZONTAL_PADDING,
                             end = SECTION_HORIZONTAL_PADDING,
                             bottom = 12.dp,
-                        ),
+                        )
+                        .focusRequester(focusRequester),
                 )
             }
         },
