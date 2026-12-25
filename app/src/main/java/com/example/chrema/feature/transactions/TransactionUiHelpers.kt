@@ -184,6 +184,7 @@ fun TransactionRowItem(
     perspectiveAccountId: Long? = null,
     showDateInsteadOfAccount: Boolean = false,
     showDateInSubtitle: Boolean = false,
+    isAmountVisible: Boolean = true,
 ) {
     val categoryName = transaction.category?.name
     val typeLabel = stringResource(transaction.type.labelRes())
@@ -327,11 +328,19 @@ fun TransactionRowItem(
         },
         trailingContent = {
             Text(
-                text = formattedAmount,
+                text = if (isAmountVisible) {
+                    formattedAmount
+                } else {
+                    stringResource(R.string.home_balance_hidden)
+                },
                 style = MaterialTheme.typography.titleSmallEmphasized.copy(
                     fontFeatureSettings = "tnum",
                 ),
-                color = amountColor,
+                color = if (isAmountVisible) {
+                    amountColor
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
                 maxLines = 1,
             )
         },

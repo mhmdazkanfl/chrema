@@ -1,99 +1,102 @@
 package com.example.chrema.feature.home
 
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
+import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.data.repository.Account
+import com.example.chrema.data.repository.AccountGroup
+import com.example.chrema.data.repository.TransactionAccountRef
+import com.example.chrema.data.repository.TransactionCategory
+import com.example.chrema.data.repository.TransactionRecord
+import com.example.chrema.data.repository.TransactionType
+import com.example.chrema.feature.transactions.TransactionRowItem
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.PeriodDateFilter
-import com.example.chrema.ui.PeriodDateFilterSaver
 import com.example.chrema.ui.theme.ChremaTheme
-import java.time.LocalDate
+import java.math.BigDecimal
 import java.time.YearMonth
+import java.time.ZoneId
 import java.util.Locale
 
-@Immutable
-data class HomeUiState(
-    val userName: String = "Budi",
-    val isBalanceVisible: Boolean = true,
-    val selectedNetWorthRange: NetWorthRange = NetWorthRange.ONE_MONTH,
-    val netWorthHistory: List<NetWorthPoint> = sampleDailyNetWorthHistory(
-        endDate = DEFAULT_PREVIEW_END_DATE,
-    ),
-    val expenseIncomeSummary: ExpenseIncomeSummary = sampleExpenseIncomeSummary(
-        filter = PeriodDateFilter.Month(YearMonth.from(DEFAULT_PREVIEW_END_DATE)),
-        referenceDate = DEFAULT_PREVIEW_END_DATE,
-    ),
-)
+private val SECTION_HORIZONTAL_PADDING = 20.dp
 
-fun EntryProviderScope<NavKey>.homeEntry() {
+fun EntryProviderScope<NavKey>.homeEntry(
+    onNavigateToAccounts: () -> Unit,
+    onAccountClick: (Long) -> Unit,
+    onAddAccount: () -> Unit,
+    onNavigateToTransactions: () -> Unit,
+    onTransactionClick: (Long) -> Unit,
+    onAddTransaction: () -> Unit,
+) {
     entry<HomeNavKey> {
-        val today = remember { LocalDate.now() }
-        var isBalanceVisible by rememberSaveable { mutableStateOf(true) }
-        var selectedNetWorthRange by rememberSaveable { mutableStateOf(NetWorthRange.ONE_MONTH) }
-        var selectedCashFlowFilter by rememberSaveable(stateSaver = PeriodDateFilterSaver) {
-            mutableStateOf(PeriodDateFilter.Month(YearMonth.from(today)))
-        }
-        val netWorthHistory = remember(today) {
-            sampleDailyNetWorthHistory(endDate = today)
-        }
-        val cashFlowHistory = remember(today) {
-            sampleDailyCashFlowHistory(endDate = today)
-        }
-        val expenseIncomeSummary = remember(cashFlowHistory, selectedCashFlowFilter, today) {
-            summarizeCashFlow(
-                entries = cashFlowHistory,
-                filter = selectedCashFlowFilter,
-                referenceDate = today,
-            )
-        }
-        val uiState = remember(
-            isBalanceVisible,
-            selectedNetWorthRange,
-            netWorthHistory,
-            expenseIncomeSummary,
-        ) {
-            HomeUiState(
-                isBalanceVisible = isBalanceVisible,
-                selectedNetWorthRange = selectedNetWorthRange,
-                netWorthHistory = netWorthHistory,
-                expenseIncomeSummary = expenseIncomeSummary,
-            )
-        }
+        val homeViewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory)
+        val uiState by homeViewModel.uiState.collectAsStateWithLifecycle()
 
         HomeScreen(
             uiState = uiState,
-            onToggleBalanceVisibility = { isBalanceVisible = !isBalanceVisible },
-            onSelectNetWorthRange = { selectedNetWorthRange = it },
-            onSelectCashFlowFilter = { selectedCashFlowFilter = it },
+            onToggleBalanceVisibility = homeViewModel::onToggleBalanceVisibility,
+            onSelectNetWorthRange = homeViewModel::onSelectNetWorthRange,
+            onSelectCashFlowFilter = homeViewModel::onSelectCashFlowFilter,
+            onNavigateToAccounts = onNavigateToAccounts,
+            onAccountClick = onAccountClick,
+            onAddAccount = onAddAccount,
+            onNavigateToTransactions = onNavigateToTransactions,
+            onTransactionClick = onTransactionClick,
+            onAddTransaction = onAddTransaction,
         )
     }
 }
@@ -104,71 +107,221 @@ fun HomeScreen(
     onToggleBalanceVisibility: () -> Unit,
     onSelectNetWorthRange: (NetWorthRange) -> Unit,
     onSelectCashFlowFilter: (PeriodDateFilter) -> Unit,
+    onNavigateToAccounts: () -> Unit,
+    onAccountClick: (Long) -> Unit,
+    onAddAccount: () -> Unit,
+    onNavigateToTransactions: () -> Unit,
+    onTransactionClick: (Long) -> Unit,
+    onAddTransaction: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     val isScrolled by remember {
         derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+            (listState.firstVisibleItemIndex > 0) || (listState.firstVisibleItemScrollOffset > 0)
         }
     }
 
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) {
-        val configLocale = configuration.locales.get(0)
-        if (configLocale != null && configLocale.country.isNotEmpty()) {
+        val configLocale = configuration.locales[0]
+        if ((configLocale != null) && configLocale.country.isNotEmpty()) {
             configLocale
         } else {
             Locale.getDefault()
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        stickyHeader(key = "home_header") {
-            HomeStickyHeader(
-                userName = uiState.userName,
-                isBalanceVisible = uiState.isBalanceVisible,
-                isScrolled = isScrolled,
-                onToggleBalanceVisibility = onToggleBalanceVisibility,
-            )
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                bottom = if (uiState.hasAccounts) 96.dp else 28.dp,
+            ),
+        ) {
+            stickyHeader(key = "home_header") {
+                HomeStickyHeader(
+                    userName = uiState.userName,
+                    isBalanceVisible = uiState.isBalanceVisible,
+                    isScrolled = isScrolled,
+                    showBalanceToggle = uiState.hasAccounts,
+                    onToggleBalanceVisibility = onToggleBalanceVisibility,
+                )
+            }
+
+            if (!uiState.isLoading) {
+                item(key = "net_worth_chart") {
+                    NetWorthChartSection(
+                        points = uiState.netWorthHistory,
+                        selectedRange = uiState.selectedNetWorthRange,
+                        onSelectRange = onSelectNetWorthRange,
+                        isBalanceVisible = uiState.isBalanceVisible,
+                        locale = locale,
+                    )
+                }
+
+                item(key = "expense_income") {
+                    ExpenseIncomeSection(
+                        summary = uiState.expenseIncomeSummary,
+                        onSelectFilter = onSelectCashFlowFilter,
+                        isBalanceVisible = uiState.isBalanceVisible,
+                        locale = locale,
+                    )
+                }
+
+                item(key = "home_accounts_header") {
+                    HomeSectionHeader(
+                        title = stringResource(R.string.home_accounts_title),
+                        actionLabel = if (uiState.accountEntries.isNotEmpty()) {
+                            stringResource(R.string.home_see_all)
+                        } else {
+                            null
+                        },
+                        onActionClick = onNavigateToAccounts,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = SECTION_HORIZONTAL_PADDING,
+                                end = SECTION_HORIZONTAL_PADDING - 8.dp,
+                                top = 4.dp,
+                                bottom = 8.dp,
+                            ),
+                    )
+                }
+
+                if (uiState.accountEntries.isEmpty()) {
+                    item(key = "home_accounts_empty") {
+                        HomeSectionEmptyCard(
+                            iconRes = R.drawable.ic_accounts_outlined,
+                            title = stringResource(R.string.home_accounts_empty_title),
+                            subtitle = stringResource(R.string.home_accounts_empty_subtitle),
+                            actionLabel = stringResource(R.string.accounts_add_button),
+                            onActionClick = onAddAccount,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = SECTION_HORIZONTAL_PADDING,
+                                    end = SECTION_HORIZONTAL_PADDING,
+                                    bottom = 20.dp,
+                                ),
+                        )
+                    }
+                } else {
+                    itemsIndexed(
+                        items = uiState.accountEntries,
+                        key = { _, entry -> entry.stableKey },
+                    ) { index, entry ->
+                        HomeAccountEntryRow(
+                            entry = entry,
+                            shapes = ListItemDefaults.segmentedShapes(
+                                index = index,
+                                count = uiState.accountEntries.size,
+                            ),
+                            isBalanceVisible = uiState.isBalanceVisible,
+                            locale = locale,
+                            onGroupClick = onNavigateToAccounts,
+                            onAccountClick = onAccountClick,
+                            modifier = Modifier.padding(
+                                start = SECTION_HORIZONTAL_PADDING,
+                                end = SECTION_HORIZONTAL_PADDING,
+                                bottom = if (index == uiState.accountEntries.lastIndex) {
+                                    20.dp
+                                } else {
+                                    ListItemDefaults.SegmentedGap
+                                },
+                            ),
+                        )
+                    }
+                }
+
+                item(key = "home_today_transactions_header") {
+                    HomeSectionHeader(
+                        title = stringResource(R.string.home_today_transactions_title),
+                        actionLabel = if (uiState.totalTransactionCount > 0) {
+                            stringResource(R.string.home_see_all)
+                        } else {
+                            null
+                        },
+                        onActionClick = onNavigateToTransactions,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = SECTION_HORIZONTAL_PADDING,
+                                end = SECTION_HORIZONTAL_PADDING - 8.dp,
+                                top = 4.dp,
+                                bottom = 8.dp,
+                            ),
+                    )
+                }
+
+                if (uiState.todayTransactions.isEmpty()) {
+                    item(key = "home_today_transactions_empty") {
+                        HomeSectionEmptyCard(
+                            iconRes = R.drawable.ic_transactions_outlined,
+                            title = stringResource(R.string.home_today_transactions_empty_title),
+                            subtitle = stringResource(R.string.home_today_transactions_empty_subtitle),
+                            actionLabel = if (uiState.hasAccounts) {
+                                stringResource(R.string.transactions_add_button)
+                            } else {
+                                null
+                            },
+                            onActionClick = onAddTransaction,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = SECTION_HORIZONTAL_PADDING),
+                        )
+                    }
+                } else {
+                    itemsIndexed(
+                        items = uiState.todayTransactions,
+                        key = { _, tx -> "home_today_tx_${tx.id}" },
+                    ) { index, transaction ->
+                        TransactionRowItem(
+                            transaction = transaction,
+                            shapes = ListItemDefaults.segmentedShapes(
+                                index = index,
+                                count = uiState.todayTransactions.size,
+                            ),
+                            locale = locale,
+                            showDateInSubtitle = false,
+                            isAmountVisible = uiState.isBalanceVisible,
+                            onClick = { onTransactionClick(transaction.id) },
+                            modifier = Modifier.padding(
+                                start = SECTION_HORIZONTAL_PADDING,
+                                end = SECTION_HORIZONTAL_PADDING,
+                                bottom = if (index == uiState.todayTransactions.lastIndex) {
+                                    0.dp
+                                } else {
+                                    ListItemDefaults.SegmentedGap
+                                },
+                            ),
+                        )
+                    }
+                }
+            }
         }
 
-        item(key = "net_worth_chart") {
-            NetWorthChartSection(
-                points = uiState.netWorthHistory,
-                selectedRange = uiState.selectedNetWorthRange,
-                onSelectRange = onSelectNetWorthRange,
-                isBalanceVisible = uiState.isBalanceVisible,
-                locale = locale,
-            )
-        }
-
-        item(key = "expense_income") {
-            ExpenseIncomeSection(
-                summary = uiState.expenseIncomeSummary,
-                onSelectFilter = onSelectCashFlowFilter,
-                isBalanceVisible = uiState.isBalanceVisible,
-                locale = locale,
-            )
-        }
-
-        itemsIndexed(
-            items = PLACEHOLDER_LOREM_IPSUM_PARAGRAPHS,
-            key = { index, _ -> "lorem_$index" },
-        ) { _, paragraph ->
-            Text(
-                text = paragraph,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            )
-        }
+        SmallExtendedFloatingActionButton(
+            onClick = onAddTransaction,
+            expanded = !isScrolled,
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                )
+            },
+            text = {
+                Text(text = stringResource(R.string.transactions_add_button))
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .animateFloatingActionButton(
+                    visible = !uiState.isLoading && uiState.hasAccounts,
+                    alignment = Alignment.BottomEnd,
+                ),
+        )
     }
 }
 
@@ -177,6 +330,7 @@ private fun HomeStickyHeader(
     userName: String,
     isBalanceVisible: Boolean,
     isScrolled: Boolean,
+    showBalanceToggle: Boolean,
     onToggleBalanceVisibility: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -185,53 +339,327 @@ private fun HomeStickyHeader(
         isScrolled = isScrolled,
         modifier = modifier,
         actions = {
-            FilledTonalIconButton(
-                onClick = onToggleBalanceVisibility,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.padding(end = 12.dp),
-            ) {
-                Icon(
-                    painter = painterResource(
-                        if (isBalanceVisible) {
-                            R.drawable.ic_visibility
-                        } else {
-                            R.drawable.ic_visibility_off
-                        },
-                    ),
-                    contentDescription = stringResource(
-                        if (isBalanceVisible) {
-                            R.string.home_hide_balance
-                        } else {
-                            R.string.home_show_balance
-                        },
-                    ),
-                )
+            if (showBalanceToggle) {
+                FilledTonalIconButton(
+                    onClick = onToggleBalanceVisibility,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.padding(end = 12.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isBalanceVisible) {
+                                R.drawable.ic_visibility
+                            } else {
+                                R.drawable.ic_visibility_off
+                            },
+                        ),
+                        contentDescription = stringResource(
+                            if (isBalanceVisible) {
+                                R.string.home_hide_balance
+                            } else {
+                                R.string.home_show_balance
+                            },
+                        ),
+                    )
+                }
             }
         },
     )
 }
 
-private val PLACEHOLDER_LOREM_IPSUM_PARAGRAPHS = listOf(
-    "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.",
-    "Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.",
-    "Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.",
-    "Integer in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit. Etiam tempor. Ut ullamcorper, ligula eu tempor congue, eros est euismod turpis, id tincidunt sapien risus a quam.",
-    "Maecenas fermentum consequat mi. Donec fermentum. Pellentesque malesuada nulla a mi. Duis sapien sem, aliquet nec, commodo eget, consequat quis, neque. Aliquam faucibus, elit ut dictum aliquet, felis nisl adipiscing sapien, sed malesuada diam lacus eget erat.",
-    "Cras mollis scelerisque nunc. Nullam arcu. Aliquam consequat. Curabitur augue lorem, dapibus quis, laoreet et, pretium ac, nisi. Aenean magna nisl, mollis quis, molestie eu, feugiat in, orci.",
-    "In hac habitasse platea dictumst. Fusce convallis, mauris imperdiet gravida bibendum, nisl turpis suscipit mauris, sed placerat ipsum urna sed risus. Class aptent taciti sociosqu ad litora torquent per conubia nostra, per inceptos himenaeos.",
-    "Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Donec velit neque, auctor sit amet aliquam vel, ullamcorper sit amet ligula. Proin eget tortor risus.",
-    "Vivamus suscipit tortor eget felis porttitor volutpat. Curabitur aliquet quam id dui posuere blandit. Nulla quis lorem ut libero malesuada feugiat. Pellentesque in ipsum id orci porta dapibus.",
-    "Praesent sapien massa, convallis a pellentesque nec, egestas non nisi. Quisque velit nisi, pretium ut lacinia in, elementum id enim. Mauris blandit aliquet elit, eget tincidunt nibh pulvinar a.",
-    "Sed porttitor lectus nibh. Nulla porttitor accumsan tincidunt. Donec sollicitudin molestie malesuada. Vivamus magna justo, lacinia eget consectetur sed, convallis at tellus.",
-    "Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Vestibulum tortor quam, feugiat vitae, ultricies eget, tempor sit amet, ante. Donec eu libero sit amet quam egestas semper.",
-    "Aenean ultricies mi vitae est. Mauris placerat eleifend leo. Quisque sit amet est et sapien ullamcorper pharetra. Vestibulum erat wisi, condimentum sed, commodo vitae, ornare sit amet, wisi.",
-    "Etiam sit amet orci eget eros faucibus tincidunt. Duis leo. Sed fringilla mauris sit amet nibh. Donec sodales sagittis magna. Sed consequat, leo eget bibendum sodales, augue velit cursus nunc.",
-)
+@Composable
+private fun HomeSectionHeader(
+    title: String,
+    actionLabel: String?,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
 
-@Preview(name = "Light - Visible", showBackground = true)
+        if (actionLabel != null) {
+            TextButton(
+                onClick = onActionClick,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeAccountEntryRow(
+    entry: HomeAccountEntry,
+    shapes: ListItemShapes,
+    isBalanceVisible: Boolean,
+    locale: Locale,
+    onGroupClick: () -> Unit,
+    onAccountClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isGroup = entry is HomeAccountEntry.Group
+    val title = when (entry) {
+        is HomeAccountEntry.Group -> entry.group.name
+        is HomeAccountEntry.Ungrouped -> entry.account.name
+    }
+    val supportingLabel = when (entry) {
+        is HomeAccountEntry.Group -> pluralStringResource(
+            R.plurals.manage_groups_account_count,
+            entry.accountCount,
+            entry.accountCount,
+        )
+
+        is HomeAccountEntry.Ungrouped -> entry.account.description.takeIf { it.isNotBlank() }
+    }
+    val balance = when (entry) {
+        is HomeAccountEntry.Group -> entry.totalBalance
+        is HomeAccountEntry.Ungrouped -> entry.account.balance
+    }
+    val onClick = when (entry) {
+        is HomeAccountEntry.Group -> onGroupClick
+        is HomeAccountEntry.Ungrouped -> {
+            { onAccountClick(entry.account.id) }
+        }
+    }
+    val badgeContainerColor = if (isGroup) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    val badgeContentColor = if (isGroup) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    }
+    val iconRes = if (isGroup) {
+        R.drawable.ic_folder
+    } else {
+        R.drawable.ic_accounts_outlined
+    }
+
+    val formattedBalance = remember(balance, locale) {
+        formatCurrency(amount = balance, locale = locale)
+    }
+    val hiddenText = stringResource(R.string.home_balance_hidden)
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        leadingContent = {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = badgeContainerColor,
+                modifier = Modifier.size(42.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = badgeContentColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        },
+        supportingContent = supportingLabel?.let { label ->
+            {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        trailingContent = {
+            AnimatedContent(
+                targetState = isBalanceVisible,
+                transitionSpec = {
+                    fadeIn(animationSpec = fadeSpec) togetherWith
+                        fadeOut(animationSpec = fadeSpec)
+                },
+                label = "homeAccountBalanceVisibility",
+            ) { visible ->
+                Text(
+                    text = if (visible) formattedBalance else hiddenText,
+                    style = MaterialTheme.typography.titleSmallEmphasized.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = if (visible) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                )
+            }
+        },
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun HomeSectionEmptyCard(
+    @DrawableRes iconRes: Int,
+    title: String,
+    subtitle: String,
+    actionLabel: String?,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            if (actionLabel != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                FilledTonalButton(
+                    onClick = onActionClick,
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = actionLabel)
+                }
+            }
+        }
+    }
+}
+
+private fun previewHomeUiState(isBalanceVisible: Boolean = true): HomeUiState {
+    val today = DEFAULT_PREVIEW_END_DATE
+    val zoneId = ZoneId.systemDefault()
+    val checking = Account(1L, 1L, "Main Checking", "Daily spending", BigDecimal("5250.50"))
+    val savings = Account(2L, 1L, "Emergency Savings", "High yield", BigDecimal("18400.00"))
+    val wallet = Account(3L, null, "Cash Wallet", "Pocket cash", BigDecimal("320.00"))
+    val checkingRef = TransactionAccountRef(checking.id, checking.name)
+    val savingsRef = TransactionAccountRef(savings.id, savings.name)
+    val todayMillis = today.atTime(9, 30).atZone(zoneId).toInstant().toEpochMilli()
+    val todayTxs = listOf(
+        TransactionRecord(
+            id = 1L,
+            type = TransactionType.EXPENSE,
+            amount = BigDecimal("14.50"),
+            title = "Blue Bottle Coffee",
+            note = "Morning latte",
+            category = TransactionCategory(1L, "Food & Dining", TransactionType.EXPENSE),
+            account = checkingRef,
+            destinationAccount = null,
+            occurredAt = todayMillis,
+            createdAt = todayMillis,
+        ),
+        TransactionRecord(
+            id = 2L,
+            type = TransactionType.TRANSFER,
+            amount = BigDecimal("500.00"),
+            title = "",
+            note = "",
+            category = null,
+            account = checkingRef,
+            destinationAccount = savingsRef,
+            occurredAt = todayMillis,
+            createdAt = todayMillis,
+        ),
+    )
+
+    return HomeUiState(
+        isLoading = false,
+        isBalanceVisible = isBalanceVisible,
+        selectedNetWorthRange = NetWorthRange.ONE_MONTH,
+        netWorthHistory = sampleDailyNetWorthHistory(endDate = today),
+        expenseIncomeSummary = sampleExpenseIncomeSummary(
+            filter = PeriodDateFilter.Month(YearMonth.from(today)),
+            referenceDate = today,
+        ),
+        accountEntries = listOf(
+            HomeAccountEntry.Group(
+                group = AccountGroup(1L, "Banking"),
+                accountCount = 2,
+                totalBalance = checking.balance.add(savings.balance),
+            ),
+            HomeAccountEntry.Ungrouped(wallet),
+        ),
+        totalAccountCount = 3,
+        todayTransactions = todayTxs,
+        totalTransactionCount = 2,
+    )
+}
+
+@Preview(name = "Light - Populated", showBackground = true, heightDp = 1360)
 @Preview(
-    name = "Dark - Visible",
+    name = "Dark - Populated",
     showBackground = true,
+    heightDp = 1360,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
@@ -239,25 +667,58 @@ private fun HomeScreenPreview() {
     ChremaTheme {
         Surface {
             HomeScreen(
-                uiState = HomeUiState(isBalanceVisible = true),
+                uiState = previewHomeUiState(isBalanceVisible = true),
                 onToggleBalanceVisibility = {},
                 onSelectNetWorthRange = {},
                 onSelectCashFlowFilter = {},
+                onNavigateToAccounts = {},
+                onAccountClick = {},
+                onAddAccount = {},
+                onNavigateToTransactions = {},
+                onTransactionClick = {},
+                onAddTransaction = {},
             )
         }
     }
 }
 
-@Preview(name = "Light - Hidden", showBackground = true)
+@Preview(name = "Light - Hidden", showBackground = true, heightDp = 1360)
 @Composable
 private fun HomeScreenHiddenPreview() {
     ChremaTheme {
         Surface {
             HomeScreen(
-                uiState = HomeUiState(isBalanceVisible = false),
+                uiState = previewHomeUiState(isBalanceVisible = false),
                 onToggleBalanceVisibility = {},
                 onSelectNetWorthRange = {},
                 onSelectCashFlowFilter = {},
+                onNavigateToAccounts = {},
+                onAccountClick = {},
+                onAddAccount = {},
+                onNavigateToTransactions = {},
+                onTransactionClick = {},
+                onAddTransaction = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Light - Empty", showBackground = true, heightDp = 1100)
+@Composable
+private fun HomeScreenEmptyPreview() {
+    ChremaTheme {
+        Surface {
+            HomeScreen(
+                uiState = HomeUiState(isLoading = false),
+                onToggleBalanceVisibility = {},
+                onSelectNetWorthRange = {},
+                onSelectCashFlowFilter = {},
+                onNavigateToAccounts = {},
+                onAccountClick = {},
+                onAddAccount = {},
+                onNavigateToTransactions = {},
+                onTransactionClick = {},
+                onAddTransaction = {},
             )
         }
     }

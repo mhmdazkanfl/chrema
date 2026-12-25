@@ -39,7 +39,6 @@ import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -72,48 +71,6 @@ sealed interface PeriodDateFilter {
         val startDate: LocalDate,
         val endDate: LocalDate,
     ) : PeriodDateFilter
-}
-
-val PeriodDateFilterSaver: Saver<PeriodDateFilter, List<String>> = Saver(
-    save = { filter ->
-        when (filter) {
-            is PeriodDateFilter.Month -> listOf(FILTER_KEY_MONTH, filter.yearMonth.toString())
-            PeriodDateFilter.Today -> listOf(FILTER_KEY_TODAY)
-            PeriodDateFilter.Past7Days -> listOf(FILTER_KEY_PAST_7_DAYS)
-            PeriodDateFilter.Past30Days -> listOf(FILTER_KEY_PAST_30_DAYS)
-            PeriodDateFilter.ThisYear -> listOf(FILTER_KEY_THIS_YEAR)
-            PeriodDateFilter.AllTime -> listOf(FILTER_KEY_ALL_TIME)
-            is PeriodDateFilter.CustomRange -> listOf(
-                FILTER_KEY_CUSTOM_RANGE,
-                filter.startDate.toString(),
-                filter.endDate.toString(),
-            )
-        }
-    },
-) { saved ->
-    when (saved.firstOrNull()) {
-        FILTER_KEY_MONTH -> {
-            val yearMonth = saved.getOrNull(1)?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
-            PeriodDateFilter.Month(yearMonth ?: YearMonth.now())
-        }
-
-        FILTER_KEY_TODAY -> PeriodDateFilter.Today
-        FILTER_KEY_PAST_7_DAYS -> PeriodDateFilter.Past7Days
-        FILTER_KEY_PAST_30_DAYS -> PeriodDateFilter.Past30Days
-        FILTER_KEY_THIS_YEAR -> PeriodDateFilter.ThisYear
-        FILTER_KEY_ALL_TIME -> PeriodDateFilter.AllTime
-        FILTER_KEY_CUSTOM_RANGE -> {
-            val start = saved.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            val end = saved.getOrNull(2)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            if ((start != null) && (end != null)) {
-                PeriodDateFilter.CustomRange(startDate = start, endDate = end)
-            } else {
-                PeriodDateFilter.Month(YearMonth.now())
-            }
-        }
-
-        else -> PeriodDateFilter.Month(YearMonth.now())
-    }
 }
 
 fun PeriodDateFilter.matches(
@@ -602,14 +559,6 @@ fun ChremaCustomDateRangeDialog(
         )
     }
 }
-
-private const val FILTER_KEY_MONTH = "month"
-private const val FILTER_KEY_TODAY = "today"
-private const val FILTER_KEY_PAST_7_DAYS = "past_7_days"
-private const val FILTER_KEY_PAST_30_DAYS = "past_30_days"
-private const val FILTER_KEY_THIS_YEAR = "this_year"
-private const val FILTER_KEY_ALL_TIME = "all_time"
-private const val FILTER_KEY_CUSTOM_RANGE = "custom_range"
 
 @Preview(name = "Period Sheet - Light", showBackground = true)
 @Preview(

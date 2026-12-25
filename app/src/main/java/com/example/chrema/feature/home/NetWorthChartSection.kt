@@ -264,6 +264,40 @@ fun NetWorthChartSection(
             .fillMaxWidth()
             .padding(top = 8.dp),
     ) {
+        if (visiblePoints.isEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = HORIZONTAL_CONTENT_PADDING),
+            ) {
+                Text(
+                    text = stringResource(R.string.home_net_worth_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(140.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.home_net_worth_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            return@Column
+        }
+
         // Fixed header above the chart (updates in place on scrub)
         Column(
             modifier = Modifier
@@ -278,23 +312,6 @@ fun NetWorthChartSection(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-
-            if (visiblePoints.isEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(160.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.home_net_worth_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                return@Column
-            }
 
             val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
             AnimatedContent(
@@ -518,6 +535,7 @@ private fun buildChartContentDescription(
     locale: Locale,
     dateFormatter: DateTimeFormatter,
 ): String {
+    if (points.isEmpty()) return stringResource(R.string.home_net_worth_empty)
     val firstDate = points.first().date.format(dateFormatter)
     val lastDate = points.last().date.format(dateFormatter)
     val latestValue = remember(points, locale) {

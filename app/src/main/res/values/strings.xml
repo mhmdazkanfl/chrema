@@ -50,6 +50,13 @@
     <string name="home_income_card_description_hidden">Income for %1$s, amount hidden</string>
     <string name="home_net_cash_flow_description">Net cash flow for %1$s, %2$s</string>
     <string name="home_net_cash_flow_description_hidden">Net cash flow for %1$s, amount hidden</string>
+    <string name="home_accounts_title">Accounts</string>
+    <string name="home_accounts_empty_title">No accounts yet</string>
+    <string name="home_accounts_empty_subtitle">Add an account to start tracking balances and net worth.</string>
+    <string name="home_today_transactions_title">Today\u2019s transactions</string>
+    <string name="home_today_transactions_empty_title">No transactions today</string>
+    <string name="home_today_transactions_empty_subtitle">Expenses, income, and transfers logged today will appear here.</string>
+    <string name="home_see_all">See all</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_apply">Apply</string>
     <string name="home_cash_flow_change_period">Change cash flow period, currently %1$s</string>
