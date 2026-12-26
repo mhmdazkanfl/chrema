@@ -103,6 +103,7 @@ class AddTransactionViewModel(
     private val editingTransactionId: Long? = null,
     private val duplicateFromTransactionId: Long? = null,
     initialAccountId: Long? = null,
+    initialCategoryId: Long? = null,
 ) : ViewModel() {
 
     private val isEditMode: Boolean = editingTransactionId != null
@@ -111,6 +112,7 @@ class AddTransactionViewModel(
     private val formState = MutableStateFlow(
         AddTransactionFormState(
             isLoadingTransaction = shouldLoadSource,
+            selectedCategoryId = initialCategoryId,
             selectedAccountId = initialAccountId,
         ),
     )
@@ -468,6 +470,7 @@ class AddTransactionViewModel(
             editingTransactionId: Long? = null,
             duplicateFromTransactionId: Long? = null,
             initialAccountId: Long? = null,
+            initialCategoryId: Long? = null,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = checkNotNull(
@@ -479,6 +482,7 @@ class AddTransactionViewModel(
                     editingTransactionId = editingTransactionId,
                     duplicateFromTransactionId = duplicateFromTransactionId,
                     initialAccountId = initialAccountId,
+                    initialCategoryId = initialCategoryId,
                 )
             }
         }

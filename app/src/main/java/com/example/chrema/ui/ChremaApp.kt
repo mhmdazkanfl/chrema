@@ -39,7 +39,10 @@ import com.example.chrema.feature.accounts.addAccountEntry
 import com.example.chrema.feature.accounts.editAccountEntry
 import com.example.chrema.feature.accounts.manageAccountGroupsEntry
 import com.example.chrema.feature.assets.assetsEntry
+import com.example.chrema.feature.budgets.addBudgetEntry
+import com.example.chrema.feature.budgets.budgetDetailEntry
 import com.example.chrema.feature.budgets.budgetsEntry
+import com.example.chrema.feature.budgets.editBudgetEntry
 import com.example.chrema.feature.home.homeEntry
 import com.example.chrema.feature.investments.investmentsEntry
 import com.example.chrema.feature.liabilities.liabilitiesEntry
@@ -54,8 +57,11 @@ import com.example.chrema.feature.transactions.transactionsEntry
 import com.example.chrema.navigation.AccountDetailNavKey
 import com.example.chrema.navigation.AccountsNavKey
 import com.example.chrema.navigation.AddAccountNavKey
+import com.example.chrema.navigation.AddBudgetNavKey
 import com.example.chrema.navigation.AddTransactionNavKey
+import com.example.chrema.navigation.BudgetDetailNavKey
 import com.example.chrema.navigation.EditAccountNavKey
+import com.example.chrema.navigation.EditBudgetNavKey
 import com.example.chrema.navigation.EditTransactionNavKey
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.ManageAccountGroupsNavKey
@@ -182,7 +188,40 @@ fun ChremaApp(modifier: Modifier = Modifier) {
             addAccountEntry(onNavigateBack = navigator::goBack)
             editAccountEntry(onNavigateBack = navigator::goBack)
             manageAccountGroupsEntry(onNavigateBack = navigator::goBack)
-            budgetsEntry()
+            budgetsEntry(
+                onAddBudget = { categoryId, amountText ->
+                    isMenuExpanded = false
+                    navigator.navigate(
+                        AddBudgetNavKey(
+                            initialCategoryId = categoryId,
+                            initialAmountText = amountText,
+                        ),
+                    )
+                },
+                onBudgetClick = { budgetId, yearMonthIso ->
+                    isMenuExpanded = false
+                    navigator.navigate(
+                        BudgetDetailNavKey(
+                            budgetId = budgetId,
+                            yearMonthIso = yearMonthIso,
+                        ),
+                    )
+                },
+            )
+            budgetDetailEntry(
+                onNavigateBack = navigator::goBack,
+                onEditBudget = { budgetId ->
+                    navigator.navigate(EditBudgetNavKey(budgetId))
+                },
+                onAddExpenseForCategory = { categoryId ->
+                    navigator.navigate(AddTransactionNavKey(initialCategoryId = categoryId))
+                },
+                onTransactionClick = { transactionId ->
+                    navigator.navigate(TransactionDetailNavKey(transactionId))
+                },
+            )
+            addBudgetEntry(onNavigateBack = navigator::goBack)
+            editBudgetEntry(onNavigateBack = navigator::goBack)
             assetsEntry()
             liabilitiesEntry()
             investmentsEntry()

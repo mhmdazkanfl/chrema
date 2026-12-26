@@ -112,11 +112,12 @@ fun EntryProviderScope<NavKey>.addTransactionEntry(
     onNavigateBack: () -> Unit,
     onAddAccount: () -> Unit,
 ) {
-    entry<AddTransactionNavKey> { (initialAccountId, duplicateFromTransactionId) ->
+    entry<AddTransactionNavKey> { (initialAccountId, duplicateFromTransactionId, initialCategoryId) ->
         TransactionFormRoute(
             editingTransactionId = null,
             duplicateFromTransactionId = duplicateFromTransactionId,
             initialAccountId = initialAccountId,
+            initialCategoryId = initialCategoryId,
             onNavigateBack = onNavigateBack,
             onAddAccount = onAddAccount,
         )
@@ -132,6 +133,7 @@ fun EntryProviderScope<NavKey>.editTransactionEntry(
             editingTransactionId = transactionId,
             duplicateFromTransactionId = null,
             initialAccountId = null,
+            initialCategoryId = null,
             onNavigateBack = onNavigateBack,
             onAddAccount = onAddAccount,
         )
@@ -143,6 +145,7 @@ private fun TransactionFormRoute(
     editingTransactionId: Long?,
     duplicateFromTransactionId: Long?,
     initialAccountId: Long?,
+    initialCategoryId: Long?,
     onNavigateBack: () -> Unit,
     onAddAccount: () -> Unit,
 ) {
@@ -151,6 +154,7 @@ private fun TransactionFormRoute(
             editingTransactionId = editingTransactionId,
             duplicateFromTransactionId = duplicateFromTransactionId,
             initialAccountId = initialAccountId,
+            initialCategoryId = initialCategoryId,
         ),
     )
     val uiState by formViewModel.uiState.collectAsStateWithLifecycle()

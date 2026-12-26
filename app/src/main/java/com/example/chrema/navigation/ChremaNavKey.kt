@@ -16,6 +16,7 @@ data object TransactionsNavKey : NavKey
 data class AddTransactionNavKey(
     val initialAccountId: Long? = null,
     val duplicateFromTransactionId: Long? = null,
+    val initialCategoryId: Long? = null,
 ) : NavKey
 
 @Serializable
@@ -44,6 +45,21 @@ data object ManageAccountGroupsNavKey : NavKey
 
 @Serializable
 data object BudgetsNavKey : NavKey
+
+@Serializable
+data class AddBudgetNavKey(
+    val initialCategoryId: Long? = null,
+    val initialAmountText: String? = null,
+) : NavKey
+
+@Serializable
+data class EditBudgetNavKey(val budgetId: Long) : NavKey
+
+@Serializable
+data class BudgetDetailNavKey(
+    val budgetId: Long,
+    val yearMonthIso: String? = null,
+) : NavKey
 
 @Serializable
 data object AssetsNavKey : NavKey

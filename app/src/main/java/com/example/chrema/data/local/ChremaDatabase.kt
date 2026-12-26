@@ -11,10 +11,13 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import com.example.chrema.data.local.dao.AccountDao
 import com.example.chrema.data.local.dao.AccountGroupDao
+import com.example.chrema.data.local.dao.BudgetDao
 import com.example.chrema.data.local.dao.TransactionCategoryDao
 import com.example.chrema.data.local.dao.TransactionDao
 import com.example.chrema.data.local.entity.AccountEntity
 import com.example.chrema.data.local.entity.AccountGroupEntity
+import com.example.chrema.data.local.entity.BudgetCategoryCrossRef
+import com.example.chrema.data.local.entity.BudgetEntity
 import com.example.chrema.data.local.entity.TransactionCategoryEntity
 import com.example.chrema.data.local.entity.TransactionEntity
 
@@ -24,8 +27,10 @@ import com.example.chrema.data.local.entity.TransactionEntity
         AccountEntity::class,
         TransactionCategoryEntity::class,
         TransactionEntity::class,
+        BudgetEntity::class,
+        BudgetCategoryCrossRef::class,
     ],
-    version = 4,
+    version = 7,
     exportSchema = true,
 )
 @ColumnTypeConverters(ChremaTypeConverters::class)
@@ -34,6 +39,7 @@ abstract class ChremaDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
     abstract fun transactionCategoryDao(): TransactionCategoryDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun budgetDao(): BudgetDao
 
     companion object {
         private const val DATABASE_NAME = "chrema.db"
@@ -231,6 +237,63 @@ abstract class ChremaDatabase : RoomDatabase() {
             )
         }
 
+        private val MIGRATION_4_5: Migration = Migration(startVersion = 4, endVersion = 5) { connection ->
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `budgets` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `name` TEXT NOT NULL COLLATE NOCASE,
+                    `amount` TEXT NOT NULL,
+                    `period` TEXT NOT NULL,
+                    `rollover_enabled` INTEGER NOT NULL,
+                    `alert_threshold_percent` INTEGER NOT NULL,
+                    `accent_tone` TEXT NOT NULL,
+                    `note` TEXT NOT NULL,
+                    `start_date` INTEGER NOT NULL,
+                    `created_at` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_budgets_created_at` ON `budgets` (`created_at`)",
+            )
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `budget_categories` (
+                    `budget_id` INTEGER NOT NULL,
+                    `category_id` INTEGER NOT NULL,
+                    PRIMARY KEY(`budget_id`, `category_id`),
+                    FOREIGN KEY(`budget_id`) REFERENCES `budgets`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(`category_id`) REFERENCES `transaction_categories`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_budget_categories_budget_id` ON `budget_categories` (`budget_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_budget_categories_category_id` ON `budget_categories` (`category_id`)",
+            )
+        }
+
+        private val MIGRATION_5_6: Migration = Migration(startVersion = 5, endVersion = 6) { connection ->
+            connection.execSQL(
+                "ALTER TABLE `budgets` ADD COLUMN `reset_day` INTEGER NOT NULL DEFAULT 1",
+            )
+            connection.execSQL(
+                "ALTER TABLE `budgets` ADD COLUMN `reset_month` INTEGER NOT NULL DEFAULT 1",
+            )
+            connection.execSQL(
+                "UPDATE `budgets` SET `period` = 'WEEKLY' WHERE `period` = 'BIWEEKLY'",
+            )
+        }
+
+        private val MIGRATION_6_7: Migration = Migration(startVersion = 6, endVersion = 7) { connection ->
+            connection.execSQL(
+                "ALTER TABLE `budgets` ADD COLUMN `custom_accent_color` INTEGER",
+            )
+        }
+
         private val DATABASE_CALLBACK = object : Callback() {
             override suspend fun onCreate(connection: SQLiteConnection) {
                 seedDefaultCategories(connection)
@@ -244,7 +307,14 @@ abstract class ChremaDatabase : RoomDatabase() {
             )
                 .setDriver(AndroidSQLiteDriver())
                 .addCallback(DATABASE_CALLBACK)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                    MIGRATION_6_7,
+                )
                 .build()
     }
 }
