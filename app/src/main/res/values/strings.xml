@@ -88,8 +88,7 @@
     <string name="add_account_name_error_blank">Enter an account name</string>
     <string name="add_account_group_label">Account group</string>
     <string name="add_account_group_placeholder">Optional</string>
-    <string name="add_account_group_none">No group</string>
-    <string name="add_account_group_create_action">Create new group</string>
+    <string name="add_account_group_create_action">New group</string>
     <string name="add_account_balance_label">Available balance</string>
     <string name="add_account_balance_error_invalid">Enter a valid balance</string>
     <string name="add_account_description_label">Description</string>

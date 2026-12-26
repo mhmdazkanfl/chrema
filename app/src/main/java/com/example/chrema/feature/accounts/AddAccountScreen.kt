@@ -1,56 +1,50 @@
 package com.example.chrema.feature.accounts
 
 import android.content.res.Configuration
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorPosition
-import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldLabelPosition
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -58,7 +52,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,7 +65,6 @@ import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.navigation.AddAccountNavKey
 import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.ui.ChremaTopAppBar
-import com.example.chrema.ui.DropdownOptionsScrollColumn
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.util.Locale
@@ -180,8 +172,6 @@ fun AddAccountScreen(
         }
     }
 
-    var isGroupDropdownExpanded by remember { mutableStateOf(value = false) }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -233,19 +223,11 @@ fun AddAccountScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            AccountGroupDropdownField(
+            AccountGroupSelector(
                 groups = uiState.groups,
                 selectedGroup = uiState.selectedGroup,
-                expanded = isGroupDropdownExpanded,
-                onExpandedChange = { isGroupDropdownExpanded = it },
-                onSelectGroup = { groupId ->
-                    isGroupDropdownExpanded = false
-                    onGroupSelected(groupId)
-                },
-                onCreateNewGroup = {
-                    isGroupDropdownExpanded = false
-                    onOpenCreateGroupDialog()
-                },
+                onSelectGroup = onGroupSelected,
+                onCreateNewGroup = onOpenCreateGroupDialog,
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -362,168 +344,115 @@ fun AddAccountScreen(
 }
 
 @Composable
-private fun AccountGroupDropdownField(
+private fun AccountGroupSelector(
     groups: List<AccountGroup>,
     selectedGroup: AccountGroup?,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
     onSelectGroup: (Long?) -> Unit,
     onCreateNewGroup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    val density = LocalDensity.current
-    var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
-    val selectedGroupText = selectedGroup?.name.orEmpty()
-    val groupFieldState = rememberTextFieldState(initialText = selectedGroupText)
-    LaunchedEffect(selectedGroupText) {
-        if (groupFieldState.text.toString() != selectedGroupText) {
-            groupFieldState.setTextAndPlaceCursorAtEnd(selectedGroupText)
-        }
-    }
-
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "groupDropdownChevronRotation",
+    val groupShapes = FilledTonalToggleButtonDefaults
+        .shapesFor(ToggleButtonSize.ExtraSmall)
+        .copy(
+            shape = CircleShape,
+            checkedShape = CircleShape,
+        )
+    val groupColors = FilledTonalToggleButtonDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+    val groupContentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
+        buttonSize = ToggleButtonSize.ExtraSmall,
+    )
+    val addButtonBorderColor = lerp(
+        start = MaterialTheme.colorScheme.outlineVariant,
+        stop = MaterialTheme.colorScheme.primary,
+        fraction = 0.45f,
     )
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = onExpandedChange,
+    Column(
         modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-        OutlinedTextField(
-            state = groupFieldState,
-            readOnly = true,
-            labelPosition = TextFieldLabelPosition.Inside(),
-            label = { Text(text = stringResource(R.string.add_account_group_label)) },
-            placeholder = { Text(text = stringResource(R.string.add_account_group_placeholder)) },
-            trailingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    modifier = Modifier.rotate(chevronRotation),
-                )
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            shape = OutlinedTextFieldDefaults.roundedShape,
-            colors = OutlinedTextFieldDefaults.tonalColors(),
+        Row(
             modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                 .fillMaxWidth()
-                .onSizeChanged { size -> anchorWidthPx = size.width },
-        )
-
-        DropdownMenuPopup(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) },
-            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
-                dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
-                offset = DpOffset(
-                    x = -spacing.dropdownMenuShadowHorizontal,
-                    y = spacing.none,
-                ),
-            ),
-            modifier = Modifier
-                .exposedDropdownSize(matchAnchorWidth = false)
-                .padding(
-                    start = spacing.dropdownMenuShadowHorizontal,
-                    top = spacing.dropdownMenuShadowTop,
-                    end = spacing.dropdownMenuShadowHorizontal,
-                    bottom = spacing.dropdownMenuShadowBottom,
-                ),
+                .padding(horizontal = spacing.xxs),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val selectableCount = groups.size + 1
-            val groupModifier = if (anchorWidthPx > 0) {
-                Modifier.width(with(density) { anchorWidthPx.toDp() })
-            } else {
-                Modifier.fillMaxWidth()
-            }
+            Text(
+                text = stringResource(R.string.add_account_group_label),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.add_account_group_placeholder),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-            DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(index = 0, count = 2),
-                modifier = groupModifier,
-            ) {
-                DropdownOptionsScrollColumn(
-                    modifier = Modifier.fillMaxWidth(),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
+            verticalArrangement = Arrangement.spacedBy(spacing.none),
+        ) {
+            groups.forEach { (id, name) ->
+                val isSelected = selectedGroup?.id == id
+                FilledTonalToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = { checked ->
+                        onSelectGroup(if (checked) id else null)
+                    },
+                    buttonSize = ToggleButtonSize.ExtraSmall,
+                    shapes = groupShapes,
+                    colors = groupColors,
+                    contentPadding = groupContentPadding,
                 ) {
-                    val isNoneSelected = selectedGroup == null
-                    SelectableDropdownMenuItem(
-                        selected = isNoneSelected,
-                        onClick = { onSelectGroup(null) },
-                        text = {
-                            Text(
-                                text = stringResource(R.string.add_account_group_none),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                    Text(
+                        text = name,
+                        style = if (isSelected) {
+                            MaterialTheme.typography.labelLargeEmphasized
+                        } else {
+                            MaterialTheme.typography.labelLarge
                         },
-                        shapes = MenuDefaults.itemShape(index = 0, count = selectableCount),
-                        selectedLeadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                            )
-                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-
-                    groups.forEachIndexed { index, group ->
-                        val isSelected = selectedGroup?.id == group.id
-                        SelectableDropdownMenuItem(
-                            selected = isSelected,
-                            onClick = { onSelectGroup(group.id) },
-                            text = {
-                                Text(
-                                    text = group.name,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            shapes = MenuDefaults.itemShape(
-                                index = index + 1,
-                                count = selectableCount,
-                            ),
-                            selectedLeadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                                )
-                            },
-                        )
-                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
-
-            DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(index = 1, count = 2),
-                modifier = groupModifier,
+            OutlinedButton(
+                onClick = onCreateNewGroup,
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = addButtonBorderColor,
+                ),
+                contentPadding = ButtonDefaults.contentPaddingFor(
+                    buttonHeight = ButtonDefaults.ExtraSmallContainerHeight,
+                    hasStartIcon = true,
+                ),
+                modifier = Modifier.heightIn(min = ButtonDefaults.ExtraSmallContainerHeight),
             ) {
-                DropdownMenuItem(
-                    onClick = onCreateNewGroup,
-                    text = {
-                        Text(
-                            text = stringResource(R.string.add_account_group_create_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    shape = MenuDefaults.standaloneItemShape,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add),
-                            contentDescription = null,
-                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                        )
-                    },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.primary,
-                        leadingIconColor = MaterialTheme.colorScheme.primary,
-                    ),
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
+                )
+                Spacer(modifier = Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
+                Text(
+                    text = stringResource(R.string.add_account_group_create_action),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -546,6 +475,8 @@ private fun AddAccountScreenPreview() {
                     groups = listOf(
                         AccountGroup(id = 1, name = "Bank"),
                         AccountGroup(id = 2, name = "Cash"),
+                        AccountGroup(id = 3, name = "Savings"),
+                        AccountGroup(id = 4, name = "E-Wallet"),
                     ),
                 ),
                 nameState = rememberTextFieldState(initialText = "Main Checking"),
