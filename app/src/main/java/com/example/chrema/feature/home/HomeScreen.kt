@@ -421,7 +421,6 @@ private fun HomeAccountEntryRow(
     onAccountClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isGroup = entry is HomeAccountEntry.Group
     val title = when (entry) {
         is HomeAccountEntry.Group -> entry.group.name
         is HomeAccountEntry.Ungrouped -> entry.account.name
@@ -445,21 +444,6 @@ private fun HomeAccountEntryRow(
             { onAccountClick(entry.account.id) }
         }
     }
-    val badgeContainerColor = if (isGroup) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.secondaryContainer
-    }
-    val badgeContentColor = if (isGroup) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    }
-    val iconRes = if (isGroup) {
-        R.drawable.ic_folder
-    } else {
-        R.drawable.ic_accounts_outlined
-    }
 
     val formattedBalance = remember(balance, locale) {
         formatCurrency(amount = balance, locale = locale)
@@ -476,22 +460,6 @@ private fun HomeAccountEntryRow(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
         contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
-        leadingContent = {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = badgeContainerColor,
-                modifier = Modifier.size(42.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        tint = badgeContentColor,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        },
         supportingContent = supportingLabel?.let { label ->
             {
                 Text(
