@@ -80,22 +80,6 @@ import java.math.BigDecimal
 import java.time.YearMonth
 import java.util.Locale
 
-enum class TransactionSortField(
-    @param:StringRes val labelRes: Int,
-    @param:DrawableRes val iconRes: Int,
-) {
-    DATE(
-        labelRes = R.string.transactions_sort_by_date,
-        iconRes = R.drawable.ic_schedule,
-    ),
-    AMOUNT(
-        labelRes = R.string.transactions_sort_by_amount,
-        iconRes = R.drawable.ic_payments,
-    );
-
-    fun next(): TransactionSortField = entries[(ordinal + 1) % entries.size]
-}
-
 enum class TransactionSortDirection {
     DESCENDING,
     ASCENDING;
@@ -104,6 +88,26 @@ enum class TransactionSortDirection {
         DESCENDING -> ASCENDING
         ASCENDING -> DESCENDING
     }
+}
+
+enum class TransactionSortField(
+    @param:StringRes val labelRes: Int,
+    @param:StringRes val descriptionRes: Int,
+    @param:DrawableRes val iconRes: Int,
+    val defaultDirection: TransactionSortDirection,
+) {
+    DATE(
+        labelRes = R.string.transactions_sort_by_date,
+        descriptionRes = R.string.transactions_sort_by_date_desc,
+        iconRes = R.drawable.ic_schedule,
+        defaultDirection = TransactionSortDirection.DESCENDING,
+    ),
+    AMOUNT(
+        labelRes = R.string.transactions_sort_by_amount,
+        descriptionRes = R.string.transactions_sort_by_amount_desc,
+        iconRes = R.drawable.ic_payments,
+        defaultDirection = TransactionSortDirection.DESCENDING,
+    ),
 }
 
 @Immutable

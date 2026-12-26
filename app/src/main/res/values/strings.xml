@@ -173,10 +173,12 @@
         <item quantity="other">Show %d transactions</item>
     </plurals>
     <string name="transactions_sort_by_date">Date</string>
+    <string name="transactions_sort_by_date_desc">Chronological order</string>
     <string name="transactions_sort_by_amount">Amount</string>
+    <string name="transactions_sort_by_amount_desc">Transaction value</string>
     <string name="transactions_sort_highest_amount">Highest amount</string>
     <string name="transactions_sort_lowest_amount">Lowest amount</string>
-    <string name="transactions_sort_cycle_description">Sort by %1$s. Tap to sort by %2$s</string>
+    <string name="transactions_sort_field_description">Sort by %1$s. Tap to choose sort option</string>
     <string name="transactions_sort_order_newest_description">Sorted newest first. Tap for oldest first</string>
     <string name="transactions_sort_order_oldest_description">Sorted oldest first. Tap for newest first</string>
     <string name="transactions_sort_order_highest_description">Sorted highest amount first. Tap for lowest amount first</string>

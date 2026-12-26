@@ -308,8 +308,17 @@ class TransactionsViewModel(
         }
     }
 
-    fun onCycleSortField() {
-        filterState.update { current -> current.copy(sortField = current.sortField.next()) }
+    fun onSelectSortField(field: TransactionSortField) {
+        filterState.update { current ->
+            if (current.sortField == field) {
+                current
+            } else {
+                current.copy(
+                    sortField = field,
+                    sortDirection = field.defaultDirection,
+                )
+            }
+        }
     }
 
     fun onToggleSortDirection() {
