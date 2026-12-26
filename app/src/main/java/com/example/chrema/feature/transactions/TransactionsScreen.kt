@@ -16,6 +16,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,10 +43,12 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -60,6 +63,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -719,83 +723,170 @@ private fun PeriodNavigatorBar(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
+    val hapticFeedback = LocalHapticFeedback.current
     val periodLabel = formatPeriodLabel(
         filter = dateFilter,
         today = today,
         locale = locale,
     )
     val periodDescription = stringResource(R.string.transactions_change_period, periodLabel)
+    val prevLabel = stringResource(R.string.transactions_previous_month)
+    val nextLabel = stringResource(R.string.transactions_next_month)
     val isMonthMode = dateFilter is PeriodDateFilter.Month
+    val buttonColors = ButtonDefaults.filledTonalButtonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    )
 
-    Row(
-        modifier = modifier,
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
+        modifier = modifier,
     ) {
         if (isMonthMode) {
-            FilledTonalIconButton(
-                onClick = onPreviousMonth,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(40.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_left),
-                    contentDescription = stringResource(R.string.transactions_previous_month),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            customItem(
+                buttonGroupContent = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    FilledTonalButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onPreviousMonth()
+                        },
+                        shapes = ButtonDefaults.shapes(
+                            shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                            pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape,
+                        ),
+                        colors = buttonColors,
+                        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
+                        interactionSource = interactionSource,
+                        modifier = Modifier.animateWidth(
+                            interactionSource = interactionSource,
+                            compressionLimit = spacing.xs,
+                        ),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_left),
+                            contentDescription = prevLabel,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                },
+                menuContent = { state ->
+                    DropdownMenuItem(
+                        text = { Text(text = prevLabel) },
+                        onClick = {
+                            onPreviousMonth()
+                            state.dismiss()
+                        },
+                    )
+                },
+            )
         }
 
-        FilledTonalButton(
-            onClick = onOpenPeriodPicker,
-            shapes = ButtonDefaults.shapes(),
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-            contentPadding = PaddingValues(
-                horizontal = spacing.buttonHorizontal,
-                vertical = spacing.none,
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .height(40.dp)
-                .semantics { contentDescription = periodDescription },
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_calendar_today),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(modifier = Modifier.width(spacing.inlineGap))
-            Text(
-                text = periodLabel,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.width(spacing.microGap))
-            Icon(
-                painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+        customItem(
+            buttonGroupContent = {
+                val interactionSource = remember { MutableInteractionSource() }
+                FilledTonalButton(
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenPeriodPicker()
+                    },
+                    shapes = if (isMonthMode) {
+                        ButtonDefaults.shapes(
+                            shape = ShapeDefaults.Small,
+                            pressedShape = ButtonGroupDefaults.connectedMiddleButtonPressShape,
+                        )
+                    } else {
+                        ButtonDefaults.shapes()
+                    },
+                    colors = buttonColors,
+                    contentPadding = PaddingValues(
+                        horizontal = spacing.buttonHorizontal,
+                        vertical = spacing.none,
+                    ),
+                    interactionSource = interactionSource,
+                    modifier = Modifier
+                        .weight(1f)
+                        .animateWidth(
+                            interactionSource = interactionSource,
+                            compressionLimit = spacing.sm,
+                        )
+                        .semantics { contentDescription = periodDescription },
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_calendar_today),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(spacing.inlineGap))
+                    Text(
+                        text = periodLabel,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(modifier = Modifier.width(spacing.microGap))
+                    Icon(
+                        painter = painterResource(R.drawable.ic_keyboard_arrow_down),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            },
+            menuContent = { state ->
+                DropdownMenuItem(
+                    text = { Text(text = periodLabel) },
+                    onClick = {
+                        onOpenPeriodPicker()
+                        state.dismiss()
+                    },
+                )
+            },
+        )
 
         if (isMonthMode) {
-            FilledTonalIconButton(
-                onClick = onNextMonth,
-                shapes = IconButtonDefaults.shapes(),
-                modifier = Modifier.size(40.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_chevron_right),
-                    contentDescription = stringResource(R.string.transactions_next_month),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            customItem(
+                buttonGroupContent = {
+                    val interactionSource = remember { MutableInteractionSource() }
+                    FilledTonalButton(
+                        onClick = {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onNextMonth()
+                        },
+                        shapes = ButtonDefaults.shapes(
+                            shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                            pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
+                        ),
+                        colors = buttonColors,
+                        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
+                        interactionSource = interactionSource,
+                        modifier = Modifier.animateWidth(
+                            interactionSource = interactionSource,
+                            compressionLimit = spacing.xs,
+                        ),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_chevron_right),
+                            contentDescription = nextLabel,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                },
+                menuContent = { state ->
+                    DropdownMenuItem(
+                        text = { Text(text = nextLabel) },
+                        onClick = {
+                            onNextMonth()
+                            state.dismiss()
+                        },
+                    )
+                },
+            )
         }
     }
 }
