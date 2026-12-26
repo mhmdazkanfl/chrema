@@ -4,21 +4,23 @@ import android.content.res.Configuration
 import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -34,7 +36,6 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -49,6 +50,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -380,12 +382,12 @@ fun AddTransactionScreen(
                 }
             }
 
-            // Category Selection (Text-only dropdown like Account Group)
+            // Category Selection
             if (uiState.type != TransactionType.TRANSFER) {
-                TransactionCategoryDropdownField(
+                TransactionCategorySelector(
+                    type = uiState.type,
                     categories = uiState.availableCategories,
                     selectedCategory = uiState.selectedCategory,
-                    textFieldColors = textFieldColors,
                     onSelectCategory = onCategorySelected,
                     onCreateNewCategory = onOpenCreateCategoryDialog,
                     modifier = Modifier.fillMaxWidth(),
@@ -738,176 +740,136 @@ private fun HeroAmountCard(
 }
 
 @Composable
-private fun TransactionCategoryDropdownField(
+private fun TransactionCategorySelector(
+    type: TransactionType,
     categories: List<TransactionCategory>,
     selectedCategory: TransactionCategory?,
-    textFieldColors: TextFieldColors,
     onSelectCategory: (Long?) -> Unit,
     onCreateNewCategory: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    val density = LocalDensity.current
-    var anchorWidthPx by remember { mutableIntStateOf(value = 0) }
-    var expanded by remember { mutableStateOf(value = false) }
-    val selectedCategoryText = selectedCategory?.name.orEmpty()
-    val categoryFieldState = rememberTextFieldState(initialText = selectedCategoryText)
-    LaunchedEffect(selectedCategoryText) {
-        if (categoryFieldState.text.toString() != selectedCategoryText) {
-            categoryFieldState.setTextAndPlaceCursorAtEnd(selectedCategoryText)
-        }
-    }
-
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "categoryDropdownChevronRotation",
+    val checkedContainerColor by animateColorAsState(
+        targetValue = transactionTypeContainerColor(type),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "categoryCheckedContainerColor",
+    )
+    val checkedContentColor by animateColorAsState(
+        targetValue = transactionTypeOnContainerColor(type),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "categoryCheckedContentColor",
+    )
+    val accentColor by animateColorAsState(
+        targetValue = transactionTypeAccentColor(type),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "categoryAddActionAccentColor",
+    )
+    val addButtonBorderColor by animateColorAsState(
+        targetValue = lerp(
+            start = MaterialTheme.colorScheme.outlineVariant,
+            stop = transactionTypeAccentColor(type),
+            fraction = 0.45f,
+        ),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "categoryAddActionBorderColor",
     )
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
-        modifier = modifier,
-    ) {
-        OutlinedTextField(
-            state = categoryFieldState,
-            readOnly = true,
-            labelPosition = TextFieldLabelPosition.Inside(),
-            label = { Text(text = stringResource(R.string.add_transaction_category_label)) },
-            placeholder = {
-                Text(text = stringResource(R.string.add_transaction_category_placeholder))
-            },
-            colors = textFieldColors,
-            trailingIcon = {
-                Icon(
-                    painter = painterResource(R.drawable.ic_keyboard_arrow_down),
-                    contentDescription = null,
-                    modifier = Modifier.rotate(chevronRotation),
-                )
-            },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            shape = OutlinedTextFieldDefaults.roundedShape,
-            modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-                .fillMaxWidth()
-                .onSizeChanged { size -> anchorWidthPx = size.width },
+    val categoryShapes = FilledTonalToggleButtonDefaults
+        .shapesFor(ToggleButtonSize.ExtraSmall)
+        .copy(
+            shape = CircleShape,
+            checkedShape = CircleShape,
         )
+    val categoryColors = FilledTonalToggleButtonDefaults.colors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        checkedContainerColor = checkedContainerColor,
+        checkedContentColor = checkedContentColor,
+    )
+    val categoryContentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
+        buttonSize = ToggleButtonSize.ExtraSmall,
+    )
 
-        DropdownMenuPopup(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(
-                dropdownMenuAnchorPosition = MenuAnchorPosition.Below,
-                offset = DpOffset(
-                    x = -spacing.dropdownMenuShadowHorizontal,
-                    y = spacing.none,
-                ),
-            ),
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Row(
             modifier = Modifier
-                .exposedDropdownSize(matchAnchorWidth = false)
-                .padding(
-                    start = spacing.dropdownMenuShadowHorizontal,
-                    top = spacing.dropdownMenuShadowTop,
-                    end = spacing.dropdownMenuShadowHorizontal,
-                    bottom = spacing.dropdownMenuShadowBottom,
-                ),
+                .fillMaxWidth()
+                .padding(horizontal = spacing.xxs),
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val optionCount = categories.size + 1
-            val groupModifier = if (anchorWidthPx > 0) {
-                Modifier.width(with(density) { anchorWidthPx.toDp() })
-            } else {
-                Modifier.fillMaxWidth()
-            }
+            Text(
+                text = stringResource(R.string.add_transaction_category_label),
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.add_transaction_category_placeholder),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
-            DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(index = 0, count = 2),
-                modifier = groupModifier,
-            ) {
-                DropdownOptionsScrollColumn(
-                    modifier = Modifier.fillMaxWidth(),
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
+            verticalArrangement = Arrangement.spacedBy(spacing.none),
+        ) {
+            categories.forEach { (id, name) ->
+                val isSelected = selectedCategory?.id == id
+                FilledTonalToggleButton(
+                    checked = isSelected,
+                    onCheckedChange = { checked ->
+                        onSelectCategory(if (checked) id else null)
+                    },
+                    buttonSize = ToggleButtonSize.ExtraSmall,
+                    shapes = categoryShapes,
+                    colors = categoryColors,
+                    contentPadding = categoryContentPadding,
                 ) {
-                    val isNoneSelected = selectedCategory == null
-                    SelectableDropdownMenuItem(
-                        selected = isNoneSelected,
-                        onClick = {
-                            expanded = false
-                            onSelectCategory(null)
+                    Text(
+                        text = name,
+                        style = if (isSelected) {
+                            MaterialTheme.typography.labelLargeEmphasized
+                        } else {
+                            MaterialTheme.typography.labelLarge
                         },
-                        text = {
-                            Text(
-                                text = stringResource(R.string.add_transaction_category_none),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        shapes = MenuDefaults.itemShape(index = 0, count = optionCount),
-                        selectedLeadingIcon = {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                            )
-                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-
-                    categories.forEachIndexed { index, category ->
-                        val isSelected = selectedCategory?.id == category.id
-                        SelectableDropdownMenuItem(
-                            selected = isSelected,
-                            onClick = {
-                                expanded = false
-                                onSelectCategory(category.id)
-                            },
-                            text = {
-                                Text(
-                                    text = category.name,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            shapes = MenuDefaults.itemShape(index = index + 1, count = optionCount),
-                            selectedLeadingIcon = {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                                )
-                            },
-                        )
-                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(MenuDefaults.GroupSpacing))
-
-            DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(index = 1, count = 2),
-                modifier = groupModifier,
+            OutlinedButton(
+                onClick = onCreateNewCategory,
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = accentColor,
+                ),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = addButtonBorderColor,
+                ),
+                contentPadding = ButtonDefaults.contentPaddingFor(
+                    buttonHeight = ButtonDefaults.ExtraSmallContainerHeight,
+                    hasStartIcon = true,
+                ),
+                modifier = Modifier.heightIn(min = ButtonDefaults.ExtraSmallContainerHeight),
             ) {
-                DropdownMenuItem(
-                    onClick = {
-                        expanded = false
-                        onCreateNewCategory()
-                    },
-                    text = {
-                        Text(
-                            text = stringResource(R.string.add_transaction_category_create_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    },
-                    shape = MenuDefaults.standaloneItemShape,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_add),
-                            contentDescription = null,
-                            modifier = Modifier.size(MenuDefaults.LeadingIconSize),
-                        )
-                    },
-                    colors = MenuDefaults.itemColors(
-                        textColor = MaterialTheme.colorScheme.primary,
-                        leadingIconColor = MaterialTheme.colorScheme.primary,
-                    ),
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.ExtraSmallIconSize),
+                )
+                Spacer(modifier = Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
+                Text(
+                    text = stringResource(R.string.add_transaction_category_create_action),
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1165,6 +1127,10 @@ private fun AddTransactionScreenPreview() {
                     availableCategories = listOf(
                         TransactionCategory(1, "Food & Dining", TransactionType.EXPENSE),
                         TransactionCategory(2, "Groceries", TransactionType.EXPENSE),
+                        TransactionCategory(3, "Transport", TransactionType.EXPENSE),
+                        TransactionCategory(4, "Shopping", TransactionType.EXPENSE),
+                        TransactionCategory(5, "Bills & Utilities", TransactionType.EXPENSE),
+                        TransactionCategory(6, "Entertainment", TransactionType.EXPENSE),
                     ),
                 ),
                 amountState = rememberTextFieldState(initialText = "24.50"),

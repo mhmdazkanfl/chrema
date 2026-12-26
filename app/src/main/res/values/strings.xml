@@ -230,8 +230,7 @@
     <string name="add_transaction_amount_error_invalid">Enter an amount greater than zero</string>
     <string name="add_transaction_category_label">Category</string>
     <string name="add_transaction_category_placeholder">Optional</string>
-    <string name="add_transaction_category_none">No category</string>
-    <string name="add_transaction_category_create_action">Create new category</string>
+    <string name="add_transaction_category_create_action">New category</string>
     <string name="add_transaction_account_label">Account</string>
     <string name="add_transaction_from_account_label">From account</string>
     <string name="add_transaction_to_account_label">To account</string>
