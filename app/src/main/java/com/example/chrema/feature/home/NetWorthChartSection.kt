@@ -1,6 +1,14 @@
 package com.example.chrema.feature.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -23,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
@@ -45,10 +54,16 @@ private val WIDE_CHART_HEIGHT = 268.dp
 
 @Immutable
 private data class NetWorthReadoutValues(
-    val activeAmount: BigDecimal,
     val deltaAmount: BigDecimal,
     val changePercent: Double?,
     val isNegativeTrend: Boolean,
+)
+
+@Immutable
+private data class NetWorthDeltaSnapshot(
+    val range: NetWorthRange,
+    val baselineAmount: BigDecimal,
+    val latestAmount: BigDecimal,
 )
 
 @Composable
@@ -98,20 +113,23 @@ fun NetWorthChartSection(
         return
     }
 
-    val scrubbedIndexState = remember(points) { mutableIntStateOf(NO_SCRUB_INDEX) }
+    val scrubbedIndexState = remember(points, selectedRange) { mutableIntStateOf(NO_SCRUB_INDEX) }
     val baselineAmount = points.first().amount
     val latestAmount = points.last().amount
     val isOverallNegative = latestAmount < baselineAmount
 
-    val targetLineColor = if (isOverallNegative) {
-        ChremaThemeDefaults.extendedColors.expense
-    } else {
-        MaterialTheme.colorScheme.primary
-    }
+    val positiveLineColor = MaterialTheme.colorScheme.primary
+    val negativeLineColor = ChremaThemeDefaults.extendedColors.expense
+    val targetLineColor = if (isOverallNegative) negativeLineColor else positiveLineColor
     val lineColorState = animateColorAsState(
         targetValue = targetLineColor,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "netWorthLineColor",
+    )
+    val negativeTrendProgressState = animateFloatAsState(
+        targetValue = if (isOverallNegative) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "netWorthNegativeTrendProgress",
     )
 
     val axisLabelStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
@@ -197,7 +215,9 @@ fun NetWorthChartSection(
             zeroLabel = zeroLabel,
             selectedIndexProvider = { scrubbedIndexState.intValue },
             lineColorProvider = { lineColorState.value },
-            targetLineColor = targetLineColor,
+            negativeTrendProgressProvider = { negativeTrendProgressState.value },
+            positiveLineColor = positiveLineColor,
+            negativeLineColor = negativeLineColor,
             pointBorderColor = MaterialTheme.colorScheme.surface,
             gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
             zeroLineColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f),
@@ -214,6 +234,7 @@ fun NetWorthChartSection(
         Spacer(modifier = Modifier.height(spacing.compactGap))
 
         NetWorthAxisTickRow(
+            selectedRange = selectedRange,
             axisTicks = axisTicks,
             selectedIndexProvider = { scrubbedIndexState.intValue },
             lineColorProvider = { lineColorState.value },
@@ -247,6 +268,7 @@ private fun NetWorthHeaderReadout(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
+    val motionScheme = MaterialTheme.motionScheme
     val rawIndex = selectedIndexProvider()
     val isScrubbing = rawIndex != NO_SCRUB_INDEX
     val activePoint = if (isScrubbing) {
@@ -254,50 +276,15 @@ private fun NetWorthHeaderReadout(
     } else {
         points.last()
     }
-    val baselineAmount = points.first().amount
-
-    val values = remember(baselineAmount, activePoint.amount) {
-        val delta = activePoint.amount.subtract(baselineAmount)
-        NetWorthReadoutValues(
-            activeAmount = activePoint.amount,
-            deltaAmount = delta,
-            changePercent = calculateNetWorthChangePercent(baselineAmount, activePoint.amount),
-            isNegativeTrend = delta < BigDecimal.ZERO,
+    val formattedActive = remember(activePoint.amount, locale) {
+        formatCurrency(activePoint.amount, locale)
+    }
+    val deltaSnapshot = remember(selectedRange, points) {
+        NetWorthDeltaSnapshot(
+            range = selectedRange,
+            baselineAmount = points.first().amount,
+            latestAmount = points.last().amount,
         )
-    }
-
-    val deltaColor = animateColorAsState(
-        targetValue = if (values.isNegativeTrend) {
-            ChremaThemeDefaults.extendedColors.expense
-        } else {
-            ChremaThemeDefaults.extendedColors.income
-        },
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "netWorthDeltaColor",
-    )
-
-    val formattedActive = remember(values.activeAmount, locale) {
-        formatCurrency(values.activeAmount, locale)
-    }
-    val formattedDelta = remember(values.deltaAmount, locale) {
-        formatSignedCurrency(values.deltaAmount, locale)
-    }
-    val formattedPercent = remember(values.changePercent, locale) {
-        values.changePercent?.let { formatSignedPercent(it, locale) }
-    }
-    val deltaDisplayText = when {
-        !isBalanceVisible -> formattedPercent
-        formattedPercent != null -> stringResource(
-            R.string.home_net_worth_delta_with_percent,
-            formattedDelta,
-            formattedPercent,
-        )
-        else -> formattedDelta
-    }
-    val periodOrDateText = if (isScrubbing) {
-        formatDateSkeleton(activePoint.date, "yMMMd", locale)
-    } else {
-        stringResource(selectedRange.periodLabelRes)
     }
 
     Column(
@@ -320,37 +307,105 @@ private fun NetWorthHeaderReadout(
             label = "netWorthValueVisibility",
         )
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(spacing.compactGap),
-            verticalArrangement = Arrangement.Center,
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (deltaDisplayText != null) {
+        AnimatedContent(
+            targetState = deltaSnapshot,
+            contentKey = { it.range },
+            transitionSpec = {
+                val isExpanding = targetState.range.ordinal > initialState.range.ordinal
+                val spatial = motionScheme.fastSpatialSpec<IntOffset>()
+                val effects = motionScheme.fastEffectsSpec<Float>()
+                val enterOffset: (Int) -> Int = { width -> if (isExpanding) width / 5 else -width / 5 }
+                val exitOffset: (Int) -> Int = { width -> if (isExpanding) -width / 5 else width / 5 }
+                (slideInHorizontally(animationSpec = spatial, initialOffsetX = enterOffset) +
+                    fadeIn(animationSpec = effects))
+                    .togetherWith(
+                        slideOutHorizontally(animationSpec = spatial, targetOffsetX = exitOffset) +
+                            fadeOut(animationSpec = effects),
+                    )
+                    .using(SizeTransform(clip = false))
+            },
+            label = "netWorthRangeDelta",
+            modifier = Modifier.fillMaxWidth(),
+        ) { snapshot ->
+            val isActiveRange = snapshot.range == selectedRange
+            val snapshotScrubIndex = if (isActiveRange) selectedIndexProvider() else NO_SCRUB_INDEX
+            val isSnapshotScrubbing = isActiveRange && (snapshotScrubIndex != NO_SCRUB_INDEX)
+            val snapshotPoint = if (isSnapshotScrubbing) {
+                points[snapshotScrubIndex.coerceIn(0, points.lastIndex)]
+            } else {
+                null
+            }
+            val effectiveAmount = snapshotPoint?.amount ?: snapshot.latestAmount
+            val values = remember(snapshot.baselineAmount, effectiveAmount) {
+                val delta = effectiveAmount.subtract(snapshot.baselineAmount)
+                NetWorthReadoutValues(
+                    deltaAmount = delta,
+                    changePercent = calculateNetWorthChangePercent(snapshot.baselineAmount, effectiveAmount),
+                    isNegativeTrend = delta < BigDecimal.ZERO,
+                )
+            }
+            val deltaColor = animateColorAsState(
+                targetValue = if (values.isNegativeTrend) {
+                    ChremaThemeDefaults.extendedColors.expense
+                } else {
+                    ChremaThemeDefaults.extendedColors.income
+                },
+                animationSpec = motionScheme.defaultEffectsSpec(),
+                label = "netWorthDeltaColor",
+            )
+            val formattedDelta = remember(values.deltaAmount, locale) {
+                formatSignedCurrency(values.deltaAmount, locale)
+            }
+            val formattedPercent = remember(values.changePercent, locale) {
+                values.changePercent?.let { formatSignedPercent(it, locale) }
+            }
+            val deltaDisplayText = when {
+                !isBalanceVisible -> formattedPercent
+                formattedPercent != null -> stringResource(
+                    R.string.home_net_worth_delta_with_percent,
+                    formattedDelta,
+                    formattedPercent,
+                )
+                else -> formattedDelta
+            }
+            val periodOrDateText = if (snapshotPoint != null) {
+                formatDateSkeleton(snapshotPoint.date, "yMMMd", locale)
+            } else {
+                stringResource(snapshot.range.periodLabelRes)
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(spacing.compactGap),
+                verticalArrangement = Arrangement.Center,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (deltaDisplayText != null) {
+                    Text(
+                        text = deltaDisplayText,
+                        style = MaterialTheme.typography.labelLargeEmphasized.copy(fontFeatureSettings = "tnum"),
+                        color = deltaColor.value,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "•",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
                 Text(
-                    text = deltaDisplayText,
-                    style = MaterialTheme.typography.labelLargeEmphasized.copy(fontFeatureSettings = "tnum"),
-                    color = deltaColor.value,
+                    text = periodOrDateText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = if (isSnapshotScrubbing) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = "•",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
             }
-            Text(
-                text = periodOrDateText,
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                color = if (isScrubbing) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

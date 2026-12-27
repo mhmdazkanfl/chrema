@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
@@ -22,11 +23,11 @@ import androidx.compose.ui.unit.dp
 import com.example.chrema.ui.chart.NO_SCRUB_INDEX
 import com.example.chrema.ui.chart.chartScrubPointerInput
 import com.example.chrema.ui.chart.drawCachedPinnedLabel
-import com.example.chrema.ui.chart.drawCachedSeriesWithFill
 import com.example.chrema.ui.chart.populateMonotoneCubicPath
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 
 private const val MAX_STATIC_DOT_POINTS = 12
+private const val FILL_ALPHA_EPSILON = 0.001f
 
 @Composable
 internal fun NetWorthLineChartCanvas(
@@ -36,7 +37,9 @@ internal fun NetWorthLineChartCanvas(
     zeroLabel: String,
     selectedIndexProvider: () -> Int,
     lineColorProvider: () -> Color,
-    targetLineColor: Color,
+    negativeTrendProgressProvider: () -> Float,
+    positiveLineColor: Color,
+    negativeLineColor: Color,
     pointBorderColor: Color,
     gridColor: Color,
     zeroLineColor: Color,
@@ -60,8 +63,12 @@ internal fun NetWorthLineChartCanvas(
     val labelBackdropPadY = spacing.xxs / 2
     val textMeasurer = rememberTextMeasurer()
 
+    val morphState = rememberNetWorthChartMorphState(yDomain = yDomain)
     val linePath = remember { Path() }
     val fillPath = remember { Path() }
+    val morphLinePath = remember { Path() }
+    val morphFillPath = remember { Path() }
+    val morphYs = remember { FloatArray(NET_WORTH_MORPH_SAMPLE_COUNT) }
     val pointCount = yDomain.normalizedValues.size
 
     Spacer(
@@ -100,6 +107,9 @@ internal fun NetWorthLineChartCanvas(
                 val ys = FloatArray(normalized.size) { index ->
                     plotBottom - (normalized[index] * plotHeight)
                 }
+                val morphXs = FloatArray(NET_WORTH_MORPH_SAMPLE_COUNT) { index ->
+                    plotLeft + (plotWidth * (index.toFloat() / (NET_WORTH_MORPH_SAMPLE_COUNT - 1)))
+                }
 
                 if (normalized.size > 1) {
                     populateMonotoneCubicPath(xs = xs, ys = ys, pointCount = normalized.size, targetPath = linePath)
@@ -110,21 +120,29 @@ internal fun NetWorthLineChartCanvas(
                     fillPath.close()
                 }
 
-                val activeFillBrush = Brush.verticalGradient(
-                    colors = listOf(targetLineColor.copy(alpha = 0.22f), Color.Transparent),
+                val positiveActiveFillBrush = Brush.verticalGradient(
+                    colors = listOf(positiveLineColor.copy(alpha = 0.22f), Color.Transparent),
                     startY = plotTop,
                     endY = plotBottom,
                 )
-                val dimFillBrush = Brush.verticalGradient(
-                    colors = listOf(targetLineColor.copy(alpha = 0.06f), Color.Transparent),
+                val negativeActiveFillBrush = Brush.verticalGradient(
+                    colors = listOf(negativeLineColor.copy(alpha = 0.22f), Color.Transparent),
+                    startY = plotTop,
+                    endY = plotBottom,
+                )
+                val positiveDimFillBrush = Brush.verticalGradient(
+                    colors = listOf(positiveLineColor.copy(alpha = 0.06f), Color.Transparent),
+                    startY = plotTop,
+                    endY = plotBottom,
+                )
+                val negativeDimFillBrush = Brush.verticalGradient(
+                    colors = listOf(negativeLineColor.copy(alpha = 0.06f), Color.Transparent),
                     startY = plotTop,
                     endY = plotBottom,
                 )
 
                 val styledLabel = labelStyle.copy(color = labelColor)
-                val zeroLayout = yDomain.zeroFraction?.let {
-                    textMeasurer.measure(text = zeroLabel, style = styledLabel)
-                }
+                val zeroLayout = textMeasurer.measure(text = zeroLabel, style = styledLabel)
                 val highLayout = highLabel?.let {
                     textMeasurer.measure(text = it, style = styledLabel)
                 }
@@ -132,8 +150,13 @@ internal fun NetWorthLineChartCanvas(
                     textMeasurer.measure(text = it, style = styledLabel)
                 }
 
+                val pointDenom = (normalized.size - 1).coerceAtLeast(1).toFloat()
+                val peakFraction = if (normalized.size <= 1) 0.5f else yDomain.peakIndex / pointDenom
+                val troughFraction = if (normalized.size <= 1) 0.5f else yDomain.troughIndex / pointDenom
+
                 val horizontalLabelInset = horizontalContentPadding.toPx()
                 val labelGapPx = labelGapDp.toPx()
+                val labelFloatOffsetPx = 6.dp.toPx()
                 val zeroLabelGapPx = zeroLabelGapDp.toPx()
                 val padXPx = labelBackdropPadX.toPx()
                 val padYPx = labelBackdropPadY.toPx()
@@ -150,13 +173,16 @@ internal fun NetWorthLineChartCanvas(
 
                     val rawSelected = selectedIndexProvider()
                     val isScrubbing = rawSelected != NO_SCRUB_INDEX
+                    val isMorphing = morphState.isMorphing && !isScrubbing
+                    val morphProgress = if (isMorphing) morphState.morphProgress else 1f
+                    val effectsAlpha = if (isMorphing) morphState.effectsAlpha else 1f
+                    val negProgress = negativeTrendProgressProvider().coerceIn(0f, 1f)
+
                     val highlightedIndex = if (isScrubbing) {
                         rawSelected.coerceIn(0, xs.lastIndex)
                     } else {
                         xs.lastIndex
                     }
-                    val highlightX = xs[highlightedIndex]
-                    val highlightY = ys[highlightedIndex]
                     val lineColor = lineColorProvider()
 
                     // Background horizontal guide lines
@@ -171,12 +197,23 @@ internal fun NetWorthLineChartCanvas(
                         )
                     }
 
-                    // Zero baseline whenever net worth crosses 0
-                    val zeroFraction = yDomain.zeroFraction
-                    if ((zeroFraction != null) && (zeroLayout != null)) {
+                    // Zero baseline whenever net worth crosses 0 (with morph glide & fade)
+                    val zeroFraction = if (isMorphing) {
+                        morphState.resolveZeroFraction(morphProgress)
+                    } else {
+                        yDomain.zeroFraction
+                    }
+                    val zeroAlpha = if (isMorphing) {
+                        morphState.resolveZeroAlpha(effectsAlpha)
+                    } else if (zeroFraction != null) {
+                        1f
+                    } else {
+                        0f
+                    }
+                    if ((zeroFraction != null) && (zeroAlpha > FILL_ALPHA_EPSILON)) {
                         val zeroY = plotBottom - (zeroFraction * plotHeight)
                         drawLine(
-                            color = zeroLineColor,
+                            color = zeroLineColor.copy(alpha = zeroLineColor.alpha * zeroAlpha),
                             start = Offset(0f, zeroY),
                             end = Offset(size.width, zeroY),
                             strokeWidth = zeroStrokePx,
@@ -187,49 +224,106 @@ internal fun NetWorthLineChartCanvas(
                         drawText(
                             textLayoutResult = zeroLayout,
                             topLeft = Offset(x = horizontalLabelInset, y = zeroLabelY),
+                            alpha = zeroAlpha,
                         )
                     }
 
-                    if (xs.size > 1) {
+                    if (isMorphing) {
+                        morphState.populateMorphedYs(
+                            plotBottom = plotBottom,
+                            plotHeight = plotHeight,
+                            progress = morphProgress,
+                            outYs = morphYs,
+                        )
+                        populateSampledPaths(
+                            xs = morphXs,
+                            ys = morphYs,
+                            plotBottom = plotBottom,
+                            linePath = morphLinePath,
+                            fillPath = morphFillPath,
+                        )
+                        drawBlendedSeries(
+                            linePath = morphLinePath,
+                            fillPath = morphFillPath,
+                            positiveFillBrush = positiveActiveFillBrush,
+                            negativeFillBrush = negativeActiveFillBrush,
+                            negativeProgress = negProgress,
+                            lineColor = lineColor,
+                            stroke = lineStroke,
+                        )
+                    } else if (xs.size > 1) {
+                        val highlightX = xs[highlightedIndex]
                         if (isScrubbing) {
                             clipRect(right = highlightX) {
-                                drawCachedSeriesWithFill(
+                                drawBlendedSeries(
                                     linePath = linePath,
                                     fillPath = fillPath,
-                                    fillBrush = activeFillBrush,
+                                    positiveFillBrush = positiveActiveFillBrush,
+                                    negativeFillBrush = negativeActiveFillBrush,
+                                    negativeProgress = negProgress,
                                     lineColor = lineColor,
                                     stroke = lineStroke,
                                 )
                             }
                             clipRect(left = highlightX) {
-                                drawCachedSeriesWithFill(
+                                drawBlendedSeries(
                                     linePath = linePath,
                                     fillPath = fillPath,
-                                    fillBrush = dimFillBrush,
+                                    positiveFillBrush = positiveDimFillBrush,
+                                    negativeFillBrush = negativeDimFillBrush,
+                                    negativeProgress = negProgress,
                                     lineColor = lineColor.copy(alpha = 0.28f),
                                     stroke = lineStroke,
                                 )
                             }
                         } else {
-                            drawCachedSeriesWithFill(
+                            drawBlendedSeries(
                                 linePath = linePath,
                                 fillPath = fillPath,
-                                fillBrush = activeFillBrush,
+                                positiveFillBrush = positiveActiveFillBrush,
+                                negativeFillBrush = negativeActiveFillBrush,
+                                negativeProgress = negProgress,
                                 lineColor = lineColor,
                                 stroke = lineStroke,
                             )
                         }
                     }
 
-                    if (xs.size <= MAX_STATIC_DOT_POINTS) {
+                    if ((xs.size <= MAX_STATIC_DOT_POINTS) && (effectsAlpha > FILL_ALPHA_EPSILON)) {
                         for (index in xs.indices) {
                             if (index != highlightedIndex) {
-                                val dotAlpha = if (isScrubbing && (index > highlightedIndex)) 0.28f else 0.78f
-                                val center = Offset(xs[index], ys[index])
-                                drawCircle(color = pointBorderColor, radius = stepDotHaloRadius, center = center)
-                                drawCircle(color = lineColor.copy(alpha = dotAlpha), radius = stepDotRadius, center = center)
+                                val baseAlpha = if (isScrubbing && (index > highlightedIndex)) 0.28f else 0.78f
+                                val dotAlpha = baseAlpha * effectsAlpha
+                                val dotY = if (isMorphing) {
+                                    val fraction = if (xs.size == 1) 0.5f else index / pointDenom
+                                    plotBottom - (morphState.sampleNormalizedAtFraction(fraction, morphProgress) * plotHeight)
+                                } else {
+                                    ys[index]
+                                }
+                                val center = Offset(xs[index], dotY)
+                                drawCircle(
+                                    color = pointBorderColor.copy(alpha = effectsAlpha),
+                                    radius = stepDotHaloRadius,
+                                    center = center,
+                                )
+                                drawCircle(
+                                    color = lineColor.copy(alpha = dotAlpha),
+                                    radius = stepDotRadius,
+                                    center = center,
+                                )
                             }
                         }
+                    }
+
+                    val highlightX = xs[highlightedIndex]
+                    val highlightY = if (isMorphing) {
+                        if (xs.size == 1) {
+                            plotBottom - (morphState.sampleNormalizedAtFraction(0.5f, morphProgress) * plotHeight)
+                        } else {
+                            morphYs[morphYs.lastIndex]
+                        }
+                    } else {
+                        ys[highlightedIndex]
                     }
 
                     if (isScrubbing) {
@@ -251,27 +345,37 @@ internal fun NetWorthLineChartCanvas(
                     drawCircle(color = pointBorderColor, radius = anchorBorderRadius, center = highlightCenter)
                     drawCircle(color = lineColor, radius = anchorDotRadius, center = highlightCenter)
 
+                    val floatOffset = if (isMorphing) (1f - effectsAlpha) * labelFloatOffsetPx else 0f
                     if (highLayout != null) {
                         val peakX = xs[yDomain.peakIndex]
-                        val peakY = ys[yDomain.peakIndex]
+                        val peakY = if (isMorphing) {
+                            plotBottom - (morphState.sampleNormalizedAtFraction(peakFraction, morphProgress) * plotHeight)
+                        } else {
+                            ys[yDomain.peakIndex]
+                        }
                         val labelX = (peakX - (highLayout.size.width / 2f))
                             .coerceIn(horizontalLabelInset, (size.width - horizontalLabelInset - highLayout.size.width).coerceAtLeast(horizontalLabelInset))
                         drawCachedPinnedLabel(
                             layoutResult = highLayout,
                             backdropColor = pointBorderColor,
                             x = labelX,
-                            anchorY = peakY - labelGapPx,
+                            anchorY = peakY - labelGapPx - floatOffset,
                             backdropPadX = padXPx,
                             backdropPadY = padYPx,
                             cornerRadiusPx = labelCornerPx,
+                            alpha = effectsAlpha,
                         )
                     }
                     if (lowLayout != null) {
                         val troughX = xs[yDomain.troughIndex]
-                        val troughY = ys[yDomain.troughIndex]
+                        val troughY = if (isMorphing) {
+                            plotBottom - (morphState.sampleNormalizedAtFraction(troughFraction, morphProgress) * plotHeight)
+                        } else {
+                            ys[yDomain.troughIndex]
+                        }
                         val labelX = (troughX - (lowLayout.size.width / 2f))
                             .coerceIn(horizontalLabelInset, (size.width - horizontalLabelInset - lowLayout.size.width).coerceAtLeast(horizontalLabelInset))
-                        val anchorY = troughY + labelGapPx + lowLayout.size.height
+                        val anchorY = troughY + labelGapPx + lowLayout.size.height + floatOffset
                         drawCachedPinnedLabel(
                             layoutResult = lowLayout,
                             backdropColor = pointBorderColor,
@@ -280,9 +384,50 @@ internal fun NetWorthLineChartCanvas(
                             backdropPadX = padXPx,
                             backdropPadY = padYPx,
                             cornerRadiusPx = labelCornerPx,
+                            alpha = effectsAlpha,
                         )
                     }
                 }
             },
     )
+}
+
+private fun populateSampledPaths(
+    xs: FloatArray,
+    ys: FloatArray,
+    plotBottom: Float,
+    linePath: Path,
+    fillPath: Path,
+) {
+    linePath.rewind()
+    fillPath.rewind()
+    val count = xs.size
+    if (count < 2) return
+    linePath.moveTo(xs[0], ys[0])
+    for (i in 1 until count) {
+        linePath.lineTo(xs[i], ys[i])
+    }
+    fillPath.addPath(linePath)
+    fillPath.lineTo(xs[count - 1], plotBottom)
+    fillPath.lineTo(xs[0], plotBottom)
+    fillPath.close()
+}
+
+private fun DrawScope.drawBlendedSeries(
+    linePath: Path,
+    fillPath: Path,
+    positiveFillBrush: Brush,
+    negativeFillBrush: Brush,
+    negativeProgress: Float,
+    lineColor: Color,
+    stroke: Stroke,
+) {
+    val positiveAlpha = 1f - negativeProgress
+    if (positiveAlpha > FILL_ALPHA_EPSILON) {
+        drawPath(path = fillPath, brush = positiveFillBrush, alpha = positiveAlpha)
+    }
+    if (negativeProgress > FILL_ALPHA_EPSILON) {
+        drawPath(path = fillPath, brush = negativeFillBrush, alpha = negativeProgress)
+    }
+    drawPath(path = linePath, color = lineColor, style = stroke)
 }

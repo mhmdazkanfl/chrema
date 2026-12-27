@@ -107,14 +107,16 @@ fun DrawScope.drawCachedPinnedLabel(
     backdropPadY: Float,
     cornerRadiusPx: Float,
     backdropAlpha: Float = 0.92f,
+    alpha: Float = 1f,
 ) {
+    if (alpha <= 0.001f) return
     val textWidth = layoutResult.size.width.toFloat()
     val textHeight = layoutResult.size.height.toFloat()
     val maxX = (size.width - textWidth).coerceAtLeast(0f)
     val clampedX = x.coerceIn(0f, maxX)
     val y = (anchorY - textHeight).coerceIn(0f, (size.height - textHeight).coerceAtLeast(0f))
     drawRoundRect(
-        color = backdropColor.copy(alpha = backdropAlpha),
+        color = backdropColor.copy(alpha = backdropAlpha * alpha),
         topLeft = Offset(x = clampedX - backdropPadX, y = y - backdropPadY),
         size = Size(
             width = textWidth + (2f * backdropPadX),
@@ -125,6 +127,7 @@ fun DrawScope.drawCachedPinnedLabel(
     drawText(
         textLayoutResult = layoutResult,
         topLeft = Offset(x = clampedX, y = y),
+        alpha = alpha,
     )
 }
 

@@ -26,7 +26,7 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
 - `feature/home/`
   - `HomeScreen.kt`, `HomeViewModel.kt`, `HomeComponents.kt`, `HomePreviews.kt`
   - `ExpenseIncomeSection.kt`, `ExpenseIncomeCards.kt`
-  - `NetWorthChartSection.kt`, `NetWorthChartControls.kt`, `NetWorthChartCanvas.kt`, `NetWorthSeriesCalculator.kt`
+  - `NetWorthChartSection.kt`, `NetWorthChartControls.kt`, `NetWorthChartCanvas.kt`, `NetWorthChartMorphState.kt`, `NetWorthSeriesCalculator.kt`
 - `feature/accounts/`
   - `AccountsNavigation.kt`
   - `list/` — `AccountsScreen.kt`, `AccountsViewModel.kt`, `AccountsComponents.kt`, `AccountsPreviews.kt`
