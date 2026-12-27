@@ -1,92 +1,16 @@
 package com.example.chrema.data.repository
 
-import androidx.compose.runtime.Immutable
 import com.example.chrema.data.local.dao.TransactionCategoryDao
 import com.example.chrema.data.local.dao.TransactionDao
 import com.example.chrema.data.local.entity.AccountEntity
 import com.example.chrema.data.local.entity.TransactionCategoryEntity
 import com.example.chrema.data.local.entity.TransactionEntity
 import com.example.chrema.data.local.model.TransactionWithAccounts
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
-import java.math.BigDecimal
-
-enum class TransactionType {
-    EXPENSE,
-    INCOME,
-    TRANSFER,
-}
-
-@Immutable
-data class TransactionCategory(
-    val id: Long,
-    val name: String,
-    val type: TransactionType,
-)
-
-@Immutable
-data class TransactionCategoryWithCount(
-    val category: TransactionCategory,
-    val transactionCount: Int,
-)
-
-sealed interface CreateTransactionCategoryResult {
-    data class Success(val category: TransactionCategory) : CreateTransactionCategoryResult
-    data object BlankName : CreateTransactionCategoryResult
-    data object DuplicateName : CreateTransactionCategoryResult
-}
-
-sealed interface RenameTransactionCategoryResult {
-    data object Success : RenameTransactionCategoryResult
-    data object BlankName : RenameTransactionCategoryResult
-    data object DuplicateName : RenameTransactionCategoryResult
-}
-
-@Immutable
-data class TransactionAccountRef(
-    val id: Long,
-    val name: String,
-)
-
-@Immutable
-data class TransactionRecord(
-    val id: Long,
-    val type: TransactionType,
-    val amount: BigDecimal,
-    val title: String,
-    val note: String,
-    val category: TransactionCategory?,
-    val account: TransactionAccountRef,
-    val destinationAccount: TransactionAccountRef?,
-    val occurredAt: Long,
-    val createdAt: Long,
-)
-
-@Immutable
-data class TransactionDraft(
-    val type: TransactionType,
-    val amount: BigDecimal,
-    val title: String,
-    val note: String,
-    val categoryId: Long?,
-    val accountId: Long,
-    val destinationAccountId: Long?,
-    val occurredAt: Long,
-)
-
-@Immutable
-data class DeletedTransactionSnapshot(
-    val id: Long,
-    val type: TransactionType,
-    val amount: BigDecimal,
-    val title: String,
-    val note: String,
-    val categoryId: Long?,
-    val accountId: Long,
-    val destinationAccountId: Long?,
-    val occurredAt: Long,
-    val createdAt: Long,
-)
 
 interface TransactionsRepository {
     fun observeCategories(): Flow<List<TransactionCategory>>
@@ -97,12 +21,21 @@ interface TransactionsRepository {
 
     fun observeTransactions(): Flow<List<TransactionRecord>>
     fun observeTransactionsForAccount(accountId: Long): Flow<List<TransactionRecord>>
+    fun observeRecentTransactionsForAccount(
+        accountId: Long,
+        limit: Int = DEFAULT_RECENT_ACCOUNT_LIMIT,
+    ): Flow<List<TransactionRecord>>
+
     fun observeTransaction(transactionId: Long): Flow<TransactionRecord?>
     suspend fun getTransaction(transactionId: Long): TransactionDraft?
     suspend fun createTransaction(draft: TransactionDraft): Long
     suspend fun updateTransaction(transactionId: Long, draft: TransactionDraft)
     suspend fun deleteTransaction(transactionId: Long): DeletedTransactionSnapshot?
     suspend fun restoreTransaction(snapshot: DeletedTransactionSnapshot): Long
+
+    companion object {
+        const val DEFAULT_RECENT_ACCOUNT_LIMIT = 15
+    }
 }
 
 class OfflineTransactionsRepository(
@@ -111,23 +44,27 @@ class OfflineTransactionsRepository(
 ) : TransactionsRepository {
 
     override fun observeCategories(): Flow<List<TransactionCategory>> =
-        transactionCategoryDao.observeAll().map { entities ->
-            entities.map { entity -> entity.toDomain() }
-        }
+        transactionCategoryDao.observeAll()
+            .map { entities -> entities.map { entity -> entity.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeCategoriesWithCounts(): Flow<List<TransactionCategoryWithCount>> =
-        transactionCategoryDao.observeAllWithCounts().map { rows ->
-            rows.map { row ->
-                TransactionCategoryWithCount(
-                    category = TransactionCategory(
-                        id = row.id,
-                        name = row.name,
-                        type = row.type,
-                    ),
-                    transactionCount = row.transactionCount,
-                )
+        transactionCategoryDao.observeAllWithCounts()
+            .map { rows ->
+                rows.map { row ->
+                    TransactionCategoryWithCount(
+                        category = TransactionCategory(
+                            id = row.id,
+                            name = row.name,
+                            type = row.type,
+                        ),
+                        transactionCount = row.transactionCount,
+                    )
+                }
             }
-        }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override suspend fun createCategory(
         name: String,
@@ -166,11 +103,11 @@ class OfflineTransactionsRepository(
             return RenameTransactionCategoryResult.BlankName
         }
 
-        val target = transactionCategoryDao.getById(categoryId)
-            ?: return RenameTransactionCategoryResult.Success
+        val category = transactionCategoryDao.getById(categoryId)
+            ?: return RenameTransactionCategoryResult.BlankName
         val existing = transactionCategoryDao.findByNameAndType(
             name = trimmedName,
-            type = target.type,
+            type = category.type,
         )
         if ((existing != null) && (existing.id != categoryId)) {
             return RenameTransactionCategoryResult.DuplicateName
@@ -189,19 +126,34 @@ class OfflineTransactionsRepository(
     }
 
     override fun observeTransactions(): Flow<List<TransactionRecord>> =
-        transactionDao.observeAllWithAccounts().map { rows ->
-            rows.map { row -> row.toDomain() }
-        }
+        transactionDao.observeAllWithAccounts()
+            .map { rows -> rows.map { row -> row.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeTransactionsForAccount(accountId: Long): Flow<List<TransactionRecord>> =
-        transactionDao.observeForAccountWithAccounts(accountId).map { rows ->
-            rows.map { row -> row.toDomain() }
-        }
+        transactionDao.observeForAccountWithAccounts(accountId)
+            .map { rows -> rows.map { row -> row.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
+
+    override fun observeRecentTransactionsForAccount(
+        accountId: Long,
+        limit: Int,
+    ): Flow<List<TransactionRecord>> =
+        transactionDao.observeRecentForAccountWithAccounts(
+            accountId = accountId,
+            limit = limit,
+        )
+            .map { rows -> rows.map { row -> row.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeTransaction(transactionId: Long): Flow<TransactionRecord?> =
-        transactionDao.observeWithAccountsById(transactionId).map { row ->
-            row?.toDomain()
-        }
+        transactionDao.observeWithAccountsById(transactionId)
+            .map { row -> row?.toDomain() }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override suspend fun getTransaction(transactionId: Long): TransactionDraft? =
         transactionDao.getById(transactionId)?.let { entity ->

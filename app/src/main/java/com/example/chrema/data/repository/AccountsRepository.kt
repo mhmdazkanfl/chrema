@@ -1,70 +1,16 @@
 package com.example.chrema.data.repository
 
-import androidx.compose.runtime.Immutable
 import com.example.chrema.data.local.dao.AccountDao
 import com.example.chrema.data.local.dao.AccountGroupDao
 import com.example.chrema.data.local.entity.AccountEntity
 import com.example.chrema.data.local.entity.AccountGroupEntity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
-
-@Immutable
-data class AccountGroup(
-    val id: Long,
-    val name: String,
-)
-
-@Immutable
-data class AccountGroupWithCount(
-    val group: AccountGroup,
-    val accountCount: Int,
-)
-
-@Immutable
-data class Account(
-    val id: Long,
-    val groupId: Long?,
-    val name: String,
-    val description: String,
-    val balance: BigDecimal,
-)
-
-@Immutable
-data class AccountDetail(
-    val id: Long,
-    val name: String,
-    val group: AccountGroup?,
-    val description: String,
-    val balance: BigDecimal,
-    val createdAt: Long,
-)
-
-@Immutable
-data class AccountGroupSection(
-    val group: AccountGroup,
-    val accounts: List<Account>,
-    val totalBalance: BigDecimal,
-)
-
-@Immutable
-data class AccountsOverview(
-    val ungroupedAccounts: List<Account> = emptyList(),
-    val groupedSections: List<AccountGroupSection> = emptyList(),
-)
-
-sealed interface CreateAccountGroupResult {
-    data class Success(val group: AccountGroup) : CreateAccountGroupResult
-    data object BlankName : CreateAccountGroupResult
-    data object DuplicateName : CreateAccountGroupResult
-}
-
-sealed interface RenameAccountGroupResult {
-    data object Success : RenameAccountGroupResult
-    data object BlankName : RenameAccountGroupResult
-    data object DuplicateName : RenameAccountGroupResult
-}
 
 interface AccountsRepository {
     fun observeAllAccounts(): Flow<List<Account>>
@@ -98,35 +44,36 @@ class OfflineAccountsRepository(
 ) : AccountsRepository {
 
     override fun observeAllAccounts(): Flow<List<Account>> =
-        accountDao.observeAll().map { entities ->
-            entities.map { entity -> entity.toDomain() }
-        }
+        accountDao.observeAll()
+            .map { entities -> entities.map { entity -> entity.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeAccountGroups(): Flow<List<AccountGroup>> =
-        accountGroupDao.observeAll().map { entities ->
-            entities.map { entity -> entity.toDomain() }
-        }
+        accountGroupDao.observeAll()
+            .map { entities -> entities.map { entity -> entity.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeAccountGroupsWithCounts(): Flow<List<AccountGroupWithCount>> =
-        accountGroupDao.observeGroupsWithAccounts().map { groupsWithAccounts ->
-            groupsWithAccounts.map { (group, accounts) ->
-                AccountGroupWithCount(
-                    group = group.toDomain(),
-                    accountCount = accounts.size,
-                )
+        accountGroupDao.observeAllWithCounts()
+            .map { rows ->
+                rows.map { row ->
+                    AccountGroupWithCount(
+                        group = AccountGroup(id = row.id, name = row.name),
+                        accountCount = row.accountCount,
+                    )
+                }
             }
-        }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeAccountsOverview(): Flow<AccountsOverview> =
         combine(
             accountDao.observeUngrouped(),
             accountGroupDao.observeGroupsWithAccounts(),
         ) { ungroupedEntities, groupsWithAccounts ->
-            val ungroupedAccounts = ungroupedEntities
-                .asSequence()
-                .map { entity -> entity.toDomain() }
-                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { account -> account.name })
-                .toList()
+            val ungroupedAccounts = ungroupedEntities.map { entity -> entity.toDomain() }
 
             val groupedSections = groupsWithAccounts.mapNotNull { (group, accounts) ->
                 if (accounts.isEmpty()) {
@@ -152,20 +99,25 @@ class OfflineAccountsRepository(
                 groupedSections = groupedSections,
             )
         }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeAccountDetail(accountId: Long): Flow<AccountDetail?> =
-        accountDao.observeWithGroup(accountId).map { accountWithGroup ->
-            accountWithGroup?.let { (account, group) ->
-                AccountDetail(
-                    id = account.id,
-                    name = account.name,
-                    group = group?.toDomain(),
-                    description = account.description,
-                    balance = account.balance,
-                    createdAt = account.createdAt,
-                )
+        accountDao.observeWithGroup(accountId)
+            .map { accountWithGroup ->
+                accountWithGroup?.let { (account, group) ->
+                    AccountDetail(
+                        id = account.id,
+                        name = account.name,
+                        group = group?.toDomain(),
+                        description = account.description,
+                        balance = account.balance,
+                        createdAt = account.createdAt,
+                    )
+                }
             }
-        }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override suspend fun getAccount(accountId: Long): Account? =
         accountDao.getById(accountId)?.toDomain()

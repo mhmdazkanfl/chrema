@@ -1,6 +1,10 @@
 package com.example.chrema
 
 import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.chrema.data.local.ChremaDatabase
 import com.example.chrema.data.repository.AccountsRepository
 import com.example.chrema.data.repository.BudgetsRepository
@@ -8,6 +12,8 @@ import com.example.chrema.data.repository.OfflineAccountsRepository
 import com.example.chrema.data.repository.OfflineBudgetsRepository
 import com.example.chrema.data.repository.OfflineTransactionsRepository
 import com.example.chrema.data.repository.TransactionsRepository
+
+const val SHARING_STOP_TIMEOUT_MILLIS = 5_000L
 
 interface AppContainer {
     val accountsRepository: AccountsRepository
@@ -38,5 +44,16 @@ class DefaultAppContainer(context: Context) : AppContainer {
         OfflineBudgetsRepository(
             budgetDao = database.budgetDao(),
         )
+    }
+}
+
+inline fun <reified VM : ViewModel> chremaViewModelFactory(
+    crossinline create: (AppContainer) -> VM,
+): ViewModelProvider.Factory = viewModelFactory {
+    initializer {
+        val application = checkNotNull(
+            this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as? ChremaApplication,
+        )
+        create(application.appContainer)
     }
 }

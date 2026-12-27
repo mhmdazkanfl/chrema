@@ -4,11 +4,9 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.insert
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.runtime.remember
 import java.math.BigDecimal
 import java.text.DecimalFormat
 import java.text.NumberFormat
@@ -29,6 +27,16 @@ data class LocaleCurrencyFormatSpec(
     val groupingSize: Int,
     val maxFractionDigits: Int,
 ) {
+    val zeroPlaceholder: String
+        get() = if (maxFractionDigits > 0) {
+            "0${decimalSeparator}${"0".repeat(maxFractionDigits)}"
+        } else {
+            "0"
+        }
+
+    val isPrefixCurrency: Boolean
+        get() = positivePrefix.contains(currencySymbol) && currencySymbol.isNotEmpty()
+
     companion object {
         fun forLocale(locale: Locale): LocaleCurrencyFormatSpec {
             val hasCountry = locale.country.isNotEmpty()
@@ -66,26 +74,54 @@ data class LocaleCurrencyFormatSpec(
     }
 }
 
+@Immutable
+data class CurrencyInputFormatters(
+    val spec: LocaleCurrencyFormatSpec,
+    val inputTransformation: LocaleCurrencyInputTransformation,
+    val outputTransformation: LocaleCurrencyOutputTransformation,
+    val zeroPlaceholder: String,
+)
+
+@Composable
+fun rememberCurrencyInputFormatters(
+    locale: Locale,
+    allowNegative: Boolean = true,
+    includeAffixes: Boolean = false,
+): CurrencyInputFormatters = remember(locale, allowNegative, includeAffixes) {
+    val spec = LocaleCurrencyFormatSpec.forLocale(locale)
+    CurrencyInputFormatters(
+        spec = spec,
+        inputTransformation = LocaleCurrencyInputTransformation(
+            spec = spec,
+            allowNegative = allowNegative,
+        ),
+        outputTransformation = LocaleCurrencyOutputTransformation(
+            spec = spec,
+            includeAffixes = includeAffixes,
+        ),
+        zeroPlaceholder = spec.zeroPlaceholder,
+    )
+}
+
 /**
  * Sanitizes raw user text into a canonical numeric representation (`-?[0-9]*(\.[0-9]*)?`)
- * suitable for [LocaleCurrencyVisualTransformation] and [parseCurrencyInput].
+ * suitable for [LocaleCurrencyOutputTransformation] and [parseCurrencyInput].
  */
 fun sanitizeCurrencyInput(
     raw: String,
     spec: LocaleCurrencyFormatSpec,
+    allowNegative: Boolean = true,
 ): String {
     if (raw.isEmpty()) return ""
 
     val trimmed = raw.trim()
-    val isNegative = trimmed.startsWith('-')
-    val unsigned = if (isNegative) trimmed.drop(1) else trimmed
+    val isNegative = allowNegative && trimmed.startsWith('-')
+    val unsigned = if (trimmed.startsWith('-')) trimmed.drop(1) else trimmed
 
     val hasGrouping = unsigned.contains(spec.groupingSeparator)
     val hasDecimal = unsigned.contains(spec.decimalSeparator)
     val hasDifferentSeparators = spec.groupingSeparator != spec.decimalSeparator
 
-    // Normalize pasted strings that contain both grouping and decimal separators,
-    // or multiple occurrences of the grouping separator.
     val cleaned = when {
         hasDifferentSeparators && hasGrouping && hasDecimal -> {
             unsigned.filter { it != spec.groupingSeparator }
@@ -147,128 +183,26 @@ fun sanitizeCurrencyInput(
 
 fun parseCurrencyInput(sanitized: String): BigDecimal? {
     if (sanitized.isEmpty() || sanitized == "-") return null
-    val normalized = if (sanitized.endsWith('.')) {
-        sanitized.dropLast(1)
-    } else {
-        sanitized
-    }
+    val normalized = sanitized.removeSuffix(".")
     if (normalized.isEmpty() || normalized == "-") return null
-    return runCatching { BigDecimal(normalized) }.getOrNull()
+    return normalized.toBigDecimalOrNull()
 }
 
-class LocaleCurrencyVisualTransformation(
-    private val spec: LocaleCurrencyFormatSpec,
-    private val includeAffixes: Boolean = true,
-) : VisualTransformation {
-
-    override fun filter(text: AnnotatedString): TransformedText {
-        val original = text.text
-        if (original.isEmpty()) {
-            return TransformedText(AnnotatedString(""), OffsetMapping.Identity)
-        }
-
-        val isNegative = original.startsWith('-')
-        val prefix = when {
-            includeAffixes && isNegative -> spec.negativePrefix
-            includeAffixes -> spec.positivePrefix
-            isNegative -> "-"
-            else -> ""
-        }
-        val suffix = when {
-            includeAffixes && isNegative -> spec.negativeSuffix
-            includeAffixes -> spec.positiveSuffix
-            else -> ""
-        }
-
-        val numberStart = if (isNegative) 1 else 0
-        val dotIndex = original.indexOf('.', startIndex = numberStart)
-        val intEnd = if (dotIndex >= 0) dotIndex else original.length
-        val integerLength = intEnd - numberStart
-
-        val transformedBuilder = StringBuilder(original.length + prefix.length + suffix.length + 6)
-        val originalToTransformed = IntArray(original.length + 1)
-
-        if (isNegative) {
-            originalToTransformed[0] = 0
-            transformedBuilder.append(prefix)
-            originalToTransformed[1] = transformedBuilder.length
-        } else {
-            transformedBuilder.append(prefix)
-            originalToTransformed[0] = transformedBuilder.length
-        }
-
-        for (i in numberStart until intEnd) {
-            transformedBuilder.append(original[i])
-            val origNextIndex = i + 1
-            originalToTransformed[origNextIndex] = transformedBuilder.length
-
-            val remainingDigits = intEnd - origNextIndex
-            if (
-                spec.isGroupingUsed &&
-                integerLength > spec.groupingSize &&
-                remainingDigits > 0 &&
-                remainingDigits % spec.groupingSize == 0
-            ) {
-                transformedBuilder.append(spec.groupingSeparator)
-            }
-        }
-
-        if (dotIndex >= 0) {
-            transformedBuilder.append(spec.decimalSeparator)
-            originalToTransformed[dotIndex + 1] = transformedBuilder.length
-
-            for (i in (dotIndex + 1) until original.length) {
-                transformedBuilder.append(original[i])
-                originalToTransformed[i + 1] = transformedBuilder.length
-            }
-        }
-
-        transformedBuilder.append(suffix)
-        val transformedText = transformedBuilder.toString()
-
-        val transformedToOriginal = IntArray(transformedText.length + 1)
-        var origCursor = 0
-        for (transOffset in 0..transformedText.length) {
-            while (
-                origCursor < original.length &&
-                originalToTransformed[origCursor + 1] <= transOffset
-            ) {
-                origCursor++
-            }
-            transformedToOriginal[transOffset] = origCursor
-        }
-
-        val offsetMapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int): Int =
-                originalToTransformed[offset.coerceIn(0, original.length)]
-
-            override fun transformedToOriginal(offset: Int): Int =
-                transformedToOriginal[offset.coerceIn(0, transformedText.length)]
-        }
-
-        return TransformedText(
-            text = AnnotatedString(transformedText),
-            offsetMapping = offsetMapping,
-        )
-    }
-
-    override fun equals(other: Any?): Boolean =
-        (this === other) || (
-            (other is LocaleCurrencyVisualTransformation) &&
-                (spec == other.spec) &&
-                (includeAffixes == other.includeAffixes)
-            )
-
-    override fun hashCode(): Int = (31 * spec.hashCode()) + includeAffixes.hashCode()
-}
+fun BigDecimal.toCurrencyInputString(spec: LocaleCurrencyFormatSpec): String =
+    sanitizeCurrencyInput(raw = toPlainString(), spec = spec)
 
 class LocaleCurrencyInputTransformation(
     private val spec: LocaleCurrencyFormatSpec,
+    private val allowNegative: Boolean = true,
 ) : InputTransformation {
 
     override fun TextFieldBuffer.transformInput() {
         val proposed = asCharSequence().toString()
-        val sanitized = sanitizeCurrencyInput(raw = proposed, spec = spec)
+        val sanitized = sanitizeCurrencyInput(
+            raw = proposed,
+            spec = spec,
+            allowNegative = allowNegative,
+        )
         if (sanitized == proposed) return
 
         if (sanitized == originalText.toString()) {
@@ -280,10 +214,12 @@ class LocaleCurrencyInputTransformation(
 
     override fun equals(other: Any?): Boolean =
         (this === other) || (
-            (other is LocaleCurrencyInputTransformation) && (spec == other.spec)
+            (other is LocaleCurrencyInputTransformation) &&
+                (spec == other.spec) &&
+                (allowNegative == other.allowNegative)
             )
 
-    override fun hashCode(): Int = spec.hashCode()
+    override fun hashCode(): Int = (31 * spec.hashCode()) + allowNegative.hashCode()
 }
 
 class LocaleCurrencyOutputTransformation(

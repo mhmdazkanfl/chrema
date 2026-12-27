@@ -1,7 +1,6 @@
 package com.example.chrema.ui
 
 import android.content.res.Configuration
-import android.text.format.DateFormat
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.material3.getSelectedStartDate
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,99 +48,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.chrema.R
+import com.example.chrema.core.format.formatDateSkeleton
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@Immutable
-sealed interface PeriodDateFilter {
-    @Immutable
-    data class Month(val yearMonth: YearMonth) : PeriodDateFilter
-    data object Today : PeriodDateFilter
-    data object Past7Days : PeriodDateFilter
-    data object Past30Days : PeriodDateFilter
-    data object ThisYear : PeriodDateFilter
-    data object AllTime : PeriodDateFilter
-
-    @Immutable
-    data class CustomRange(
-        val startDate: LocalDate,
-        val endDate: LocalDate,
-    ) : PeriodDateFilter
-}
-
-fun PeriodDateFilter.matches(
-    date: LocalDate,
-    today: LocalDate,
-): Boolean = when (this) {
-    is PeriodDateFilter.Month -> YearMonth.from(date) == yearMonth
-    PeriodDateFilter.Today -> date == today
-    PeriodDateFilter.Past7Days -> {
-        val start = today.minusDays(6)
-        !date.isBefore(start) && !date.isAfter(today)
-    }
-
-    PeriodDateFilter.Past30Days -> {
-        val start = today.minusDays(29)
-        !date.isBefore(start) && !date.isAfter(today)
-    }
-
-    PeriodDateFilter.ThisYear -> date.year == today.year
-    PeriodDateFilter.AllTime -> true
-    is PeriodDateFilter.CustomRange -> {
-        val start = minOf(startDate, endDate)
-        val end = maxOf(startDate, endDate)
-        !date.isBefore(start) && !date.isAfter(end)
-    }
-}
-
-@Composable
-fun formatPeriodLabel(
-    filter: PeriodDateFilter,
-    today: LocalDate,
-    locale: Locale,
-): String {
-    val monthFormatter = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale)
-    }
-    val shortDateFormatter = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
-    }
-    val fullDateFormatter = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale)
-    }
-
-    return when (filter) {
-        is PeriodDateFilter.Month -> remember(filter.yearMonth, monthFormatter) {
-            filter.yearMonth.atDay(1).format(monthFormatter)
-        }
-
-        PeriodDateFilter.Today -> stringResource(R.string.period_today)
-        PeriodDateFilter.Past7Days -> stringResource(R.string.period_past_7_days)
-        PeriodDateFilter.Past30Days -> stringResource(R.string.period_past_30_days)
-        PeriodDateFilter.ThisYear -> stringResource(R.string.period_this_year)
-        PeriodDateFilter.AllTime -> stringResource(R.string.period_all_time)
-        is PeriodDateFilter.CustomRange -> {
-            val start = minOf(filter.startDate, filter.endDate)
-            val end = maxOf(filter.startDate, filter.endDate)
-            val formatter = if ((start.year == today.year) && (end.year == today.year)) {
-                shortDateFormatter
-            } else {
-                fullDateFormatter
-            }
-            val startText = remember(start, formatter) { start.format(formatter) }
-            val endText = remember(end, formatter) { end.format(formatter) }
-            if (start == end) {
-                startText
-            } else {
-                stringResource(R.string.period_date_range_format, startText, endText)
-            }
-        }
-    }
-}
+private data class PeriodPresetOption(
+    val filter: PeriodDateFilter,
+    val label: String,
+    val subtitle: String,
+    val weight: Float = 1f,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,24 +95,19 @@ fun ChremaPeriodPickerSheet(
     }
 }
 
-private data class PeriodPresetOption(
-    val filter: PeriodDateFilter,
-    val label: String,
-    val subtitle: String,
-    val weight: Float = 1f,
-)
-
 @Composable
 private fun formatPeriodRangeSubtitle(
     start: LocalDate,
     end: LocalDate,
     includeYearOnEnd: Boolean,
-    shortFormatter: DateTimeFormatter,
-    fullFormatter: DateTimeFormatter,
+    locale: Locale,
 ): String {
-    val startText = remember(start, shortFormatter) { start.format(shortFormatter) }
-    val endFormatter = if (includeYearOnEnd) fullFormatter else shortFormatter
-    val endText = remember(end, endFormatter) { end.format(endFormatter) }
+    val startText = formatDateSkeleton(date = start, skeleton = "MMMd", locale = locale)
+    val endText = formatDateSkeleton(
+        date = end,
+        skeleton = if (includeYearOnEnd) "yMMMd" else "MMMd",
+        locale = locale,
+    )
     return stringResource(R.string.period_date_range_format, startText, endText)
 }
 
@@ -207,84 +120,59 @@ internal fun ChremaPeriodPickerSheetContent(
     onSelectCustomRange: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val currentMonth = remember(today) { YearMonth.from(today) }
-    val lastMonth = remember(currentMonth) { currentMonth.minusMonths(1) }
-    val shortDateFormatter = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale)
-    }
-    val fullDateFormatter = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale)
-    }
-
-    val currentMonthSubtitle = formatPeriodRangeSubtitle(
-        start = currentMonth.atDay(1),
-        end = currentMonth.atEndOfMonth(),
-        includeYearOnEnd = currentMonth.year != today.year,
-        shortFormatter = shortDateFormatter,
-        fullFormatter = fullDateFormatter,
-    )
-    val lastMonthSubtitle = formatPeriodRangeSubtitle(
-        start = lastMonth.atDay(1),
-        end = lastMonth.atEndOfMonth(),
-        includeYearOnEnd = lastMonth.year != today.year,
-        shortFormatter = shortDateFormatter,
-        fullFormatter = fullDateFormatter,
-    )
-    val todaySubtitle = remember(today, shortDateFormatter) {
-        today.format(shortDateFormatter)
-    }
-    val past7DaysSubtitle = formatPeriodRangeSubtitle(
-        start = today.minusDays(6),
-        end = today,
-        includeYearOnEnd = false,
-        shortFormatter = shortDateFormatter,
-        fullFormatter = fullDateFormatter,
-    )
-    val past30DaysSubtitle = formatPeriodRangeSubtitle(
-        start = today.minusDays(29),
-        end = today,
-        includeYearOnEnd = false,
-        shortFormatter = shortDateFormatter,
-        fullFormatter = fullDateFormatter,
-    )
-    val thisYearSubtitle = formatPeriodRangeSubtitle(
-        start = LocalDate.of(today.year, 1, 1),
-        end = LocalDate.of(today.year, 12, 31),
-        includeYearOnEnd = true,
-        shortFormatter = shortDateFormatter,
-        fullFormatter = fullDateFormatter,
-    )
+    val currentMonth = YearMonth.from(today)
+    val lastMonth = currentMonth.minusMonths(1)
 
     val presetRows = listOf(
         listOf(
             PeriodPresetOption(
                 filter = PeriodDateFilter.Month(currentMonth),
                 label = stringResource(R.string.period_this_month),
-                subtitle = currentMonthSubtitle,
+                subtitle = formatPeriodRangeSubtitle(
+                    start = currentMonth.atDay(1),
+                    end = currentMonth.atEndOfMonth(),
+                    includeYearOnEnd = currentMonth.year != today.year,
+                    locale = locale,
+                ),
             ),
             PeriodPresetOption(
                 filter = PeriodDateFilter.Month(lastMonth),
                 label = stringResource(R.string.period_last_month),
-                subtitle = lastMonthSubtitle,
+                subtitle = formatPeriodRangeSubtitle(
+                    start = lastMonth.atDay(1),
+                    end = lastMonth.atEndOfMonth(),
+                    includeYearOnEnd = lastMonth.year != today.year,
+                    locale = locale,
+                ),
             ),
         ),
         listOf(
             PeriodPresetOption(
                 filter = PeriodDateFilter.Today,
                 label = stringResource(R.string.period_today),
-                subtitle = todaySubtitle,
+                subtitle = formatDateSkeleton(date = today, skeleton = "MMMd", locale = locale),
                 weight = 0.72f,
             ),
             PeriodPresetOption(
                 filter = PeriodDateFilter.Past7Days,
                 label = stringResource(R.string.period_past_7_days),
-                subtitle = past7DaysSubtitle,
+                subtitle = formatPeriodRangeSubtitle(
+                    start = today.minusDays(6),
+                    end = today,
+                    includeYearOnEnd = false,
+                    locale = locale,
+                ),
                 weight = 1.08f,
             ),
             PeriodPresetOption(
                 filter = PeriodDateFilter.Past30Days,
                 label = stringResource(R.string.period_past_30_days),
-                subtitle = past30DaysSubtitle,
+                subtitle = formatPeriodRangeSubtitle(
+                    start = today.minusDays(29),
+                    end = today,
+                    includeYearOnEnd = false,
+                    locale = locale,
+                ),
                 weight = 1.20f,
             ),
         ),
@@ -292,7 +180,12 @@ internal fun ChremaPeriodPickerSheetContent(
             PeriodPresetOption(
                 filter = PeriodDateFilter.ThisYear,
                 label = stringResource(R.string.period_this_year),
-                subtitle = thisYearSubtitle,
+                subtitle = formatPeriodRangeSubtitle(
+                    start = LocalDate.of(today.year, 1, 1),
+                    end = LocalDate.of(today.year, 12, 31),
+                    includeYearOnEnd = true,
+                    locale = locale,
+                ),
             ),
             PeriodPresetOption(
                 filter = PeriodDateFilter.AllTime,
@@ -328,11 +221,7 @@ internal fun ChremaPeriodPickerSheetContent(
         ) {
             presetRows.forEach { rowPresets ->
                 val isCompactRow = rowPresets.size > 2
-                val horizontalPadding = if (isCompactRow) {
-                    spacing.compactGap
-                } else {
-                    spacing.pillHorizontal
-                }
+                val horizontalPadding = if (isCompactRow) spacing.compactGap else spacing.pillHorizontal
                 ButtonGroup(
                     overflowIndicator = { menuState ->
                         ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
@@ -351,11 +240,6 @@ internal fun ChremaPeriodPickerSheetContent(
                                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                                     rowPresets.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                }
-                                val subtitleColor = if (isSelected) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
                                 }
                                 FilledTonalToggleButton(
                                     checked = isSelected,
@@ -383,9 +267,7 @@ internal fun ChremaPeriodPickerSheetContent(
                                 ) {
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(
-                                            spacing.listItemTextGap,
-                                        ),
+                                        verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap),
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
@@ -399,11 +281,7 @@ internal fun ChremaPeriodPickerSheetContent(
                                                 )
                                                 Spacer(
                                                     modifier = Modifier.width(
-                                                        if (isCompactRow) {
-                                                            spacing.microGap
-                                                        } else {
-                                                            spacing.compactGap
-                                                        },
+                                                        if (isCompactRow) spacing.microGap else spacing.compactGap,
                                                     ),
                                                 )
                                             }
@@ -423,7 +301,11 @@ internal fun ChremaPeriodPickerSheetContent(
                                             style = MaterialTheme.typography.labelSmall.copy(
                                                 fontFeatureSettings = "tnum",
                                             ),
-                                            color = subtitleColor,
+                                            color = if (isSelected) {
+                                                MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
@@ -443,17 +325,6 @@ internal fun ChremaPeriodPickerSheetContent(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }
-                                    },
-                                    leadingIcon = if (isSelected) {
-                                        {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_check),
-                                                contentDescription = null,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    } else {
-                                        null
                                     },
                                     onClick = {
                                         onSelectFilter(filter)
@@ -543,8 +414,7 @@ fun ChremaCustomDateRangeDialog(
                 enabled = startDate != null,
                 onClick = {
                     val start = startDate ?: return@TextButton
-                    val end = endDate ?: start
-                    onConfirm(start, end)
+                    onConfirm(start, endDate ?: start)
                 },
                 shapes = ButtonDefaults.shapes(),
             ) {

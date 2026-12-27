@@ -1,47 +1,17 @@
 package com.example.chrema.data.repository
 
-import androidx.compose.runtime.Immutable
 import com.example.chrema.data.local.dao.BudgetDao
 import com.example.chrema.data.local.entity.BudgetEntity
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.local.model.BudgetWithCategories
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.math.BigDecimal
 import java.time.LocalDate
-
-@Immutable
-data class Budget(
-    val id: Long,
-    val name: String,
-    val amount: BigDecimal,
-    val period: BudgetPeriod,
-    val resetDay: Int = 1,
-    val resetMonth: Int = 1,
-    val rolloverEnabled: Boolean,
-    val alertThresholdPercent: Int,
-    val note: String,
-    val startDate: LocalDate,
-    val createdAt: Long,
-    val categories: List<TransactionCategory>,
-) {
-    val isAllExpenses: Boolean
-        get() = categories.isEmpty()
-}
-
-@Immutable
-data class BudgetDraft(
-    val name: String,
-    val amount: BigDecimal,
-    val period: BudgetPeriod,
-    val resetDay: Int = 1,
-    val resetMonth: Int = 1,
-    val rolloverEnabled: Boolean,
-    val alertThresholdPercent: Int,
-    val note: String,
-    val categoryIds: List<Long>,
-    val startDate: LocalDate = LocalDate.now().withDayOfMonth(1),
-)
+import java.time.Month
 
 interface BudgetsRepository {
     fun observeBudgets(): Flow<List<Budget>>
@@ -58,14 +28,16 @@ class OfflineBudgetsRepository(
 ) : BudgetsRepository {
 
     override fun observeBudgets(): Flow<List<Budget>> =
-        budgetDao.observeAllWithCategories().map { rows ->
-            rows.map { row -> row.toDomain() }
-        }
+        budgetDao.observeAllWithCategories()
+            .map { rows -> rows.map { row -> row.toDomain() } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override fun observeBudget(budgetId: Long): Flow<Budget?> =
-        budgetDao.observeWithCategoriesById(budgetId).map { row ->
-            row?.toDomain()
-        }
+        budgetDao.observeWithCategoriesById(budgetId)
+            .map { row -> row?.toDomain() }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override suspend fun getBudget(budgetId: Long): Budget? =
         budgetDao.getWithCategoriesById(budgetId)?.toDomain()
@@ -118,7 +90,7 @@ private fun sanitizeResetDay(period: BudgetPeriod, resetDay: Int, resetMonth: In
     BudgetPeriod.WEEKLY -> resetDay.coerceIn(1, 7)
     BudgetPeriod.MONTHLY -> resetDay.coerceIn(1, 31)
     BudgetPeriod.YEARLY -> {
-        val maxDay = java.time.Month.of(resetMonth.coerceIn(1, 12)).maxLength()
+        val maxDay = Month.of(resetMonth.coerceIn(1, 12)).maxLength()
         resetDay.coerceIn(1, maxDay)
     }
 }

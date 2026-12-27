@@ -1,0 +1,239 @@
+package com.example.chrema.feature.home
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.chrema.R
+import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.ui.ChremaTopAppBar
+import com.example.chrema.ui.theme.ChremaThemeDefaults
+import java.math.BigDecimal
+import java.util.Locale
+
+@Composable
+internal fun SensitiveAmountText(
+    isVisible: Boolean,
+    formattedAmount: String,
+    style: TextStyle,
+    color: Color,
+    label: String,
+    modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.CenterStart,
+    autoSize: TextAutoSize? = null,
+) {
+    val hiddenText = stringResource(R.string.home_balance_hidden)
+    val fadeSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+    AnimatedContent(
+        targetState = isVisible,
+        transitionSpec = {
+            fadeIn(animationSpec = fadeSpec) togetherWith fadeOut(animationSpec = fadeSpec)
+        },
+        contentAlignment = contentAlignment,
+        label = label,
+        modifier = modifier,
+    ) { visible ->
+        Text(
+            text = if (visible) formattedAmount else hiddenText,
+            style = style,
+            color = if (visible) color else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = autoSize,
+        )
+    }
+}
+
+@Composable
+internal fun HomeStickyHeader(
+    userName: String,
+    isBalanceVisible: Boolean,
+    isScrolled: Boolean,
+    showBalanceToggle: Boolean,
+    onToggleBalanceVisibility: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ChremaTopAppBar(
+        title = userName.ifBlank { stringResource(R.string.home_default_user_name) },
+        isScrolled = isScrolled,
+        modifier = modifier,
+        actions = {
+            if (showBalanceToggle) {
+                FilledTonalIconButton(
+                    onClick = onToggleBalanceVisibility,
+                    shapes = IconButtonDefaults.shapes(),
+                    modifier = Modifier.padding(end = ChremaThemeDefaults.spacing.topBarActionEnd),
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (isBalanceVisible) R.drawable.ic_visibility else R.drawable.ic_visibility_off,
+                        ),
+                        contentDescription = stringResource(
+                            if (isBalanceVisible) R.string.home_hide_balance else R.string.home_show_balance,
+                        ),
+                    )
+                }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun HomeSectionHeader(
+    title: String,
+    actionLabel: String?,
+    actionContentDescription: String?,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMediumEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+
+        if (actionLabel != null) {
+            val spacing = ChremaThemeDefaults.spacing
+            TextButton(
+                onClick = onActionClick,
+                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(
+                    horizontal = spacing.compactButtonHorizontal,
+                    vertical = spacing.xs,
+                ),
+                modifier = if (actionContentDescription != null) {
+                    Modifier.semantics { contentDescription = actionContentDescription }
+                } else {
+                    Modifier
+                },
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HomeAccountEntryRow(
+    entry: HomeAccountEntry,
+    shapes: ListItemShapes,
+    isBalanceVisible: Boolean,
+    locale: Locale,
+    onGroupClick: () -> Unit,
+    onAccountClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = when (entry) {
+        is HomeAccountEntry.Group -> entry.group.name
+        is HomeAccountEntry.Ungrouped -> entry.account.name
+    }
+    val supportingLabel = when (entry) {
+        is HomeAccountEntry.Group -> pluralStringResource(
+            R.plurals.manage_groups_account_count,
+            entry.accountCount,
+            entry.accountCount,
+        )
+        is HomeAccountEntry.Ungrouped -> entry.account.description.takeIf { it.isNotBlank() }
+    }
+    val balance = when (entry) {
+        is HomeAccountEntry.Group -> entry.totalBalance
+        is HomeAccountEntry.Ungrouped -> entry.account.balance
+    }
+    val onClick = when (entry) {
+        is HomeAccountEntry.Group -> onGroupClick
+        is HomeAccountEntry.Ungrouped -> {
+            { onAccountClick(entry.account.id) }
+        }
+    }
+    val formattedBalance = remember(balance, locale) {
+        formatCurrency(amount = balance, locale = locale)
+    }
+    val balanceColor = if (balance < BigDecimal.ZERO) {
+        MaterialTheme.colorScheme.error
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
+        supportingContent = supportingLabel?.let { label ->
+            {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        },
+        trailingContent = {
+            SensitiveAmountText(
+                isVisible = isBalanceVisible,
+                formattedAmount = formattedBalance,
+                style = MaterialTheme.typography.titleSmallEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = balanceColor,
+                label = "homeAccountBalanceVisibility",
+            )
+        },
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}

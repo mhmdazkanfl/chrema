@@ -41,7 +41,9 @@ val releaseSigningProps: ReleaseSigningProps? = keystorePropertiesText?.let { co
 android {
     namespace = "com.example.chrema"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
@@ -97,6 +99,14 @@ android {
 
 room3 {
     schemaDirectory("$projectDir/schemas")
+}
+
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose_compiler_config.conf"))
+    if (providers.gradleProperty("chrema.composeMetrics").orNull == "true") {
+        metricsDestination.set(layout.buildDirectory.dir("compose_compiler"))
+        reportsDestination.set(layout.buildDirectory.dir("compose_compiler"))
+    }
 }
 
 dependencies {

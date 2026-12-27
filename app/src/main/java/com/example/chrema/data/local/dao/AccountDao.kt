@@ -15,7 +15,7 @@ interface AccountDao {
     @Query("SELECT * FROM accounts ORDER BY name COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<AccountEntity>>
 
-    @Query("SELECT * FROM accounts WHERE group_id IS NULL ORDER BY name ASC")
+    @Query("SELECT * FROM accounts WHERE group_id IS NULL ORDER BY name COLLATE NOCASE ASC")
     fun observeUngrouped(): Flow<List<AccountEntity>>
 
     @Transaction

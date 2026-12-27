@@ -130,6 +130,10 @@ data class ChremaExtendedColors(
     val onTransfer: Color,
     val transferContainer: Color,
     val onTransferContainer: Color,
+    val warning: Color,
+    val onWarning: Color,
+    val warningContainer: Color,
+    val onWarningContainer: Color,
 )
 
 private val ChremaLightExtendedColors = ChremaExtendedColors(
@@ -145,6 +149,10 @@ private val ChremaLightExtendedColors = ChremaExtendedColors(
     onTransfer = OnTransferLight,
     transferContainer = TransferContainerLight,
     onTransferContainer = OnTransferContainerLight,
+    warning = WarningLight,
+    onWarning = OnWarningLight,
+    warningContainer = WarningContainerLight,
+    onWarningContainer = OnWarningContainerLight,
 )
 
 private val ChremaDarkExtendedColors = ChremaExtendedColors(
@@ -160,6 +168,10 @@ private val ChremaDarkExtendedColors = ChremaExtendedColors(
     onTransfer = OnTransferDark,
     transferContainer = TransferContainerDark,
     onTransferContainer = OnTransferContainerDark,
+    warning = WarningDark,
+    onWarning = OnWarningDark,
+    warningContainer = WarningContainerDark,
+    onWarningContainer = OnWarningContainerDark,
 )
 
 private val LocalChremaExtendedColors = staticCompositionLocalOf { ChremaLightExtendedColors }

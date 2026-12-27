@@ -31,7 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -70,6 +68,7 @@ import com.example.chrema.navigation.MenuDestination
 import com.example.chrema.navigation.TopLevelDestination
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
+import com.example.chrema.ui.theme.ChremaTileShapes
 
 internal val DEFAULT_COLLAPSED_NAV_BAR_HEIGHT = 64.dp
 
@@ -89,7 +88,6 @@ internal fun ChremaNavigationBar(
     onSelectMenuDestination: (MenuDestination) -> Unit,
     onToggleMenu: () -> Unit,
     onSetMenuExpanded: (Boolean) -> Unit,
-    onCollapsedBarHeightChanged: (Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
@@ -139,10 +137,7 @@ internal fun ChremaNavigationBar(
                     }
                 }
             },
-        shape = RoundedCornerShape(
-            topStart = safeTopCornerRadius,
-            topEnd = safeTopCornerRadius,
-        ),
+        shape = ChremaTileShapes.topRounded(safeTopCornerRadius),
         color = ShortNavigationBarDefaults.containerColor,
         contentColor = ShortNavigationBarDefaults.contentColor,
         shadowElevation = safeShadowElevation,
@@ -180,11 +175,7 @@ internal fun ChremaNavigationBar(
             }
 
             ShortNavigationBar(
-                modifier = Modifier.onSizeChanged { size ->
-                    if (size.height > 0) {
-                        onCollapsedBarHeightChanged(with(density) { size.height.toDp() })
-                    }
-                },
+                modifier = Modifier.heightIn(min = DEFAULT_COLLAPSED_NAV_BAR_HEIGHT),
                 containerColor = Color.Transparent,
                 contentColor = ShortNavigationBarDefaults.contentColor,
                 windowInsets = WindowInsets(0, 0, 0, 0),
@@ -404,7 +395,6 @@ private fun ChremaNavigationBarCollapsedPreview() {
             onSelectMenuDestination = {},
             onToggleMenu = {},
             onSetMenuExpanded = {},
-            onCollapsedBarHeightChanged = {},
         )
     }
 }
@@ -425,7 +415,6 @@ private fun ChremaNavigationBarExpandedPreview() {
             onSelectMenuDestination = {},
             onToggleMenu = {},
             onSetMenuExpanded = {},
-            onCollapsedBarHeightChanged = {},
         )
     }
 }

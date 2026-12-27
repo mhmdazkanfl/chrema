@@ -15,14 +15,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -47,7 +47,7 @@ fun ChremaTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    val containerColor by animateColorAsState(
+    val containerColorState = animateColorAsState(
         targetValue = if (isScrolled) {
             MaterialTheme.colorScheme.surfaceContainer
         } else {
@@ -56,62 +56,62 @@ fun ChremaTopAppBar(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "chremaTopAppBarContainerColor",
     )
-    val dividerAlpha by animateFloatAsState(
+    val dividerAlphaState = animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
         label = "chremaTopAppBarDividerAlpha",
     )
 
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = containerColor,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(color = containerColorState.value) },
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            TopAppBar(
-                title = {
+        TopAppBar(
+            title = {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            subtitle = {
+                subtitle?.let {
                     Text(
-                        text = title,
-                        style = titleStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        text = it,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                },
-                subtitle = {
-                    subtitle?.let {
-                        Text(
-                            text = it,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                }
+            },
+            navigationIcon = {
+                if (onNavigateBack != null) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
-                },
-                navigationIcon = {
-                    if (onNavigateBack != null) {
-                        IconButton(
-                            onClick = onNavigateBack,
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_arrow_back),
-                                contentDescription = stringResource(R.string.action_back),
-                            )
-                        }
-                    }
-                },
-                actions = actions,
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                ),
-            )
+                }
+            },
+            actions = actions,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+            ),
+        )
 
-            bottomContent?.invoke(this)
+        bottomContent?.invoke(this)
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = dividerAlpha),
-            )
-        }
+        HorizontalDivider(
+            modifier = Modifier.graphicsLayer { alpha = dividerAlphaState.value },
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
     }
 }
 

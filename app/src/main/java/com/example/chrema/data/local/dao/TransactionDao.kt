@@ -30,6 +30,20 @@ abstract class TransactionDao {
     abstract fun observeForAccountWithAccounts(accountId: Long): Flow<List<TransactionWithAccounts>>
 
     @Transaction
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE account_id = :accountId OR destination_account_id = :accountId
+        ORDER BY occurred_at DESC, id DESC
+        LIMIT :limit
+        """,
+    )
+    abstract fun observeRecentForAccountWithAccounts(
+        accountId: Long,
+        limit: Int,
+    ): Flow<List<TransactionWithAccounts>>
+
+    @Transaction
     @Query("SELECT * FROM transactions WHERE id = :transactionId LIMIT 1")
     abstract fun observeWithAccountsById(transactionId: Long): Flow<TransactionWithAccounts?>
 

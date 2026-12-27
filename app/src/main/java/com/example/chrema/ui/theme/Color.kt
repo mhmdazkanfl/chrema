@@ -134,3 +134,13 @@ internal val TransferDark = Color(0xFFACC7FF)
 internal val OnTransferDark = Color(0xFF002F67)
 internal val TransferContainerDark = Color(0xFF09458E)
 internal val OnTransferContainerDark = Color(0xFFD7E2FF)
+
+internal val WarningLight = TertiaryLight
+internal val OnWarningLight = OnTertiaryLight
+internal val WarningContainerLight = TertiaryContainerLight
+internal val OnWarningContainerLight = OnTertiaryContainerLight
+
+internal val WarningDark = TertiaryDark
+internal val OnWarningDark = OnTertiaryDark
+internal val WarningContainerDark = TertiaryContainerDark
+internal val OnWarningContainerDark = OnTertiaryContainerDark

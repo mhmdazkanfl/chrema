@@ -1,0 +1,150 @@
+﻿{
+    "tag":  "after",
+    "timestamp":  "2026-12-27T17:47:13.5014211+07:00",
+    "pillar1_build_lint_apk":  {
+                                   "gradleSucceeded":  true,
+                                   "compilerWarnings":  0,
+                                   "compilerWarningSamples":  [
+
+                                                              ],
+                                   "lintErrors":  0,
+                                   "lintWarnings":  0,
+                                   "lintById":  {
+
+                                                },
+                                   "apkBytes":  4144979,
+                                   "dexCount":  1,
+                                   "dexTotalBytes":  3466884,
+                                   "testFileCount":  0,
+                                   "hasMaterialIconsExtended":  false,
+                                   "iconCount":  50,
+                                   "nonCompliantIconCount":  0,
+                                   "nonCompliantIcons":  [
+
+                                                         ]
+                               },
+    "pillar2_compose_compiler":  {
+                                     "available":  true,
+                                     "totalComposables":  853,
+                                     "restartableComposables":  827,
+                                     "skippableComposables":  634,
+                                     "nonSkippableRestartable":  193,
+                                     "skippablePercent":  76.66,
+                                     "totalClasses":  159,
+                                     "certainlyStableClasses":  0,
+                                     "inferredUnstableClasses":  21,
+                                     "inferredUncertainClasses":  10,
+                                     "totalArguments":  12990,
+                                     "knownStableArguments":  12624,
+                                     "knownUnstableArguments":  94,
+                                     "unknownStableArguments":  272,
+                                     "unstableParamLineCount":  0,
+                                     "unstableProjectClasses":  [
+                                                                    "com.example.chrema.ChremaApplication",
+                                                                    "com.example.chrema.data.local.ChremaDatabase",
+                                                                    "com.example.chrema.data.local.dao.AccountDao_Impl",
+                                                                    "com.example.chrema.data.local.dao.AccountGroupDao_Impl",
+                                                                    "com.example.chrema.data.local.dao.BudgetDao_Impl",
+                                                                    "com.example.chrema.data.local.dao.TransactionCategoryDao_Impl",
+                                                                    "com.example.chrema.data.local.dao.TransactionDao_Impl",
+                                                                    "com.example.chrema.feature.accounts.detail.AccountDetailViewModel",
+                                                                    "com.example.chrema.feature.accounts.form.AddAccountViewModel",
+                                                                    "com.example.chrema.feature.accounts.groups.ManageAccountGroupsViewModel",
+                                                                    "com.example.chrema.feature.accounts.list.AccountsViewModel",
+                                                                    "com.example.chrema.feature.budgets.analytics.DailySpendIndex",
+                                                                    "com.example.chrema.feature.budgets.detail.BudgetDetailViewModel",
+                                                                    "com.example.chrema.feature.budgets.form.AddBudgetViewModel",
+                                                                    "com.example.chrema.feature.budgets.list.BudgetsViewModel",
+                                                                    "com.example.chrema.feature.home.HomeViewModel",
+                                                                    "com.example.chrema.feature.transactions.categories.ManageCategoriesViewModel",
+                                                                    "com.example.chrema.feature.transactions.detail.TransactionDetailViewModel",
+                                                                    "com.example.chrema.feature.transactions.editor.AddTransactionViewModel",
+                                                                    "com.example.chrema.feature.transactions.list.TransactionsViewModel",
+                                                                    "com.example.chrema.MainActivity"
+                                                                ],
+                                     "topUnstableComposables":  [
+
+                                                                ]
+                                 },
+    "pillar3_runtime_perf":  {
+                                 "rawCanvasCallsInCharts":  0,
+                                 "boxWithConstraintsCount":  0,
+                                 "lazyItemsMissingContentType":  0,
+                                 "uncachedNumberFormatCalls":  0,
+                                 "uncachedDateTimeFormatterCalls":  0,
+                                 "viewModelsMissingFlowOnDefault":  0,
+                                 "localConfigurationOverSubscriptions":  0,
+                                 "nonLifecycleCollectAsState":  0,
+                                 "compositionPhaseModifierRotate":  0,
+                                 "onSizeChangedStateWrites":  0
+                             },
+    "pillar4_m3_expressive":  {
+                                  "baselineExtendedFabCount":  0,
+                                  "nonButtonGroupToggleRows":  0,
+                                  "hardcodedRoundedCornerShapes":  0,
+                                  "hardcodedTonalElevation6dp":  0,
+                                  "duplicateViewModelFactoryBoilerplate":  0,
+                                  "duplicatePlaceholderScreens":  0,
+                                  "screensWithLoadingIndicator":  12,
+                                  "tnumUsages":  70,
+                                  "duplicatePositiveCurrencyTransform":  0
+                              },
+    "pillar5_agent_navigability":  {
+                                       "fileCount":  129,
+                                       "totalLoc":  25867,
+                                       "maxFileLoc":  498,
+                                       "p90FileLoc":  378,
+                                       "medianFileLoc":  201,
+                                       "meanFileLoc":  200.5,
+                                       "filesOver350Loc":  17,
+                                       "filesOver500Loc":  0,
+                                       "filesOver1000Loc":  0,
+                                       "maxFunctionLoc":  315,
+                                       "crossFeatureImports":  0,
+                                       "crossFeatureDetails":  [
+
+                                                               ],
+                                       "total10TaskTokens":  35390,
+                                       "avgTaskTokens":  3539,
+                                       "taskTokens":  {
+                                                          "net_worth_canvas":  3332,
+                                                          "net_worth_series_math":  3298,
+                                                          "transactions_list_screen":  5772,
+                                                          "transactions_sort_control":  3360,
+                                                          "transactions_filter_sheet":  4150,
+                                                          "add_tx_type_bar":  2341,
+                                                          "budgets_list_screen":  4974,
+                                                          "budget_pace_canvas":  3050,
+                                                          "budget_rollover_math":  1585,
+                                                          "budget_reset_pickers":  3528
+                                                      },
+                                       "taskFiles":  {
+                                                         "net_worth_canvas":  "app/src/main/java/com/example/chrema/feature/home/NetWorthChartCanvas.kt",
+                                                         "net_worth_series_math":  "app/src/main/java/com/example/chrema/feature/home/NetWorthSeriesCalculator.kt",
+                                                         "transactions_list_screen":  "app/src/main/java/com/example/chrema/feature/transactions/list/TransactionsScreen.kt",
+                                                         "transactions_sort_control":  "app/src/main/java/com/example/chrema/ui/components/ChremaSortSplitButton.kt",
+                                                         "transactions_filter_sheet":  "app/src/main/java/com/example/chrema/feature/transactions/filter/TransactionFilterSheet.kt",
+                                                         "add_tx_type_bar":  "app/src/main/java/com/example/chrema/feature/transactions/editor/TransactionAmountSection.kt",
+                                                         "budgets_list_screen":  "app/src/main/java/com/example/chrema/feature/budgets/list/BudgetsScreen.kt",
+                                                         "budget_pace_canvas":  "app/src/main/java/com/example/chrema/feature/budgets/components/BudgetPaceChartCanvas.kt",
+                                                         "budget_rollover_math":  "app/src/main/java/com/example/chrema/feature/budgets/analytics/BudgetRolloverCalculator.kt",
+                                                         "budget_reset_pickers":  "app/src/main/java/com/example/chrema/feature/budgets/form/BudgetResetSchedulePickers.kt"
+                                                     },
+                                       "hasArchitectureMap":  true
+                                   },
+    "pillar6_device_bench":  {
+                                 "ran":  false,
+                                 "device":  "",
+                                 "coldStartMedianMs":  0,
+                                 "coldStartSamplesMs":  [
+
+                                                        ],
+                                 "totalFrames":  0,
+                                 "jankyFrames":  0,
+                                 "jankyPercent":  0,
+                                 "p50FrameMs":  0,
+                                 "p90FrameMs":  0,
+                                 "p95FrameMs":  0,
+                                 "p99FrameMs":  0
+                             }
+}

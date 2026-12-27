@@ -13,3 +13,8 @@
 - Write latest idiomatic Kotlin with zero compiler/lint warnings with best practices and proper conventions.
 - Write latest idiomatic Android best practices and proper conventions.
 - For now, do not write any test code.
+
+## Navigation & Eval
+- Architecture map, layer rules (zero cross-feature imports), package layout, Compose performance contracts, and Material 3 Expressive conventions live in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Read it before modifying multiple files or adding a feature.
+- Verify structural, performance, lint, Compose stability, and token-efficiency changes with:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools\eval\run-eval.ps1 -Tag <name> -CompareWith baseline`

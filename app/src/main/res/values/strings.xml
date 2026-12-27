@@ -1,5 +1,9 @@
 <resources>
     <string name="app_name">Chrema</string>
+    <string name="action_edit">Edit</string>
+    <string name="home_default_user_name">Budi</string>
+    <string name="budget_default_all_expenses_name">Spending Limit</string>
+    <string name="placeholder_coming_soon">This section is coming soon.</string>
     <string name="nav_home">Home</string>
     <string name="nav_transactions">Transactions</string>
     <string name="nav_menu">Menu</string>
@@ -97,7 +101,6 @@
     <string name="edit_account_title">Edit account</string>
     <string name="edit_account_save_button">Save changes</string>
     <string name="account_detail_title">Account</string>
-    <string name="account_detail_edit_button">Edit</string>
     <string name="account_detail_available_balance">Available balance</string>
     <string name="account_detail_section_title">Account details</string>
     <string name="account_detail_no_group">None</string>
@@ -164,7 +167,10 @@
     <string name="transactions_filter_section_type">Type</string>
     <string name="transactions_filter_section_accounts">Accounts</string>
     <string name="transactions_filter_section_categories">Categories</string>
-    <string name="transactions_filter_selected_count">%1$d selected</string>
+    <plurals name="transactions_filter_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="transactions_filter_remove_chip">Remove %1$s filter</string>
     <string name="transactions_filter_show_no_results">No matching transactions</string>
     <plurals name="transactions_filter_show_results">
@@ -177,11 +183,11 @@
     <string name="transactions_sort_by_amount_desc">Transaction value</string>
     <string name="transactions_sort_highest_amount">Highest amount</string>
     <string name="transactions_sort_lowest_amount">Lowest amount</string>
-    <string name="transactions_sort_field_description">Sort by %1$s. Tap to choose sort option</string>
-    <string name="transactions_sort_order_newest_description">Sorted newest first. Tap for oldest first</string>
-    <string name="transactions_sort_order_oldest_description">Sorted oldest first. Tap for newest first</string>
-    <string name="transactions_sort_order_highest_description">Sorted highest amount first. Tap for lowest amount first</string>
-    <string name="transactions_sort_order_lowest_description">Sorted lowest amount first. Tap for highest amount first</string>
+    <string name="transactions_sort_field_description">Sort by %1$s</string>
+    <string name="transactions_sort_order_newest_description">Sorted newest first</string>
+    <string name="transactions_sort_order_oldest_description">Sorted oldest first</string>
+    <string name="transactions_sort_order_highest_description">Sorted highest amount first</string>
+    <string name="transactions_sort_order_lowest_description">Sorted lowest amount first</string>
     <string name="transactions_date_today">Today</string>
     <string name="transactions_date_yesterday">Yesterday</string>
     <string name="transactions_transfer_route">%1$s → %2$s</string>
@@ -344,13 +350,12 @@
     <string name="budgets_reset_weekly_summary">Resets every %1$s</string>
     <string name="budgets_reset_monthly_summary">Resets on day %1$d</string>
     <string name="budgets_reset_yearly_summary">Resets every %1$s</string>
-    <string name="budgets_pace_today_marker">Today\u2019s pace</string>
     <string name="budgets_empty_title">Give every dollar a plan</string>
     <string name="budgets_empty_subtitle">Track spending pace, roll over unused funds, and see your safe daily spend at a glance.</string>
     <string name="budgets_unbudgeted_title">Unbudgeted spending</string>
     <string name="budgets_unbudgeted_subtitle">%1$s spent across categories without a budget</string>
     <string name="budgets_unbudgeted_create_action">Set budget</string>
-    <string name="budgets_sort_field_description">Sort by %1$s. Tap to choose sort option</string>
+    <string name="budgets_sort_field_description">Sort by %1$s</string>
     <string name="budgets_sort_priority">Priority</string>
     <string name="budgets_sort_priority_desc">Over budget and near-limit first</string>
     <string name="budgets_sort_usage">Usage %</string>
@@ -361,16 +366,16 @@
     <string name="budgets_sort_remaining_desc">Headroom left to spend</string>
     <string name="budgets_sort_name">Name</string>
     <string name="budgets_sort_name_desc">Alphabetical by budget name</string>
-    <string name="budgets_sort_order_priority_desc">Sorted most urgent first. Tap for healthiest first</string>
-    <string name="budgets_sort_order_priority_asc">Sorted healthiest first. Tap for most urgent first</string>
-    <string name="budgets_sort_order_usage_desc">Sorted highest usage first. Tap for lowest usage first</string>
-    <string name="budgets_sort_order_usage_asc">Sorted lowest usage first. Tap for highest usage first</string>
-    <string name="budgets_sort_order_spent_desc">Sorted most spent first. Tap for least spent first</string>
-    <string name="budgets_sort_order_spent_asc">Sorted least spent first. Tap for most spent first</string>
-    <string name="budgets_sort_order_remaining_desc">Sorted most remaining first. Tap for least remaining first</string>
-    <string name="budgets_sort_order_remaining_asc">Sorted least remaining first. Tap for most remaining first</string>
-    <string name="budgets_sort_order_name_desc">Sorted Z to A. Tap for A to Z</string>
-    <string name="budgets_sort_order_name_asc">Sorted A to Z. Tap for Z to A</string>
+    <string name="budgets_sort_order_priority_desc">Sorted most urgent first</string>
+    <string name="budgets_sort_order_priority_asc">Sorted healthiest first</string>
+    <string name="budgets_sort_order_usage_desc">Sorted highest usage first</string>
+    <string name="budgets_sort_order_usage_asc">Sorted lowest usage first</string>
+    <string name="budgets_sort_order_spent_desc">Sorted most spent first</string>
+    <string name="budgets_sort_order_spent_asc">Sorted least spent first</string>
+    <string name="budgets_sort_order_remaining_desc">Sorted most remaining first</string>
+    <string name="budgets_sort_order_remaining_asc">Sorted least remaining first</string>
+    <string name="budgets_sort_order_name_desc">Sorted Z to A</string>
+    <string name="budgets_sort_order_name_asc">Sorted A to Z</string>
 
     <!-- Add / Edit Budget -->
     <string name="add_budget_title">New budget</string>
@@ -415,8 +420,6 @@
     <string name="budget_detail_log_expense">Log expense</string>
     <string name="budget_detail_adjust_limit">Adjust limit</string>
     <string name="budget_detail_base_limit_label">Base limit</string>
-    <string name="budget_detail_rollover_label">Rollover bonus</string>
-    <string name="budget_detail_effective_limit_label">Effective limit</string>
     <string name="budget_detail_pace_chart_title">Spending pace</string>
     <string name="budget_detail_pace_actual">Actual</string>
     <string name="budget_detail_pace_ideal">Ideal pace</string>
@@ -427,7 +430,10 @@
     <string name="budget_detail_pace_chart_description">Spending pace chart from %1$s to %2$s, spent %3$s of %4$s limit</string>
     <string name="budget_detail_pace_empty">Log an expense in this cycle to track your spending curve against ideal pace.</string>
     <string name="budget_detail_history_title">Cycle history</string>
-    <string name="budget_detail_history_adherence">%1$d of %2$d cycles on track</string>
+    <plurals name="budget_detail_history_adherence">
+        <item quantity="one">%1$d of %2$d cycle on track</item>
+        <item quantity="other">%1$d of %2$d cycles on track</item>
+    </plurals>
     <string name="budget_detail_rules_title">Budget setup</string>
     <string name="budget_detail_rule_cycle">Cycle</string>
     <string name="budget_detail_rule_scope">Scope</string>

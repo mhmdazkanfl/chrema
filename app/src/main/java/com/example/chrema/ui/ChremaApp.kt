@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,17 +39,11 @@ import com.example.chrema.feature.accounts.accountsEntry
 import com.example.chrema.feature.accounts.addAccountEntry
 import com.example.chrema.feature.accounts.editAccountEntry
 import com.example.chrema.feature.accounts.manageAccountGroupsEntry
-import com.example.chrema.feature.assets.assetsEntry
 import com.example.chrema.feature.budgets.addBudgetEntry
 import com.example.chrema.feature.budgets.budgetDetailEntry
 import com.example.chrema.feature.budgets.budgetsEntry
 import com.example.chrema.feature.budgets.editBudgetEntry
 import com.example.chrema.feature.home.homeEntry
-import com.example.chrema.feature.investments.investmentsEntry
-import com.example.chrema.feature.liabilities.liabilitiesEntry
-import com.example.chrema.feature.recurring.recurringBillsEntry
-import com.example.chrema.feature.reports.reportsAnalyticsEntry
-import com.example.chrema.feature.settings.settingsEntry
 import com.example.chrema.feature.transactions.addTransactionEntry
 import com.example.chrema.feature.transactions.editTransactionEntry
 import com.example.chrema.feature.transactions.manageCategoriesEntry
@@ -59,18 +54,25 @@ import com.example.chrema.navigation.AccountsNavKey
 import com.example.chrema.navigation.AddAccountNavKey
 import com.example.chrema.navigation.AddBudgetNavKey
 import com.example.chrema.navigation.AddTransactionNavKey
+import com.example.chrema.navigation.AssetsNavKey
 import com.example.chrema.navigation.BudgetDetailNavKey
 import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.navigation.EditBudgetNavKey
 import com.example.chrema.navigation.EditTransactionNavKey
 import com.example.chrema.navigation.HomeNavKey
+import com.example.chrema.navigation.InvestmentsNavKey
+import com.example.chrema.navigation.LiabilitiesNavKey
 import com.example.chrema.navigation.ManageAccountGroupsNavKey
 import com.example.chrema.navigation.ManageCategoriesNavKey
 import com.example.chrema.navigation.Navigator
+import com.example.chrema.navigation.RecurringBillsNavKey
+import com.example.chrema.navigation.ReportsAnalyticsNavKey
+import com.example.chrema.navigation.SettingsNavKey
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
 import com.example.chrema.navigation.TransactionDetailNavKey
 import com.example.chrema.navigation.TransactionsNavKey
 import com.example.chrema.navigation.rememberNavigationState
+import com.example.chrema.ui.components.placeholderEntry
 import com.example.chrema.ui.theme.ChremaTheme
 
 private const val MENU_SCRIM_ALPHA = 0.32f
@@ -87,8 +89,7 @@ fun ChremaApp(modifier: Modifier = Modifier) {
         ?: navigationState.topLevelRoute
     val showNavigationBar = currentRoute in TOP_LEVEL_NAV_KEYS
 
-    var isMenuExpanded by rememberSaveable { mutableStateOf(value = false) }
-    var collapsedBarHeight by remember { mutableStateOf(DEFAULT_COLLAPSED_NAV_BAR_HEIGHT) }
+    var isMenuExpanded by rememberSaveable { mutableStateOf(false) }
 
     val entryProvider = remember(navigator) {
         entryProvider {
@@ -222,12 +223,30 @@ fun ChremaApp(modifier: Modifier = Modifier) {
             )
             addBudgetEntry(onNavigateBack = navigator::goBack)
             editBudgetEntry(onNavigateBack = navigator::goBack)
-            assetsEntry()
-            liabilitiesEntry()
-            investmentsEntry()
-            recurringBillsEntry()
-            reportsAnalyticsEntry()
-            settingsEntry()
+            placeholderEntry<AssetsNavKey>(
+                titleRes = R.string.nav_assets,
+                iconRes = R.drawable.ic_assets_outlined,
+            )
+            placeholderEntry<LiabilitiesNavKey>(
+                titleRes = R.string.nav_liabilities,
+                iconRes = R.drawable.ic_liabilities_outlined,
+            )
+            placeholderEntry<InvestmentsNavKey>(
+                titleRes = R.string.nav_investments,
+                iconRes = R.drawable.ic_investments,
+            )
+            placeholderEntry<RecurringBillsNavKey>(
+                titleRes = R.string.nav_recurring_bills,
+                iconRes = R.drawable.ic_recurring_bills_outlined,
+            )
+            placeholderEntry<ReportsAnalyticsNavKey>(
+                titleRes = R.string.nav_reports_analytics,
+                iconRes = R.drawable.ic_reports_analytics_outlined,
+            )
+            placeholderEntry<SettingsNavKey>(
+                titleRes = R.string.nav_settings,
+                iconRes = R.drawable.ic_settings_outlined,
+            )
         }
     }
 
@@ -248,7 +267,7 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
-                            .height(collapsedBarHeight),
+                            .height(DEFAULT_COLLAPSED_NAV_BAR_HEIGHT),
                     )
                 }
             },
@@ -258,6 +277,7 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 onBack = navigator::goBack,
                 modifier = Modifier
                     .fillMaxSize()
+                    .consumeWindowInsets(innerPadding)
                     .padding(innerPadding),
             )
         }
@@ -295,9 +315,6 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 },
                 onToggleMenu = { isMenuExpanded = !isMenuExpanded },
                 onSetMenuExpanded = { expanded -> isMenuExpanded = expanded },
-                onCollapsedBarHeightChanged = { measuredHeight ->
-                    collapsedBarHeight = measuredHeight
-                },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
