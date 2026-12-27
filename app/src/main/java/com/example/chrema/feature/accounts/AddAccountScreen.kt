@@ -1,10 +1,10 @@
 package com.example.chrema.feature.accounts
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -23,19 +22,18 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldLabelPosition
-import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -43,7 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -352,26 +349,6 @@ private fun AccountGroupSelector(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    val groupShapes = FilledTonalToggleButtonDefaults
-        .shapesFor(ToggleButtonSize.ExtraSmall)
-        .copy(
-            shape = CircleShape,
-            checkedShape = CircleShape,
-        )
-    val groupColors = FilledTonalToggleButtonDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    )
-    val groupContentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
-        buttonSize = ToggleButtonSize.ExtraSmall,
-    )
-    val addButtonBorderColor = lerp(
-        start = MaterialTheme.colorScheme.outlineVariant,
-        stop = MaterialTheme.colorScheme.primary,
-        fraction = 0.45f,
-    )
 
     Column(
         modifier = modifier,
@@ -403,42 +380,37 @@ private fun AccountGroupSelector(
         ) {
             groups.forEach { (id, name) ->
                 val isSelected = selectedGroup?.id == id
-                FilledTonalToggleButton(
-                    checked = isSelected,
-                    onCheckedChange = { checked ->
-                        onSelectGroup(if (checked) id else null)
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectGroup(if (isSelected) null else id) },
+                    shapes = FilterChipDefaults.shapes(),
+                    leadingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        }
+                    } else {
+                        null
                     },
-                    buttonSize = ToggleButtonSize.ExtraSmall,
-                    shapes = groupShapes,
-                    colors = groupColors,
-                    contentPadding = groupContentPadding,
-                ) {
-                    Text(
-                        text = name,
-                        style = if (isSelected) {
-                            MaterialTheme.typography.labelLargeEmphasized
-                        } else {
-                            MaterialTheme.typography.labelLarge
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                    label = {
+                        Text(
+                            text = name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
             }
 
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onCreateNewGroup,
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.primary,
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = addButtonBorderColor,
-                ),
-                contentPadding = ButtonDefaults.contentPaddingFor(
-                    buttonHeight = ButtonDefaults.ExtraSmallContainerHeight,
-                    hasStartIcon = true,
+                contentPadding = PaddingValues(
+                    horizontal = spacing.md,
+                    vertical = spacing.xs,
                 ),
                 modifier = Modifier.heightIn(min = ButtonDefaults.ExtraSmallContainerHeight),
             ) {
@@ -450,7 +422,7 @@ private fun AccountGroupSelector(
                 Spacer(modifier = Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
                 Text(
                     text = stringResource(R.string.add_account_group_create_action),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    style = MaterialTheme.typography.labelMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

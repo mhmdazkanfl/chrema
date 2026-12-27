@@ -476,7 +476,6 @@ internal fun TransactionFilterSheetContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         } else {
-                            val extendedColors = ChremaThemeDefaults.extendedColors
                             val toggleCategory: (Long) -> Unit = { id ->
                                 draftCategoryIds = if (id in draftCategoryIds) {
                                     draftCategoryIds - id
@@ -494,8 +493,6 @@ internal fun TransactionFilterSheetContent(
                                     },
                                     categories = expenseCategories,
                                     selectedIds = draftCategoryIds,
-                                    selectedContainerColor = extendedColors.expenseContainer,
-                                    selectedContentColor = extendedColors.onExpenseContainer,
                                     onToggle = toggleCategory,
                                 )
                             }
@@ -509,8 +506,6 @@ internal fun TransactionFilterSheetContent(
                                     },
                                     categories = incomeCategories,
                                     selectedIds = draftCategoryIds,
-                                    selectedContainerColor = extendedColors.incomeContainer,
-                                    selectedContentColor = extendedColors.onIncomeContainer,
                                     onToggle = toggleCategory,
                                 )
                             }
@@ -731,8 +726,6 @@ private fun CategoryChipGroup(
     title: String?,
     categories: List<TransactionCategory>,
     selectedIds: Set<Long>,
-    selectedContainerColor: Color,
-    selectedContentColor: Color,
     onToggle: (Long) -> Unit,
 ) {
     val spacing = ChremaThemeDefaults.spacing
@@ -754,21 +747,12 @@ private fun CategoryChipGroup(
                     selected = isSelected,
                     onClick = { onToggle(id) },
                     shapes = FilterChipDefaults.shapes(),
-                    border = null,
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        labelColor = MaterialTheme.colorScheme.onSurface,
-                        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        selectedContainerColor = selectedContainerColor,
-                        selectedLabelColor = selectedContentColor,
-                        selectedLeadingIconColor = selectedContentColor,
-                    ),
                     leadingIcon = if (isSelected) {
                         {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
                             )
                         }
                     } else {
@@ -777,11 +761,8 @@ private fun CategoryChipGroup(
                     label = {
                         Text(
                             text = name,
-                            style = if (isSelected) {
-                                MaterialTheme.typography.labelLargeEmphasized
-                            } else {
-                                MaterialTheme.typography.labelLarge
-                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                 )

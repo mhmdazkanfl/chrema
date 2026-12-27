@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -39,6 +37,7 @@ import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
@@ -50,7 +49,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -75,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -348,6 +347,14 @@ fun AddTransactionScreen(
                             FilledTonalIconButton(
                                 onClick = onSwapTransferAccounts,
                                 shapes = IconButtonDefaults.shapes(),
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = transactionTypeContainerColor(
+                                        TransactionType.TRANSFER,
+                                    ),
+                                    contentColor = transactionTypeOnContainerColor(
+                                        TransactionType.TRANSFER,
+                                    ),
+                                ),
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
@@ -631,7 +638,10 @@ private class PositiveCurrencyInputTransformation(
 private fun transactionOutlinedTextFieldColors(
     type: TransactionType,
 ): TextFieldColors {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDarkTheme = colorScheme.surface.luminance() < 0.5f
     val targetAccent = transactionTypeAccentColor(type)
+    val targetTypeContainer = transactionTypeContainerColor(type)
     val accentColor by animateColorAsState(
         targetValue = targetAccent,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
@@ -639,15 +649,32 @@ private fun transactionOutlinedTextFieldColors(
     )
     val unfocusedBorderColor by animateColorAsState(
         targetValue = lerp(
-            start = MaterialTheme.colorScheme.outlineVariant,
+            start = colorScheme.outlineVariant,
             stop = targetAccent,
-            fraction = 0.45f,
+            fraction = if (isDarkTheme) 0.35f else 0.45f,
         ),
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "transactionFieldUnfocusedBorderColor",
     )
+    val containerColor by animateColorAsState(
+        targetValue = if (isDarkTheme) {
+            lerp(
+                start = colorScheme.surfaceContainerLow,
+                stop = targetTypeContainer,
+                fraction = 0.10f,
+            )
+        } else {
+            colorScheme.surfaceContainerLowest
+        },
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "transactionFieldContainerColor",
+    )
 
     return OutlinedTextFieldDefaults.tonalColors().copy(
+        focusedContainerColor = containerColor,
+        unfocusedContainerColor = containerColor,
+        disabledContainerColor = containerColor.copy(alpha = 0.38f),
+        errorContainerColor = containerColor,
         focusedIndicatorColor = accentColor,
         unfocusedIndicatorColor = unfocusedBorderColor,
         focusedLabelColor = accentColor,
@@ -667,8 +694,19 @@ private fun HeroAmountCard(
     error: TransactionAmountError?,
     modifier: Modifier = Modifier,
 ) {
+    val colorScheme = MaterialTheme.colorScheme
+    val isDarkTheme = colorScheme.surface.luminance() < 0.5f
+    val typeContainer = transactionTypeContainerColor(type)
     val accentContainer by animateColorAsState(
-        targetValue = transactionTypeContainerColor(type).copy(alpha = 0.35f),
+        targetValue = if (isDarkTheme) {
+            lerp(
+                start = colorScheme.surfaceContainerHigh,
+                stop = typeContainer,
+                fraction = 0.26f,
+            )
+        } else {
+            typeContainer.copy(alpha = 0.35f)
+        },
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "amountCardContainer",
     )
@@ -749,45 +787,15 @@ private fun TransactionCategorySelector(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    val checkedContainerColor by animateColorAsState(
+    val addButtonContainerColor by animateColorAsState(
         targetValue = transactionTypeContainerColor(type),
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "categoryCheckedContainerColor",
+        label = "categoryAddActionContainerColor",
     )
-    val checkedContentColor by animateColorAsState(
+    val addButtonContentColor by animateColorAsState(
         targetValue = transactionTypeOnContainerColor(type),
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "categoryCheckedContentColor",
-    )
-    val accentColor by animateColorAsState(
-        targetValue = transactionTypeAccentColor(type),
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "categoryAddActionAccentColor",
-    )
-    val addButtonBorderColor by animateColorAsState(
-        targetValue = lerp(
-            start = MaterialTheme.colorScheme.outlineVariant,
-            stop = transactionTypeAccentColor(type),
-            fraction = 0.45f,
-        ),
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "categoryAddActionBorderColor",
-    )
-
-    val categoryShapes = FilledTonalToggleButtonDefaults
-        .shapesFor(ToggleButtonSize.ExtraSmall)
-        .copy(
-            shape = CircleShape,
-            checkedShape = CircleShape,
-        )
-    val categoryColors = FilledTonalToggleButtonDefaults.colors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        checkedContainerColor = checkedContainerColor,
-        checkedContentColor = checkedContentColor,
-    )
-    val categoryContentPadding = FilledTonalToggleButtonDefaults.contentPaddingFor(
-        buttonSize = ToggleButtonSize.ExtraSmall,
+        label = "categoryAddActionContentColor",
     )
 
     Column(
@@ -820,42 +828,41 @@ private fun TransactionCategorySelector(
         ) {
             categories.forEach { (id, name) ->
                 val isSelected = selectedCategory?.id == id
-                FilledTonalToggleButton(
-                    checked = isSelected,
-                    onCheckedChange = { checked ->
-                        onSelectCategory(if (checked) id else null)
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSelectCategory(if (isSelected) null else id) },
+                    shapes = FilterChipDefaults.shapes(),
+                    leadingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check),
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize),
+                            )
+                        }
+                    } else {
+                        null
                     },
-                    buttonSize = ToggleButtonSize.ExtraSmall,
-                    shapes = categoryShapes,
-                    colors = categoryColors,
-                    contentPadding = categoryContentPadding,
-                ) {
-                    Text(
-                        text = name,
-                        style = if (isSelected) {
-                            MaterialTheme.typography.labelLargeEmphasized
-                        } else {
-                            MaterialTheme.typography.labelLarge
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                    label = {
+                        Text(
+                            text = name,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                )
             }
 
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = onCreateNewCategory,
                 shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = accentColor,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = addButtonContainerColor,
+                    contentColor = addButtonContentColor,
                 ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = addButtonBorderColor,
-                ),
-                contentPadding = ButtonDefaults.contentPaddingFor(
-                    buttonHeight = ButtonDefaults.ExtraSmallContainerHeight,
-                    hasStartIcon = true,
+                contentPadding = PaddingValues(
+                    horizontal = spacing.md,
+                    vertical = spacing.xs,
                 ),
                 modifier = Modifier.heightIn(min = ButtonDefaults.ExtraSmallContainerHeight),
             ) {
@@ -867,7 +874,7 @@ private fun TransactionCategorySelector(
                 Spacer(modifier = Modifier.width(ButtonDefaults.ExtraSmallIconSpacing))
                 Text(
                     text = stringResource(R.string.add_transaction_category_create_action),
-                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    style = MaterialTheme.typography.labelMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1054,7 +1061,7 @@ private fun TransactionDateSelector(
     val spacing = ChremaThemeDefaults.spacing
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(spacing.formLabelGap),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
         Text(
             text = stringResource(R.string.add_transaction_date_label),
@@ -1063,23 +1070,59 @@ private fun TransactionDateSelector(
             modifier = Modifier.padding(horizontal = spacing.xxs),
         )
 
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(spacing.none),
         ) {
+            val isTodaySelected = selectedDate == today
             FilterChip(
-                selected = selectedDate == today,
+                selected = isTodaySelected,
                 onClick = { onSelectDate(today) },
                 shapes = FilterChipDefaults.shapes(),
-                label = { Text(text = stringResource(R.string.transactions_date_today)) },
+                leadingIcon = if (isTodaySelected) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.transactions_date_today),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
 
+            val isYesterdaySelected = selectedDate == yesterday
             FilterChip(
-                selected = selectedDate == yesterday,
+                selected = isYesterdaySelected,
                 onClick = { onSelectDate(yesterday) },
                 shapes = FilterChipDefaults.shapes(),
-                label = { Text(text = stringResource(R.string.transactions_date_yesterday)) },
+                leadingIcon = if (isYesterdaySelected) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
+                label = {
+                    Text(
+                        text = stringResource(R.string.transactions_date_yesterday),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
             )
 
             FilterChip(
@@ -1090,7 +1133,7 @@ private fun TransactionDateSelector(
                     Icon(
                         painter = painterResource(R.drawable.ic_calendar_today),
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
                     )
                 },
                 label = {
