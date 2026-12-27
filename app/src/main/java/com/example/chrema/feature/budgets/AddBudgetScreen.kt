@@ -43,7 +43,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -75,7 +74,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -97,7 +95,6 @@ import com.example.chrema.R
 import com.example.chrema.core.format.LocaleCurrencyFormatSpec
 import com.example.chrema.core.format.LocaleCurrencyOutputTransformation
 import com.example.chrema.core.format.formatCurrency
-import com.example.chrema.data.local.entity.BudgetAccentTone
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.data.repository.TransactionType
@@ -180,8 +177,6 @@ private fun BudgetFormRoute(
         onApplySuggestedAmount = formViewModel::onApplySuggestedAmount,
         onRolloverChanged = formViewModel::onRolloverChanged,
         onAlertThresholdChanged = formViewModel::onAlertThresholdChanged,
-        onAccentToneSelected = formViewModel::onAccentToneSelected,
-        onCustomAccentColorSelected = formViewModel::onCustomAccentColorSelected,
         onOpenCreateCategoryDialog = formViewModel::onOpenCreateCategoryDialog,
         onDismissCreateCategoryDialog = formViewModel::onDismissCreateCategoryDialog,
         onConfirmCreateCategory = formViewModel::onConfirmCreateCategory,
@@ -207,8 +202,6 @@ fun AddBudgetScreen(
     onApplySuggestedAmount: (BigDecimal) -> Unit,
     onRolloverChanged: (Boolean) -> Unit,
     onAlertThresholdChanged: (Int) -> Unit,
-    onAccentToneSelected: (BudgetAccentTone) -> Unit,
-    onCustomAccentColorSelected: (Int) -> Unit,
     onOpenCreateCategoryDialog: () -> Unit,
     onDismissCreateCategoryDialog: () -> Unit,
     onConfirmCreateCategory: () -> Unit,
@@ -220,7 +213,6 @@ fun AddBudgetScreen(
     val isScrolled by remember { derivedStateOf { scrollState.value > 0 } }
     var isMonthlyResetSheetOpen by rememberSaveable { mutableStateOf(value = false) }
     var isYearlyResetSheetOpen by rememberSaveable { mutableStateOf(value = false) }
-    var isColorPickerOpen by rememberSaveable { mutableStateOf(value = false) }
 
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) {
@@ -817,113 +809,6 @@ fun AddBudgetScreen(
                     }
                 }
 
-                // Accent Tone Picker using Expressive FilledTonalToggleButton
-                Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                    Text(
-                        text = stringResource(R.string.budget_form_accent_label),
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
-                        modifier = Modifier.selectableGroup(),
-                    ) {
-                        val presetTones = remember {
-                            BudgetAccentTone.entries.filter { it != BudgetAccentTone.CUSTOM }
-                        }
-                        presetTones.forEach { tone ->
-                            val (accentColor, containerColor, onContainerColor) = budgetTonePalette(tone)
-                            val isSelected = uiState.accentTone == tone
-                            FilledTonalToggleButton(
-                                checked = isSelected,
-                                onCheckedChange = { checked ->
-                                    if (checked) onAccentToneSelected(tone)
-                                },
-                                buttonSize = ToggleButtonSize.ExtraSmall,
-                                colors = FilledTonalToggleButtonDefaults.colors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    contentColor = MaterialTheme.colorScheme.onSurface,
-                                    checkedContainerColor = containerColor,
-                                    checkedContentColor = onContainerColor,
-                                ),
-                                contentPadding = PaddingValues(
-                                    horizontal = spacing.md,
-                                    vertical = spacing.xs,
-                                ),
-                                modifier = Modifier.semantics { role = Role.RadioButton },
-                            ) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Surface(
-                                        modifier = Modifier.size(12.dp),
-                                        shape = CircleShape,
-                                        color = accentColor,
-                                        content = {},
-                                    )
-                                    Text(
-                                        text = stringResource(tone.labelRes()),
-                                        style = MaterialTheme.typography.labelLargeEmphasized,
-                                    )
-                                }
-                            }
-                        }
-
-                        val isCustomSelected = uiState.accentTone == BudgetAccentTone.CUSTOM
-                        val customSeedArgb = uiState.customAccentColorArgb ?: DEFAULT_CUSTOM_ACCENT_COLOR_ARGB
-                        val (_, customContainerColor, customOnContainerColor) = budgetTonePalette(
-                            tone = BudgetAccentTone.CUSTOM,
-                            customColorArgb = customSeedArgb,
-                        )
-                        FilledTonalToggleButton(
-                            checked = isCustomSelected,
-                            onCheckedChange = { isColorPickerOpen = true },
-                            buttonSize = ToggleButtonSize.ExtraSmall,
-                            colors = FilledTonalToggleButtonDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                                checkedContainerColor = customContainerColor,
-                                checkedContentColor = customOnContainerColor,
-                            ),
-                            contentPadding = PaddingValues(
-                                horizontal = spacing.md,
-                                vertical = spacing.xs,
-                            ),
-                            modifier = Modifier.semantics { role = Role.RadioButton },
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (isCustomSelected) {
-                                    Surface(
-                                        modifier = Modifier.size(12.dp),
-                                        shape = CircleShape,
-                                        color = Color(customSeedArgb),
-                                        content = {},
-                                    )
-                                } else {
-                                    ColorWheelDot()
-                                }
-                                Text(
-                                    text = stringResource(R.string.budget_form_accent_custom),
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                )
-                                if (isCustomSelected) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_edit),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
                 // Optional Note
                 OutlinedTextField(
                     state = noteState,
@@ -1004,18 +889,6 @@ fun AddBudgetScreen(
                 isYearlyResetSheetOpen = false
             },
             onDismissRequest = { isYearlyResetSheetOpen = false },
-        )
-    }
-
-    if (isColorPickerOpen) {
-        BudgetColorPickerSheet(
-            initialColorArgb = uiState.customAccentColorArgb ?: DEFAULT_CUSTOM_ACCENT_COLOR_ARGB,
-            budgetName = nameState.text.toString(),
-            onApplyColor = { colorArgb ->
-                onCustomAccentColorSelected(colorArgb)
-                isColorPickerOpen = false
-            },
-            onDismissRequest = { isColorPickerOpen = false },
         )
     }
 
@@ -1506,8 +1379,6 @@ private fun AddBudgetScreenPreview() {
                 onApplySuggestedAmount = {},
                 onRolloverChanged = {},
                 onAlertThresholdChanged = {},
-                onAccentToneSelected = {},
-                onCustomAccentColorSelected = {},
                 onOpenCreateCategoryDialog = {},
                 onDismissCreateCategoryDialog = {},
                 onConfirmCreateCategory = {},

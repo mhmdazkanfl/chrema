@@ -17,6 +17,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,11 +51,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
@@ -65,7 +67,6 @@ import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
@@ -105,7 +106,6 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
-import com.example.chrema.data.local.entity.BudgetAccentTone
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.repository.Budget
 import com.example.chrema.data.repository.TransactionCategory
@@ -318,8 +318,6 @@ fun BudgetsScreen(
                             .weight(1f)
                             .fillMaxWidth(),
                         contentPadding = PaddingValues(
-                            start = spacing.screenHorizontal,
-                            end = spacing.screenHorizontal,
                             top = spacing.sm,
                             bottom = spacing.fabScrollBottom,
                         ),
@@ -332,6 +330,7 @@ fun BudgetsScreen(
                                 locale = locale,
                                 onPreviousMonth = onPreviousMonth,
                                 onNextMonth = onNextMonth,
+                                modifier = Modifier.padding(horizontal = spacing.screenHorizontal),
                             )
                         }
 
@@ -340,6 +339,7 @@ fun BudgetsScreen(
                                 BudgetHeroOverviewCard(
                                     overview = overview,
                                     locale = locale,
+                                    modifier = Modifier.padding(horizontal = spacing.screenHorizontal),
                                 )
                             }
                         }
@@ -365,13 +365,17 @@ fun BudgetsScreen(
                                     size = ChremaEmptyStateSize.Compact,
                                     colors = ChremaEmptyStateDefaults.tertiaryColors(),
                                     badgePolygons = ChremaEmptyStateDefaults.TertiaryPolygons,
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = spacing.screenHorizontal),
                                 )
                             }
                         } else {
                             item(key = "budgets_section_list") {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = spacing.screenHorizontal),
                                     verticalArrangement = Arrangement.spacedBy(spacing.connectedCardGap),
                                 ) {
                                     Row(
@@ -421,6 +425,7 @@ fun BudgetsScreen(
                                     insights = uiState.unbudgetedInsights,
                                     locale = locale,
                                     onCreateBudget = onCreateBudgetForCategory,
+                                    modifier = Modifier.padding(horizontal = spacing.screenHorizontal),
                                 )
                             }
                         }
@@ -988,84 +993,51 @@ private fun BudgetHealthFilterRow(
         }
     }
 
-    ButtonGroup(
-        overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-        },
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    Row(
         modifier = modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = spacing.screenHorizontal)
             .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        filterOptions.forEachIndexed { index, (filter, count) ->
+        filterOptions.forEach { (filter, count) ->
             val isSelected = selectedFilter == filter
-            customItem(
-                buttonGroupContent = {
-                    val interactionSource = remember { MutableInteractionSource() }
-                    val baseLabel = stringResource(
-                        when (filter) {
-                            BudgetHealthFilter.ALL -> R.string.budgets_filter_all
-                            BudgetHealthFilter.OVER_BUDGET -> R.string.budgets_filter_over
-                            BudgetHealthFilter.ATTENTION -> R.string.budgets_filter_attention
-                            BudgetHealthFilter.ON_TRACK -> R.string.budgets_filter_on_track
-                        },
+            val baseLabel = stringResource(
+                when (filter) {
+                    BudgetHealthFilter.ALL -> R.string.budgets_filter_all
+                    BudgetHealthFilter.OVER_BUDGET -> R.string.budgets_filter_over
+                    BudgetHealthFilter.ATTENTION -> R.string.budgets_filter_attention
+                    BudgetHealthFilter.ON_TRACK -> R.string.budgets_filter_on_track
+                },
+            )
+            FilterChip(
+                selected = isSelected,
+                onClick = { onSelectFilter(filter) },
+                label = {
+                    Text(
+                        text = "$baseLabel · $count",
+                        style = LocalTextStyle.current.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    val shapes = when {
-                        filterOptions.size <= 1 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        index == filterOptions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    }
-                    FilledTonalToggleButton(
-                        checked = isSelected,
-                        onCheckedChange = { onSelectFilter(filter) },
-                        buttonSize = ToggleButtonSize.ExtraSmall,
-                        shapes = shapes,
-                        colors = FilledTonalToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        ),
-                        contentPadding = PaddingValues(
-                            horizontal = spacing.sm,
-                            vertical = spacing.none,
-                        ),
-                        interactionSource = interactionSource,
-                        modifier = Modifier
-                            .animateWidth(
-                                interactionSource = interactionSource,
-                                compressionLimit = spacing.xs,
-                            )
-                            .semantics { role = Role.RadioButton },
-                    ) {
-                        Text(
-                            text = "$baseLabel · $count",
-                            style = MaterialTheme.typography.labelMediumEmphasized.copy(
-                                fontFeatureSettings = "tnum",
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                },
+                shapes = FilterChipDefaults.shapes(),
+                leadingIcon = if (isSelected) {
+                    {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(FilterChipDefaults.IconSize),
                         )
                     }
+                } else {
+                    null
                 },
-                menuContent = { state ->
-                    val baseLabel = stringResource(
-                        when (filter) {
-                            BudgetHealthFilter.ALL -> R.string.budgets_filter_all
-                            BudgetHealthFilter.OVER_BUDGET -> R.string.budgets_filter_over
-                            BudgetHealthFilter.ATTENTION -> R.string.budgets_filter_attention
-                            BudgetHealthFilter.ON_TRACK -> R.string.budgets_filter_on_track
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(text = "$baseLabel · $count") },
-                        onClick = {
-                            onSelectFilter(filter)
-                            state.dismiss()
-                        },
-                    )
-                },
+                modifier = Modifier.semantics { role = Role.RadioButton },
             )
         }
     }
@@ -1328,10 +1300,6 @@ private fun BudgetProgressCard(
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    val tonePalette = budgetTonePalette(
-        tone = item.budget.accentTone,
-        customColorArgb = item.budget.customAccentColorArgb,
-    )
     val statusPalette = budgetStatusPalette(item.status)
 
     val formattedSpent = remember(item.spent, locale) {
@@ -1368,9 +1336,6 @@ private fun BudgetProgressCard(
         )
     }
     val periodLabel = stringResource(item.budget.period.labelRes())
-    val monogram = remember(item.budget.name) {
-        item.budget.name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "B"
-    }
 
     Surface(
         onClick = onClick,
@@ -1389,20 +1354,6 @@ private fun BudgetProgressCard(
                 horizontalArrangement = Arrangement.spacedBy(spacing.listItemContentGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = tonePalette.container,
-                    modifier = Modifier.size(42.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = monogram,
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            color = tonePalette.onContainer,
-                        )
-                    }
-                }
-
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(spacing.xxs),
@@ -1783,7 +1734,6 @@ private fun BudgetsScreenPopulatedPreview() {
         period = BudgetPeriod.MONTHLY,
         rolloverEnabled = true,
         alertThresholdPercent = 80,
-        accentTone = BudgetAccentTone.EMERALD,
         note = "",
         startDate = LocalDate.of(2026, 10, 1),
         createdAt = 0L,
@@ -1796,7 +1746,6 @@ private fun BudgetsScreenPopulatedPreview() {
         period = BudgetPeriod.MONTHLY,
         rolloverEnabled = false,
         alertThresholdPercent = 80,
-        accentTone = BudgetAccentTone.GOLD,
         note = "",
         startDate = LocalDate.of(2026, 10, 1),
         createdAt = 0L,

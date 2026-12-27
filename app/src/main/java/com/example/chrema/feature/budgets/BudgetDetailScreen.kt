@@ -83,7 +83,6 @@ import com.example.chrema.core.format.LocaleCurrencyFormatSpec
 import com.example.chrema.core.format.LocaleCurrencyOutputTransformation
 import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.core.format.sanitizeCurrencyInput
-import com.example.chrema.data.local.entity.BudgetAccentTone
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.repository.Budget
 import com.example.chrema.data.repository.TransactionCategory
@@ -1376,7 +1375,6 @@ private fun BudgetDetailScreenPreview() {
         period = BudgetPeriod.MONTHLY,
         rolloverEnabled = true,
         alertThresholdPercent = 80,
-        accentTone = BudgetAccentTone.EMERALD,
         note = "Weekly fresh produce & household staples",
         startDate = LocalDate.of(2026, 9, 1),
         createdAt = 0L,

@@ -30,7 +30,7 @@ import com.example.chrema.data.local.entity.TransactionEntity
         BudgetEntity::class,
         BudgetCategoryCrossRef::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 @ColumnTypeConverters(ChremaTypeConverters::class)
@@ -294,6 +294,15 @@ abstract class ChremaDatabase : RoomDatabase() {
             )
         }
 
+        private val MIGRATION_7_8: Migration = Migration(startVersion = 7, endVersion = 8) { connection ->
+            connection.execSQL(
+                "ALTER TABLE `budgets` DROP COLUMN `accent_tone`",
+            )
+            connection.execSQL(
+                "ALTER TABLE `budgets` DROP COLUMN `custom_accent_color`",
+            )
+        }
+
         private val DATABASE_CALLBACK = object : Callback() {
             override suspend fun onCreate(connection: SQLiteConnection) {
                 seedDefaultCategories(connection)
@@ -314,6 +323,7 @@ abstract class ChremaDatabase : RoomDatabase() {
                     MIGRATION_4_5,
                     MIGRATION_5_6,
                     MIGRATION_6_7,
+                    MIGRATION_7_8,
                 )
                 .build()
     }

@@ -5,7 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,9 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.ColorUtils
 import com.example.chrema.R
-import com.example.chrema.data.local.entity.BudgetAccentTone
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.time.DayOfWeek
@@ -65,135 +62,12 @@ fun budgetListRowShape(index: Int, count: Int): Shape = when {
 }
 
 @Immutable
-data class BudgetTonePalette(
-    val accent: Color,
-    val container: Color,
-    val onContainer: Color,
-)
-
-@Immutable
 data class BudgetStatusPalette(
     val indicator: Color,
     val track: Color,
     val badgeContainer: Color,
     val badgeContent: Color,
 )
-
-const val DEFAULT_CUSTOM_ACCENT_COLOR_ARGB: Int = 0xFF00897B.toInt()
-
-fun formatHexColor(colorArgb: Int): String =
-    "#%06X".format(Locale.US, colorArgb and 0x00FFFFFF)
-
-private fun customTonePalette(
-    seedColorArgb: Int,
-    darkTheme: Boolean,
-): BudgetTonePalette {
-    val opaqueArgb = seedColorArgb or 0xFF000000.toInt()
-    val hsl = FloatArray(3)
-    ColorUtils.colorToHSL(opaqueArgb, hsl)
-    val hue = hsl[0]
-    val sat = hsl[1]
-    val light = hsl[2]
-    val isNeutral = sat < 0.08f
-
-    return if (darkTheme) {
-        val accentSat = if (isNeutral) sat else sat.coerceIn(0.45f, 0.90f)
-        val containerSat = if (isNeutral) sat else (sat * 0.68f).coerceIn(0.24f, 0.74f)
-        val onContainerSat = if (isNeutral) sat else (sat * 0.85f).coerceIn(0.32f, 0.90f)
-        BudgetTonePalette(
-            accent = Color(ColorUtils.HSLToColor(floatArrayOf(hue, accentSat, 0.78f))),
-            container = Color(ColorUtils.HSLToColor(floatArrayOf(hue, containerSat, 0.27f))),
-            onContainer = Color(ColorUtils.HSLToColor(floatArrayOf(hue, onContainerSat, 0.92f))),
-        )
-    } else {
-        val accentSat = if (isNeutral) sat else sat.coerceIn(0.42f, 0.92f)
-        val accentLight = if (isNeutral) light.coerceIn(0.26f, 0.50f) else light.coerceIn(0.30f, 0.48f)
-        val containerSat = if (isNeutral) sat else (sat * 0.78f).coerceIn(0.28f, 0.86f)
-        val onContainerSat = if (isNeutral) sat else (sat * 0.92f).coerceIn(0.42f, 0.95f)
-        BudgetTonePalette(
-            accent = Color(ColorUtils.HSLToColor(floatArrayOf(hue, accentSat, accentLight))),
-            container = Color(ColorUtils.HSLToColor(floatArrayOf(hue, containerSat, 0.89f))),
-            onContainer = Color(ColorUtils.HSLToColor(floatArrayOf(hue, onContainerSat, 0.16f))),
-        )
-    }
-}
-
-@Composable
-fun budgetTonePalette(
-    tone: BudgetAccentTone,
-    customColorArgb: Int? = null,
-): BudgetTonePalette {
-    val darkTheme = isSystemInDarkTheme()
-    val scheme = MaterialTheme.colorScheme
-    return when (tone) {
-        BudgetAccentTone.EMERALD -> BudgetTonePalette(
-            accent = scheme.primary,
-            container = scheme.primaryContainer,
-            onContainer = scheme.onPrimaryContainer,
-        )
-
-        BudgetAccentTone.GOLD -> BudgetTonePalette(
-            accent = scheme.tertiary,
-            container = scheme.tertiaryContainer,
-            onContainer = scheme.onTertiaryContainer,
-        )
-
-        BudgetAccentTone.COBALT -> if (darkTheme) {
-            BudgetTonePalette(
-                accent = Color(0xFFACC7FF),
-                container = Color(0xFF09458E),
-                onContainer = Color(0xFFD7E2FF),
-            )
-        } else {
-            BudgetTonePalette(
-                accent = Color(0xFF2E5DA8),
-                container = Color(0xFFD7E2FF),
-                onContainer = Color(0xFF001B3F),
-            )
-        }
-
-        BudgetAccentTone.PLUM -> if (darkTheme) {
-            BudgetTonePalette(
-                accent = Color(0xFFE0B8F6),
-                container = Color(0xFF5A3370),
-                onContainer = Color(0xFFF4DAFF),
-            )
-        } else {
-            BudgetTonePalette(
-                accent = Color(0xFF744B8B),
-                container = Color(0xFFF4DAFF),
-                onContainer = Color(0xFF2C0841),
-            )
-        }
-
-        BudgetAccentTone.CORAL -> if (darkTheme) {
-            BudgetTonePalette(
-                accent = Color(0xFFFFB4A1),
-                container = Color(0xFF7B3221),
-                onContainer = Color(0xFFFFDBD1),
-            )
-        } else {
-            BudgetTonePalette(
-                accent = Color(0xFFA64B37),
-                container = Color(0xFFFFDBD1),
-                onContainer = Color(0xFF3C0A00),
-            )
-        }
-
-        BudgetAccentTone.SLATE -> BudgetTonePalette(
-            accent = scheme.secondary,
-            container = scheme.secondaryContainer,
-            onContainer = scheme.onSecondaryContainer,
-        )
-
-        BudgetAccentTone.CUSTOM -> remember(customColorArgb, darkTheme) {
-            customTonePalette(
-                seedColorArgb = customColorArgb ?: DEFAULT_CUSTOM_ACCENT_COLOR_ARGB,
-                darkTheme = darkTheme,
-            )
-        }
-    }
-}
 
 @Composable
 fun budgetStatusPalette(status: BudgetHealthStatus): BudgetStatusPalette {
@@ -240,17 +114,6 @@ fun BudgetHealthStatus.labelRes(): Int = when (this) {
     BudgetHealthStatus.PACING_FAST -> R.string.budgets_status_pacing_fast
     BudgetHealthStatus.NEAR_LIMIT -> R.string.budgets_status_near_limit
     BudgetHealthStatus.OVER_BUDGET -> R.string.budgets_status_over_budget
-}
-
-@StringRes
-fun BudgetAccentTone.labelRes(): Int = when (this) {
-    BudgetAccentTone.EMERALD -> R.string.budget_form_accent_emerald
-    BudgetAccentTone.GOLD -> R.string.budget_form_accent_gold
-    BudgetAccentTone.COBALT -> R.string.budget_form_accent_cobalt
-    BudgetAccentTone.PLUM -> R.string.budget_form_accent_plum
-    BudgetAccentTone.CORAL -> R.string.budget_form_accent_coral
-    BudgetAccentTone.SLATE -> R.string.budget_form_accent_slate
-    BudgetAccentTone.CUSTOM -> R.string.budget_form_accent_custom
 }
 
 @StringRes

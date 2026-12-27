@@ -2,7 +2,6 @@ package com.example.chrema.data.repository
 
 import androidx.compose.runtime.Immutable
 import com.example.chrema.data.local.dao.BudgetDao
-import com.example.chrema.data.local.entity.BudgetAccentTone
 import com.example.chrema.data.local.entity.BudgetEntity
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.local.model.BudgetWithCategories
@@ -21,8 +20,6 @@ data class Budget(
     val resetMonth: Int = 1,
     val rolloverEnabled: Boolean,
     val alertThresholdPercent: Int,
-    val accentTone: BudgetAccentTone,
-    val customAccentColorArgb: Int? = null,
     val note: String,
     val startDate: LocalDate,
     val createdAt: Long,
@@ -41,8 +38,6 @@ data class BudgetDraft(
     val resetMonth: Int = 1,
     val rolloverEnabled: Boolean,
     val alertThresholdPercent: Int,
-    val accentTone: BudgetAccentTone,
-    val customAccentColorArgb: Int? = null,
     val note: String,
     val categoryIds: List<Long>,
     val startDate: LocalDate = LocalDate.now().withDayOfMonth(1),
@@ -95,11 +90,6 @@ class OfflineBudgetsRepository(
                 resetMonth = sanitizeResetMonth(draft.period, draft.resetMonth),
                 rolloverEnabled = draft.rolloverEnabled,
                 alertThresholdPercent = draft.alertThresholdPercent.coerceIn(50, 95),
-                accentTone = draft.accentTone,
-                customAccentColorArgb = sanitizeCustomAccentColor(
-                    tone = draft.accentTone,
-                    colorArgb = draft.customAccentColorArgb,
-                ),
                 note = draft.note.trim(),
             ),
             categoryIds = draft.categoryIds,
@@ -119,13 +109,6 @@ class OfflineBudgetsRepository(
         budgetDao.deleteById(budgetId)
     }
 }
-
-private fun sanitizeCustomAccentColor(tone: BudgetAccentTone, colorArgb: Int?): Int? =
-    if (tone == BudgetAccentTone.CUSTOM) {
-        colorArgb?.or(0xFF000000.toInt())
-    } else {
-        null
-    }
 
 private fun sanitizeResetMonth(period: BudgetPeriod, resetMonth: Int): Int =
     if (period == BudgetPeriod.YEARLY) resetMonth.coerceIn(1, 12) else 1
@@ -148,11 +131,6 @@ private fun BudgetDraft.toEntity(): BudgetEntity = BudgetEntity(
     resetMonth = sanitizeResetMonth(period, resetMonth),
     rolloverEnabled = rolloverEnabled,
     alertThresholdPercent = alertThresholdPercent.coerceIn(50, 95),
-    accentTone = accentTone,
-    customAccentColorArgb = sanitizeCustomAccentColor(
-        tone = accentTone,
-        colorArgb = customAccentColorArgb,
-    ),
     note = note.trim(),
     startDate = startDate.toEpochDay(),
 )
@@ -166,8 +144,6 @@ private fun BudgetWithCategories.toDomain(): Budget = Budget(
     resetMonth = budget.resetMonth,
     rolloverEnabled = budget.rolloverEnabled,
     alertThresholdPercent = budget.alertThresholdPercent,
-    accentTone = budget.accentTone,
-    customAccentColorArgb = budget.customAccentColorArgb,
     note = budget.note,
     startDate = LocalDate.ofEpochDay(budget.startDate),
     createdAt = budget.createdAt,

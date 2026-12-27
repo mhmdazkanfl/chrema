@@ -14,16 +14,6 @@ enum class BudgetPeriod {
     YEARLY,
 }
 
-enum class BudgetAccentTone {
-    EMERALD,
-    GOLD,
-    COBALT,
-    PLUM,
-    CORAL,
-    SLATE,
-    CUSTOM,
-}
-
 @Entity(
     tableName = "budgets",
     indices = [
@@ -47,10 +37,6 @@ data class BudgetEntity(
     val rolloverEnabled: Boolean = false,
     @ColumnInfo(name = "alert_threshold_percent")
     val alertThresholdPercent: Int = 80,
-    @ColumnInfo(name = "accent_tone")
-    val accentTone: BudgetAccentTone = BudgetAccentTone.EMERALD,
-    @ColumnInfo(name = "custom_accent_color")
-    val customAccentColorArgb: Int? = null,
     @ColumnInfo(name = "note")
     val note: String = "",
     @ColumnInfo(name = "start_date")

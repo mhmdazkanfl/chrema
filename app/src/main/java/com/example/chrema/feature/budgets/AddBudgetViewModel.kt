@@ -12,7 +12,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.chrema.ChremaApplication
 import com.example.chrema.core.format.parseCurrencyInput
-import com.example.chrema.data.local.entity.BudgetAccentTone
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.repository.BudgetDraft
 import com.example.chrema.data.repository.BudgetsRepository
@@ -62,8 +61,6 @@ data class AddBudgetUiState(
     val availableCategories: List<TransactionCategory> = emptyList(),
     val rolloverEnabled: Boolean = false,
     val alertThresholdPercent: Int = 80,
-    val accentTone: BudgetAccentTone = BudgetAccentTone.EMERALD,
-    val customAccentColorArgb: Int? = null,
     val recentSpendEstimate: BigDecimal? = null,
     val suggestedAmounts: List<BigDecimal> = emptyList(),
     val nameError: BudgetNameError? = null,
@@ -87,8 +84,6 @@ private data class AddBudgetFormState(
     val selectedCategoryIds: Set<Long> = emptySet(),
     val rolloverEnabled: Boolean = false,
     val alertThresholdPercent: Int = 80,
-    val accentTone: BudgetAccentTone = BudgetAccentTone.EMERALD,
-    val customAccentColorArgb: Int? = null,
     val hasCustomName: Boolean = false,
     val nameError: BudgetNameError? = null,
     val amountError: BudgetAmountError? = null,
@@ -196,8 +191,6 @@ class AddBudgetViewModel(
                             selectedCategoryIds = existing.categories.mapTo(linkedSetOf(), TransactionCategory::id),
                             rolloverEnabled = existing.rolloverEnabled,
                             alertThresholdPercent = existing.alertThresholdPercent,
-                            accentTone = existing.accentTone,
-                            customAccentColorArgb = existing.customAccentColorArgb,
                             hasCustomName = true,
                         )
                     } else {
@@ -251,8 +244,6 @@ class AddBudgetViewModel(
             availableCategories = expenseCategories,
             rolloverEnabled = form.rolloverEnabled,
             alertThresholdPercent = form.alertThresholdPercent,
-            accentTone = form.accentTone,
-            customAccentColorArgb = form.customAccentColorArgb,
             recentSpendEstimate = recentSpend,
             suggestedAmounts = suggestedAmounts,
             nameError = form.nameError,
@@ -340,19 +331,6 @@ class AddBudgetViewModel(
 
     fun onAlertThresholdChanged(percent: Int) {
         formState.update { it.copy(alertThresholdPercent = percent.coerceIn(50, 95)) }
-    }
-
-    fun onAccentToneSelected(tone: BudgetAccentTone) {
-        formState.update { it.copy(accentTone = tone) }
-    }
-
-    fun onCustomAccentColorSelected(colorArgb: Int) {
-        formState.update { current ->
-            current.copy(
-                accentTone = BudgetAccentTone.CUSTOM,
-                customAccentColorArgb = colorArgb or 0xFF000000.toInt(),
-            )
-        }
     }
 
     fun onOpenCreateCategoryDialog() {
@@ -470,12 +448,6 @@ class AddBudgetViewModel(
             resetMonth = activeResetMonth,
             rolloverEnabled = form.rolloverEnabled,
             alertThresholdPercent = form.alertThresholdPercent,
-            accentTone = form.accentTone,
-            customAccentColorArgb = if (form.accentTone == BudgetAccentTone.CUSTOM) {
-                form.customAccentColorArgb ?: DEFAULT_CUSTOM_ACCENT_COLOR_ARGB
-            } else {
-                null
-            },
             note = noteState.text.toString().trim(),
             categoryIds = if (form.isAllExpenses) emptyList() else form.selectedCategoryIds.toList(),
             startDate = initialWindow.startDate,
