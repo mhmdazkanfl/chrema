@@ -36,9 +36,15 @@ import androidx.compose.material3.getSelectedStartDate
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +60,7 @@ import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 private data class PeriodPresetOption(
     val filter: PeriodDateFilter,
@@ -76,21 +83,66 @@ fun ChremaPeriodPickerSheet(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
+    val scope = rememberCoroutineScope()
+    val hapticFeedback = LocalHapticFeedback.current
+    var displayedFilter by remember(selectedFilter) { mutableStateOf(selectedFilter) }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var isDismissing by remember { mutableStateOf(false) }
+
+    fun completeDismissal() {
+        val action = pendingAction
+        pendingAction = null
+        if (action != null) {
+            action()
+        } else {
+            onDismissRequest()
+        }
+    }
+
+    fun dismissWithAction(onHidden: () -> Unit) {
+        if (isDismissing) return
+        isDismissing = true
+        pendingAction = onHidden
+        scope.launch {
+            try {
+                sheetState.hide()
+            } finally {
+                if (!sheetState.isVisible) {
+                    completeDismissal()
+                } else if (sheetState.targetValue != SheetValue.Hidden) {
+                    displayedFilter = selectedFilter
+                    pendingAction = null
+                    isDismissing = false
+                }
+            }
+        }
+    }
 
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = ::completeDismissal,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         ChremaPeriodPickerSheetContent(
-            selectedFilter = selectedFilter,
+            selectedFilter = displayedFilter,
             today = today,
             locale = locale,
             onSelectFilter = { filter ->
-                onSelectFilter(filter)
-                onDismissRequest()
+                if (!isDismissing) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    displayedFilter = filter
+                    if (filter != selectedFilter) {
+                        onSelectFilter(filter)
+                    }
+                    dismissWithAction(onHidden = onDismissRequest)
+                }
             },
-            onSelectCustomRange = onSelectCustomRange,
+            onSelectCustomRange = {
+                if (!isDismissing) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    dismissWithAction(onHidden = onSelectCustomRange)
+                }
+            },
         )
     }
 }

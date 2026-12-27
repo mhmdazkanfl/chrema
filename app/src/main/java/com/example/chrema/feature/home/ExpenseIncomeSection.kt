@@ -1,5 +1,13 @@
 package com.example.chrema.feature.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -26,11 +34,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
@@ -57,9 +67,13 @@ data class ExpenseIncomeSummary(
 
 @Immutable
 private data class ComputedCashFlowDisplay(
+    val expense: BigDecimal,
+    val income: BigDecimal,
+    val netFlow: BigDecimal,
     val hasActivity: Boolean,
     val netFlowSign: Int,
     val expenseRatio: Float,
+    val incomeRatio: Float,
     val formattedExpense: String,
     val formattedIncome: String,
     val formattedNetFlow: String,
@@ -97,9 +111,13 @@ fun ExpenseIncomeSection(
         val incomeRatio = if (hasActivity) (1f - expenseRatio).coerceIn(0f, 1f) else 0f
 
         ComputedCashFlowDisplay(
+            expense = safeExpense,
+            income = safeIncome,
+            netFlow = netFlow,
             hasActivity = hasActivity,
             netFlowSign = netFlow.signum(),
             expenseRatio = expenseRatio,
+            incomeRatio = incomeRatio,
             formattedExpense = formatCurrency(amount = safeExpense, locale = locale),
             formattedIncome = formatCurrency(amount = safeIncome, locale = locale),
             formattedNetFlow = formatSignedCurrency(amount = netFlow, locale = locale),
@@ -164,6 +182,7 @@ fun ExpenseIncomeSection(
 
             CashFlowPeriodButton(
                 label = periodLabel,
+                isPickerOpen = activeModal == ActiveCashFlowModal.PERIOD_PICKER,
                 accessibilityDescription = periodButtonDescription,
                 onClick = { activeModal = ActiveCashFlowModal.PERIOD_PICKER },
             )
@@ -181,7 +200,9 @@ fun ExpenseIncomeSection(
             ) {
                 CashFlowMetricCard(
                     label = stringResource(R.string.home_expense_label),
+                    amount = display.expense,
                     formattedAmount = display.formattedExpense,
+                    shareRatio = display.expenseRatio,
                     supportingText = expenseShareText,
                     isBalanceVisible = isBalanceVisible,
                     iconRes = R.drawable.ic_expense,
@@ -196,7 +217,9 @@ fun ExpenseIncomeSection(
 
                 CashFlowMetricCard(
                     label = stringResource(R.string.home_income_label),
+                    amount = display.income,
                     formattedAmount = display.formattedIncome,
+                    shareRatio = display.incomeRatio,
                     supportingText = incomeShareText,
                     isBalanceVisible = isBalanceVisible,
                     iconRes = R.drawable.ic_income,
@@ -211,6 +234,7 @@ fun ExpenseIncomeSection(
             }
 
             NetCashFlowFooterCard(
+                netFlow = display.netFlow,
                 formattedNetFlow = display.formattedNetFlow,
                 netFlowSign = display.netFlowSign,
                 hasActivity = display.hasActivity,
@@ -247,11 +271,19 @@ fun ExpenseIncomeSection(
 @Composable
 private fun CashFlowPeriodButton(
     label: String,
+    isPickerOpen: Boolean,
     accessibilityDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
+    val motionScheme = MaterialTheme.motionScheme
+    val chevronRotation = animateFloatAsState(
+        targetValue = if (isPickerOpen) 180f else 0f,
+        animationSpec = motionScheme.fastSpatialSpec(),
+        label = "cashFlowPeriodChevronRotation",
+    )
+
     FilledTonalButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
@@ -266,19 +298,42 @@ private fun CashFlowPeriodButton(
             modifier = Modifier.size(16.dp),
         )
         Spacer(modifier = Modifier.width(spacing.compactGap))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMediumEmphasized.copy(
-                fontFeatureSettings = "tnum",
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        AnimatedContent(
+            targetState = label,
+            transitionSpec = {
+                val spatial = motionScheme.fastSpatialSpec<IntOffset>()
+                val effects = motionScheme.fastEffectsSpec<Float>()
+                (slideInVertically(animationSpec = spatial) { height -> height / 2 } +
+                    fadeIn(animationSpec = effects))
+                    .togetherWith(
+                        slideOutVertically(animationSpec = spatial) { height -> -height / 2 } +
+                            fadeOut(animationSpec = effects),
+                    )
+                    .using(
+                        SizeTransform(
+                            clip = true,
+                            sizeAnimationSpec = { _, _ -> motionScheme.defaultSpatialSpec() },
+                        ),
+                    )
+            },
+            label = "cashFlowPeriodLabel",
+        ) { animatedLabel ->
+            Text(
+                text = animatedLabel,
+                style = MaterialTheme.typography.labelMediumEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
         Spacer(modifier = Modifier.width(spacing.xxs))
         Icon(
             painter = painterResource(R.drawable.ic_keyboard_arrow_down),
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier
+                .size(16.dp)
+                .graphicsLayer { rotationZ = chevronRotation.value },
         )
     }
 }

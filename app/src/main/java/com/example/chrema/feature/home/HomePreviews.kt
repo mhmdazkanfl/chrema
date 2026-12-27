@@ -184,6 +184,29 @@ private fun NetWorthChartSectionPreview() {
                 ),
                 selectedRange = NetWorthRange.ONE_MONTH,
                 onSelectRange = {},
+                onAddAccount = {},
+                isBalanceVisible = true,
+                locale = Locale.US,
+            )
+        }
+    }
+}
+
+@Preview(name = "Net Worth - Empty Light", showBackground = true)
+@Preview(
+    name = "Net Worth - Empty Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun NetWorthChartEmptyPreview() {
+    ChremaTheme {
+        Surface {
+            NetWorthChartSection(
+                series = PreparedNetWorthSeries(),
+                selectedRange = NetWorthRange.ONE_MONTH,
+                onSelectRange = {},
+                onAddAccount = {},
                 isBalanceVisible = true,
                 locale = Locale.US,
             )

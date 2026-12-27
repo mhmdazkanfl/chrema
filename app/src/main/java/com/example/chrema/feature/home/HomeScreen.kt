@@ -125,6 +125,7 @@ fun HomeScreen(
                             series = uiState.netWorthSeries,
                             selectedRange = uiState.selectedNetWorthRange,
                             onSelectRange = onSelectNetWorthRange,
+                            onAddAccount = onAddAccount,
                             isBalanceVisible = uiState.isBalanceVisible,
                             locale = locale,
                         )

@@ -21,7 +21,9 @@
     <string name="home_show_balance">Show balance</string>
     <string name="home_balance_hidden">••••••••</string>
     <string name="home_net_worth_title">Net worth</string>
-    <string name="home_net_worth_empty">No net worth history yet</string>
+    <string name="home_net_worth_empty">Start your net worth timeline</string>
+    <string name="home_net_worth_empty_subtitle">Add an account to plot your balance trend.</string>
+    <string name="home_net_worth_empty_status">Tracks automatically across your accounts</string>
     <string name="home_net_worth_delta_with_percent">%1$s (%2$s)</string>
     <string name="home_net_worth_period_1w">Past 1W</string>
     <string name="home_net_worth_period_1m">Past 1M</string>

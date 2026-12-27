@@ -38,9 +38,6 @@ import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.core.format.formatDateSkeleton
 import com.example.chrema.core.format.formatSignedCurrency
 import com.example.chrema.core.format.formatSignedPercent
-import com.example.chrema.ui.ChremaEmptyState
-import com.example.chrema.ui.ChremaEmptyStateDefaults
-import com.example.chrema.ui.ChremaEmptyStateSize
 import com.example.chrema.ui.chart.NO_SCRUB_INDEX
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
@@ -71,6 +68,7 @@ fun NetWorthChartSection(
     series: PreparedNetWorthSeries,
     selectedRange: NetWorthRange,
     onSelectRange: (NetWorthRange) -> Unit,
+    onAddAccount: () -> Unit,
     isBalanceVisible: Boolean,
     locale: Locale,
     modifier: Modifier = Modifier,
@@ -79,37 +77,11 @@ fun NetWorthChartSection(
     val points = series.points
 
     if (points.isEmpty()) {
-        Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(top = spacing.sm),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.screenHorizontal),
-            ) {
-                Text(
-                    text = stringResource(R.string.home_net_worth_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(spacing.md))
-                ChremaEmptyState(
-                    iconRes = R.drawable.ic_trending_up,
-                    title = stringResource(R.string.home_net_worth_empty),
-                    description = stringResource(R.string.home_accounts_empty_subtitle),
-                    size = ChremaEmptyStateSize.Compact,
-                    colors = ChremaEmptyStateDefaults.colors(),
-                    badgePolygons = ChremaEmptyStateDefaults.PrimaryPolygons,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            Spacer(modifier = Modifier.height(spacing.lg))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        }
+        NetWorthChartEmptyState(
+            locale = locale,
+            onAddAccount = onAddAccount,
+            modifier = modifier,
+        )
         return
     }
 
