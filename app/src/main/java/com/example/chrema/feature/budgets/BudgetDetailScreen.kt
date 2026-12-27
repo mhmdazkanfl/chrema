@@ -787,46 +787,48 @@ private fun BudgetRulesSection(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
+        verticalArrangement = Arrangement.spacedBy(spacing.sectionHeaderGap),
     ) {
         Text(
             text = stringResource(R.string.budget_detail_rules_title),
             style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(
-                start = spacing.sectionHeaderInset,
-                bottom = spacing.xs,
-            ),
+            modifier = Modifier.padding(horizontal = spacing.sectionHeaderInset),
         )
 
-        rows.forEachIndexed { index, (iconRes, label, value) ->
-            SegmentedListItem(
-                shapes = ListItemDefaults.segmentedShapes(index = index, count = rows.size),
-                colors = ListItemDefaults.segmentedColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-                contentPadding = spacing.listItemContentPadding,
-                leadingContent = {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                overlineContent = {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                },
-            ) {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontFeatureSettings = "tnum",
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            rows.forEachIndexed { index, (iconRes, label, value) ->
+                SegmentedListItem(
+                    shapes = ListItemDefaults.segmentedShapes(index = index, count = rows.size),
+                    colors = ListItemDefaults.segmentedColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     ),
-                )
+                    contentPadding = spacing.listItemContentPadding,
+                    leadingContent = {
+                        Icon(
+                            painter = painterResource(iconRes),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    overlineContent = {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                ) {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
+                    )
+                }
             }
         }
     }
@@ -843,15 +845,12 @@ private fun BudgetTransactionsSection(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
+        verticalArrangement = Arrangement.spacedBy(spacing.sectionHeaderGap),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    start = spacing.sectionHeaderInset,
-                    bottom = spacing.xs,
-                ),
+                .padding(horizontal = spacing.sectionHeaderInset),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -884,17 +883,22 @@ private fun BudgetTransactionsSection(
                 modifier = Modifier.fillMaxWidth(),
             )
         } else {
-            transactions.forEachIndexed { index, transaction ->
-                TransactionRowItem(
-                    transaction = transaction,
-                    shapes = ListItemDefaults.segmentedShapes(
-                        index = index,
-                        count = transactions.size,
-                    ),
-                    locale = locale,
-                    showDateInSubtitle = true,
-                    onClick = { onTransactionClick(transaction.id) },
-                )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                transactions.forEachIndexed { index, transaction ->
+                    TransactionRowItem(
+                        transaction = transaction,
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = index,
+                            count = transactions.size,
+                        ),
+                        locale = locale,
+                        showDateInSubtitle = true,
+                        onClick = { onTransactionClick(transaction.id) },
+                    )
+                }
             }
         }
     }
