@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BasicAlertDialog
@@ -31,7 +30,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -60,21 +62,6 @@ import com.example.chrema.navigation.ManageAccountGroupsNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
-
-private val ManageSingleItemShape = RoundedCornerShape(20.dp)
-private val ManageTopItemShape = RoundedCornerShape(
-    topStart = 20.dp,
-    topEnd = 20.dp,
-    bottomStart = 6.dp,
-    bottomEnd = 6.dp,
-)
-private val ManageMiddleItemShape = RoundedCornerShape(6.dp)
-private val ManageBottomItemShape = RoundedCornerShape(
-    topStart = 6.dp,
-    topEnd = 6.dp,
-    bottomStart = 20.dp,
-    bottomEnd = 20.dp,
-)
 
 fun EntryProviderScope<NavKey>.manageAccountGroupsEntry(
     onNavigateBack: () -> Unit,
@@ -141,7 +128,7 @@ fun ManageAccountGroupsScreen(
                     top = spacing.screenTop,
                     bottom = spacing.fabScrollBottom,
                 ),
-                verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (!uiState.isLoading && uiState.groups.isEmpty()) {
                     item(key = "groups_empty") {
@@ -157,13 +144,13 @@ fun ManageAccountGroupsScreen(
                         items = uiState.groups,
                         key = { _, item -> "manage_group_${item.group.id}" },
                     ) { index, item ->
-                        val shape = manageGroupRowShape(
+                        val shapes = ListItemDefaults.segmentedShapes(
                             index = index,
                             count = uiState.groups.size,
                         )
                         ManageGroupRow(
                             item = item,
-                            shape = shape,
+                            shapes = shapes,
                             onRenameClick = { onOpenRenameDialog(item.group) },
                             onDeleteClick = { onOpenDeleteDialog(item) },
                         )
@@ -241,7 +228,7 @@ fun ManageAccountGroupsScreen(
 @Composable
 private fun ManageGroupRow(
     item: AccountGroupWithCount,
-    shape: Shape,
+    shapes: ListItemShapes,
     onRenameClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -257,60 +244,67 @@ private fun ManageGroupRow(
     }
 
     val spacing = ChremaThemeDefaults.spacing
-    Surface(
+    SegmentedListItem(
+        shapes = shapes,
         modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.listItemActionContentPadding),
-            horizontalArrangement = Arrangement.spacedBy(spacing.microGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = spacing.listItemActionContentPadding,
+        supportingContent = {
+            Text(
+                text = countLabel,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
             ) {
-                Text(
-                    text = item.group.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                IconButton(
+                    onClick = onRenameClick,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_edit),
+                        contentDescription = stringResource(
+                            R.string.manage_groups_rename_action,
+                            item.group.name,
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
 
-                Text(
-                    text = countLabel,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
+                IconButton(
+                    onClick = onDeleteClick,
+                    shapes = IconButtonDefaults.shapes(),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_delete),
+                        contentDescription = stringResource(
+                            R.string.manage_groups_delete_action,
+                            item.group.name,
+                        ),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
-
-            IconButton(onClick = onRenameClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = stringResource(
-                        R.string.manage_groups_rename_action,
-                        item.group.name,
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(
-                        R.string.manage_groups_delete_action,
-                        item.group.name,
-                    ),
-                    tint = MaterialTheme.colorScheme.error,
-                )
-            }
-        }
+        },
+    ) {
+        Text(
+            text = item.group.name,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -460,13 +454,6 @@ private fun DeleteGroupConfirmDialog(
             }
         }
     }
-}
-
-private fun manageGroupRowShape(index: Int, count: Int): Shape = when {
-    count <= 1 -> ManageSingleItemShape
-    index == 0 -> ManageTopItemShape
-    index == count - 1 -> ManageBottomItemShape
-    else -> ManageMiddleItemShape
 }
 
 @Preview(name = "Populated - Light", showBackground = true)

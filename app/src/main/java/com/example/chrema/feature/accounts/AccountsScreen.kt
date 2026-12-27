@@ -20,14 +20,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,21 +63,6 @@ import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.util.Locale
-
-private val GroupSingleItemShape = RoundedCornerShape(20.dp)
-private val GroupTopItemShape = RoundedCornerShape(
-    topStart = 20.dp,
-    topEnd = 20.dp,
-    bottomStart = 6.dp,
-    bottomEnd = 6.dp,
-)
-private val GroupMiddleItemShape = RoundedCornerShape(6.dp)
-private val GroupBottomItemShape = RoundedCornerShape(
-    topStart = 6.dp,
-    topEnd = 6.dp,
-    bottomStart = 20.dp,
-    bottomEnd = 20.dp,
-)
 
 fun EntryProviderScope<NavKey>.accountsEntry(
     onAddAccount: () -> Unit,
@@ -341,14 +327,17 @@ private fun UngroupedAccountsSection(
 ) {
     Column(
         modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(ChremaThemeDefaults.spacing.segmentedItemGap),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         accounts.forEachIndexed { index, account ->
-            val shape = accountRowShape(index = index, count = accounts.size)
+            val shapes = ListItemDefaults.segmentedShapes(
+                index = index,
+                count = accounts.size,
+            )
             AccountRowItem(
                 account = account,
                 locale = locale,
-                shape = shape,
+                shapes = shapes,
                 onClick = { onAccountClick(account.id) },
             )
         }
@@ -399,14 +388,17 @@ private fun AccountGroupCardSection(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             section.accounts.forEachIndexed { index, account ->
-                val shape = accountRowShape(index = index, count = section.accounts.size)
+                val shapes = ListItemDefaults.segmentedShapes(
+                    index = index,
+                    count = section.accounts.size,
+                )
                 AccountRowItem(
                     account = account,
                     locale = locale,
-                    shape = shape,
+                    shapes = shapes,
                     onClick = { onAccountClick(account.id) },
                 )
             }
@@ -418,7 +410,7 @@ private fun AccountGroupCardSection(
 private fun AccountRowItem(
     account: Account,
     locale: Locale,
-    shape: Shape,
+    shapes: ListItemShapes,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -432,58 +424,56 @@ private fun AccountRowItem(
         MaterialTheme.colorScheme.onSurface
     }
 
-    Surface(
+    SegmentedListItem(
         onClick = onClick,
+        shapes = shapes,
         modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.listItemChevronContentPadding),
-            horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(spacing.listItemTextGap),
-            ) {
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = spacing.listItemChevronContentPadding,
+        supportingContent = account.description.takeIf { it.isNotBlank() }?.let { description ->
+            {
                 Text(
-                    text = account.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-
-                if (account.description.isNotBlank()) {
-                    Text(
-                        text = account.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
             }
+        },
+        trailingContent = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.inlineGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = formattedBalance,
+                    style = MaterialTheme.typography.titleMediumEmphasized.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = balanceColor,
+                    maxLines = 1,
+                )
 
-            Text(
-                text = formattedBalance,
-                style = MaterialTheme.typography.titleMediumEmphasized.copy(
-                    fontFeatureSettings = "tnum",
-                ),
-                color = balanceColor,
-                maxLines = 1,
-            )
-
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp),
-            )
-        }
+                Icon(
+                    painter = painterResource(R.drawable.ic_chevron_right),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        },
+    ) {
+        Text(
+            text = account.name,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -505,13 +495,6 @@ private fun AccountsEmptyState(
         badgePolygons = ChremaEmptyStateDefaults.SecondaryPolygons,
         modifier = modifier,
     )
-}
-
-private fun accountRowShape(index: Int, count: Int): Shape = when {
-    count <= 1 -> GroupSingleItemShape
-    index == 0 -> GroupTopItemShape
-    index == count - 1 -> GroupBottomItemShape
-    else -> GroupMiddleItemShape
 }
 
 @Preview(name = "Populated - Light", showBackground = true)

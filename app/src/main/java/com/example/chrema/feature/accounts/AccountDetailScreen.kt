@@ -19,7 +19,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +31,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -45,7 +47,6 @@ import com.example.chrema.data.repository.AccountDetail
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.feature.transactions.TransactionRowItem
-import com.example.chrema.feature.transactions.transactionRowShape
 import com.example.chrema.navigation.AccountDetailNavKey
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaTheme
@@ -55,20 +56,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-
-private val DetailTopItemShape = RoundedCornerShape(
-    topStart = 20.dp,
-    topEnd = 20.dp,
-    bottomStart = 6.dp,
-    bottomEnd = 6.dp,
-)
-private val DetailMiddleItemShape = RoundedCornerShape(6.dp)
-private val DetailBottomItemShape = RoundedCornerShape(
-    topStart = 6.dp,
-    topEnd = 6.dp,
-    bottomStart = 20.dp,
-    bottomEnd = 20.dp,
-)
 
 fun EntryProviderScope<NavKey>.accountDetailEntry(
     onNavigateBack: () -> Unit,
@@ -306,19 +293,19 @@ private fun AccountDetailsSection(
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             AccountDetailFieldRow(
                 label = stringResource(R.string.add_account_name_label),
                 value = account.name,
-                shape = DetailTopItemShape,
+                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
             )
 
             AccountDetailFieldRow(
                 label = stringResource(R.string.add_account_group_label),
                 value = account.group?.name ?: stringResource(R.string.account_detail_no_group),
                 isMuted = account.group == null,
-                shape = DetailMiddleItemShape,
+                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
             )
 
             AccountDetailFieldRow(
@@ -329,13 +316,13 @@ private fun AccountDetailsSection(
                     stringResource(R.string.account_detail_no_description)
                 },
                 isMuted = !hasDescription,
-                shape = DetailMiddleItemShape,
+                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
             )
 
             AccountDetailFieldRow(
                 label = stringResource(R.string.account_detail_created_label),
                 value = createdDateLabel,
-                shape = DetailBottomItemShape,
+                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
             )
         }
     }
@@ -345,37 +332,36 @@ private fun AccountDetailsSection(
 private fun AccountDetailFieldRow(
     label: String,
     value: String,
-    shape: Shape,
+    shapes: ListItemShapes,
     modifier: Modifier = Modifier,
     isMuted: Boolean = false,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    Surface(
+    SegmentedListItem(
+        shapes = shapes,
         modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.listItemContentPadding),
-            verticalArrangement = Arrangement.spacedBy(spacing.microGap),
-        ) {
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = spacing.listItemContentPadding,
+        overlineContent = {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (isMuted) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-            )
-        }
+        },
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (isMuted) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        )
     }
 }
 
@@ -436,12 +422,15 @@ private fun AccountRecentTransactionsSection(
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(spacing.segmentedItemGap),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 transactions.forEachIndexed { index, transaction ->
                     TransactionRowItem(
                         transaction = transaction,
-                        shape = transactionRowShape(index = index, count = transactions.size),
+                        shapes = ListItemDefaults.segmentedShapes(
+                            index = index,
+                            count = transactions.size,
+                        ),
                         locale = locale,
                         onClick = { onTransactionClick(transaction.id) },
                         perspectiveAccountId = accountId,
