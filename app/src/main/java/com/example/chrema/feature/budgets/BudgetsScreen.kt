@@ -11,14 +11,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,11 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
@@ -67,7 +59,6 @@ import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -77,15 +68,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -121,7 +108,6 @@ import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 private val HeroCardShape = RoundedCornerShape(28.dp)
@@ -466,200 +452,6 @@ fun BudgetsScreen(
 }
 
 @Composable
-private fun BudgetMonthSwitcherBar(
-    selectedMonth: YearMonth,
-    currentMonth: YearMonth,
-    locale: Locale,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = ChremaThemeDefaults.spacing
-    val hapticFeedback = LocalHapticFeedback.current
-    val prevLabel = stringResource(R.string.budgets_previous_month)
-    val nextLabel = stringResource(R.string.budgets_next_month)
-    val motionScheme = MaterialTheme.motionScheme
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AnimatedContent(
-            targetState = selectedMonth,
-            transitionSpec = {
-                val isForward = targetState.isAfter(initialState)
-                val spatial = motionScheme.fastSpatialSpec<IntOffset>()
-                val effects = motionScheme.fastEffectsSpec<Float>()
-                val enterOffset: (Int) -> Int = { width -> if (isForward) width / 4 else -width / 4 }
-                val exitOffset: (Int) -> Int = { width -> if (isForward) -width / 4 else width / 4 }
-                (slideInHorizontally(animationSpec = spatial, initialOffsetX = enterOffset) +
-                    fadeIn(animationSpec = effects))
-                    .togetherWith(
-                        slideOutHorizontally(animationSpec = spatial, targetOffsetX = exitOffset) +
-                            fadeOut(animationSpec = effects),
-                    )
-                    .using(SizeTransform(clip = false))
-            },
-            label = "budgetMonthDisplay",
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = spacing.sectionHeaderInset),
-        ) { month ->
-            val monthLabel = formatMonthHeader(yearMonth = month, locale = locale)
-            val monthDelta = ChronoUnit.MONTHS.between(currentMonth, month)
-            val isCurrent = monthDelta == 0L
-            val relativeLabel = when {
-                isCurrent -> stringResource(R.string.budgets_month_current)
-                monthDelta == -1L -> stringResource(R.string.budgets_month_previous)
-                monthDelta == 1L -> stringResource(R.string.budgets_month_next)
-                monthDelta < -1L -> {
-                    val count = (-monthDelta).toInt()
-                    pluralStringResource(R.plurals.budgets_months_ago, count, count)
-                }
-
-                else -> {
-                    val count = monthDelta.toInt()
-                    pluralStringResource(R.plurals.budgets_months_ahead, count, count)
-                }
-            }
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(spacing.xxs),
-            ) {
-                Text(
-                    text = monthLabel,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(spacing.compactGap),
-                ) {
-                    if (isCurrent) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary),
-                        )
-                    }
-                    Text(
-                        text = relativeLabel,
-                        style = if (isCurrent) {
-                            MaterialTheme.typography.labelMediumEmphasized
-                        } else {
-                            MaterialTheme.typography.labelMedium.copy(
-                                fontFeatureSettings = "tnum",
-                            )
-                        },
-                        color = if (isCurrent) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-
-        ButtonGroup(
-            overflowIndicator = { menuState ->
-                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-            },
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        ) {
-            customItem(
-                buttonGroupContent = {
-                    val interactionSource = remember { MutableInteractionSource() }
-                    FilledTonalButton(
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPreviousMonth()
-                        },
-                        shapes = ButtonDefaults.shapes(
-                            shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                            pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape,
-                        ),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
-                        interactionSource = interactionSource,
-                        modifier = Modifier.animateWidth(
-                            interactionSource = interactionSource,
-                            compressionLimit = spacing.xs,
-                        ),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_left),
-                            contentDescription = prevLabel,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                },
-                menuContent = { state ->
-                    DropdownMenuItem(
-                        text = { Text(text = prevLabel) },
-                        onClick = {
-                            onPreviousMonth()
-                            state.dismiss()
-                        },
-                    )
-                },
-            )
-
-            customItem(
-                buttonGroupContent = {
-                    val interactionSource = remember { MutableInteractionSource() }
-                    FilledTonalButton(
-                        onClick = {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onNextMonth()
-                        },
-                        shapes = ButtonDefaults.shapes(
-                            shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                            pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape,
-                        ),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
-                        interactionSource = interactionSource,
-                        modifier = Modifier.animateWidth(
-                            interactionSource = interactionSource,
-                            compressionLimit = spacing.xs,
-                        ),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_chevron_right),
-                            contentDescription = nextLabel,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                },
-                menuContent = { state ->
-                    DropdownMenuItem(
-                        text = { Text(text = nextLabel) },
-                        onClick = {
-                            onNextMonth()
-                            state.dismiss()
-                        },
-                    )
-                },
-            )
-        }
-    }
-}
-
-@Composable
 private fun BudgetHeroOverviewCard(
     overview: BudgetsOverviewSummary,
     locale: Locale,
@@ -667,11 +459,6 @@ private fun BudgetHeroOverviewCard(
 ) {
     val spacing = ChremaThemeDefaults.spacing
     val statusPalette = budgetStatusPalette(overview.overallStatus)
-    val animatedRingProgress by animateFloatAsState(
-        targetValue = overview.progressFraction,
-        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
-        label = "budgetHeroRingProgress",
-    )
 
     val headlineAmount = remember(overview.totalRemaining, overview.overrunAmount, overview.isOverBudget, locale) {
         formatCurrency(
@@ -690,11 +477,6 @@ private fun BudgetHeroOverviewCard(
     }
     val formattedProjected = remember(overview.projectedSpend, locale) {
         overview.projectedSpend?.let { formatCurrency(amount = it, locale = locale) }
-    }
-
-    val density = LocalDensity.current
-    val ringStroke = remember(density) {
-        Stroke(width = with(density) { 4.5.dp.toPx() }, cap = StrokeCap.Round)
     }
 
     Surface(
@@ -766,32 +548,11 @@ private fun BudgetHeroOverviewCard(
                     )
                 }
 
-                Box(
-                    modifier = Modifier.size(88.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularWavyProgressIndicator(
-                        progress = { animatedRingProgress },
-                        modifier = Modifier.fillMaxSize(),
-                        color = statusPalette.indicator,
-                        trackColor = statusPalette.track,
-                        stroke = ringStroke,
-                        trackStroke = ringStroke,
-                        gapSize = 5.dp,
-                        amplitude = { p -> if ((p <= 0.04f) || (p >= 0.98f)) 0f else 1f },
-                        wavelength = WavyProgressIndicatorDefaults.CircularWavelength,
-                        waveSpeed = 10.dp,
-                    )
-
-                    Text(
-                        text = stringResource(R.string.budgets_hero_used_percent, overview.usagePercent),
-                        style = MaterialTheme.typography.titleMediumEmphasized.copy(
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                    )
-                }
+                BudgetUsageRing(
+                    progress = overview.progressFraction,
+                    usagePercent = overview.usagePercent,
+                    palette = statusPalette,
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {

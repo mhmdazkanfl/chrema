@@ -31,6 +31,7 @@ import java.time.YearMonth
 data class BudgetDetailUiState(
     val isLoading: Boolean = true,
     val selectedMonth: YearMonth = YearMonth.now(),
+    val currentMonth: YearMonth = YearMonth.now(),
     val item: BudgetProgressItem? = null,
     val pacePoints: List<BudgetPacePoint> = emptyList(),
     val cycleHistory: List<BudgetCycleHistoryEntry> = emptyList(),
@@ -90,17 +91,19 @@ class BudgetDetailViewModel(
             isDeleting,
             isDeleted,
         ) ->
+        val today = LocalDate.now()
+        val currentMonth = YearMonth.from(today)
         if (budget == null) {
             return@combine BudgetDetailUiState(
                 isLoading = false,
                 selectedMonth = selectedMonth,
+                currentMonth = currentMonth,
                 isDeleteDialogOpen = isDeleteDialogOpen,
                 isDeleting = isDeleting,
                 isDeleted = isDeleted,
             )
         }
 
-        val today = LocalDate.now()
         val expenseTransactions = transactions.filter { it.type == TransactionType.EXPENSE }
         val item = BudgetAnalyticsEngine.evaluateBudget(
             budget = budget,
@@ -122,6 +125,7 @@ class BudgetDetailViewModel(
         BudgetDetailUiState(
             isLoading = false,
             selectedMonth = selectedMonth,
+            currentMonth = currentMonth,
             item = item,
             pacePoints = pacePoints,
             cycleHistory = history,

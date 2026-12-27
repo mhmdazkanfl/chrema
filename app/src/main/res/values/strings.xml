@@ -424,6 +424,7 @@
     <string name="budget_detail_pace_limit">Limit</string>
     <string name="budget_detail_pace_scrub_actual">Spent: %1$s</string>
     <string name="budget_detail_pace_scrub_ideal">Ideal: %1$s</string>
+    <string name="budget_detail_pace_chart_description">Spending pace chart from %1$s to %2$s, spent %3$s of %4$s limit</string>
     <string name="budget_detail_pace_empty">Log an expense in this cycle to track your spending curve against ideal pace.</string>
     <string name="budget_detail_history_title">Cycle history</string>
     <string name="budget_detail_history_adherence">%1$d of %2$d cycles on track</string>
