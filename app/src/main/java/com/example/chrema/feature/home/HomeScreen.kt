@@ -1,29 +1,21 @@
 package com.example.chrema.feature.home
 
 import android.content.res.Configuration
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -46,10 +38,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
@@ -64,6 +54,11 @@ import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.feature.transactions.TransactionRowItem
 import com.example.chrema.navigation.HomeNavKey
+import com.example.chrema.ui.ChremaEmptyState
+import com.example.chrema.ui.ChremaEmptyStateAction
+import com.example.chrema.ui.ChremaEmptyStateActionStyle
+import com.example.chrema.ui.ChremaEmptyStateDefaults
+import com.example.chrema.ui.ChremaEmptyStateSize
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.PeriodDateFilter
 import com.example.chrema.ui.theme.ChremaTheme
@@ -196,12 +191,19 @@ fun HomeScreen(
 
                 if (uiState.accountEntries.isEmpty()) {
                     item(key = "home_accounts_empty") {
-                        HomeSectionEmptyCard(
+                        ChremaEmptyState(
                             iconRes = R.drawable.ic_accounts_outlined,
                             title = stringResource(R.string.home_accounts_empty_title),
-                            subtitle = stringResource(R.string.home_accounts_empty_subtitle),
-                            actionLabel = stringResource(R.string.accounts_add_button),
-                            onActionClick = onAddAccount,
+                            description = stringResource(R.string.home_accounts_empty_subtitle),
+                            primaryAction = ChremaEmptyStateAction(
+                                label = stringResource(R.string.accounts_add_button),
+                                onClick = onAddAccount,
+                                iconRes = R.drawable.ic_add,
+                            ),
+                            size = ChremaEmptyStateSize.Compact,
+                            colors = ChremaEmptyStateDefaults.secondaryColors(),
+                            badgePolygons = ChremaEmptyStateDefaults.SecondaryPolygons,
+                            primaryActionStyle = ChremaEmptyStateActionStyle.Tonal,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(
@@ -261,16 +263,23 @@ fun HomeScreen(
 
                 if (uiState.todayTransactions.isEmpty()) {
                     item(key = "home_today_transactions_empty") {
-                        HomeSectionEmptyCard(
+                        ChremaEmptyState(
                             iconRes = R.drawable.ic_transactions_outlined,
                             title = stringResource(R.string.home_today_transactions_empty_title),
-                            subtitle = stringResource(R.string.home_today_transactions_empty_subtitle),
-                            actionLabel = if (uiState.hasAccounts) {
-                                stringResource(R.string.transactions_add_button)
+                            description = stringResource(R.string.home_today_transactions_empty_subtitle),
+                            primaryAction = if (uiState.hasAccounts) {
+                                ChremaEmptyStateAction(
+                                    label = stringResource(R.string.transactions_add_button),
+                                    onClick = onAddTransaction,
+                                    iconRes = R.drawable.ic_add,
+                                )
                             } else {
                                 null
                             },
-                            onActionClick = onAddTransaction,
+                            size = ChremaEmptyStateSize.Compact,
+                            colors = ChremaEmptyStateDefaults.colors(),
+                            badgePolygons = ChremaEmptyStateDefaults.PrimaryPolygons,
+                            primaryActionStyle = ChremaEmptyStateActionStyle.Tonal,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(spacing.screenHorizontalPadding),
@@ -505,74 +514,6 @@ private fun HomeAccountEntryRow(
     }
 }
 
-@Composable
-private fun HomeSectionEmptyCard(
-    @DrawableRes iconRes: Int,
-    title: String,
-    subtitle: String,
-    actionLabel: String?,
-    onActionClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val spacing = ChremaThemeDefaults.spacing
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing.heroCardContentPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(spacing.compactGap),
-        ) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(spacing.xs))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            if (actionLabel != null) {
-                Spacer(modifier = Modifier.height(spacing.compactGap))
-                FilledTonalButton(
-                    onClick = onActionClick,
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(spacing.compactGap))
-                    Text(text = actionLabel)
-                }
-            }
-        }
-    }
-}
-
 private fun previewHomeUiState(isBalanceVisible: Boolean = true): HomeUiState {
     val today = DEFAULT_PREVIEW_END_DATE
     val zoneId = ZoneId.systemDefault()
@@ -680,7 +621,7 @@ private fun HomeScreenHiddenPreview() {
     }
 }
 
-@Preview(name = "Light - Empty", showBackground = true, heightDp = 1100)
+@Preview(name = "Light - Empty", showBackground = true, heightDp = 1260)
 @Composable
 private fun HomeScreenEmptyPreview() {
     ChremaTheme {
