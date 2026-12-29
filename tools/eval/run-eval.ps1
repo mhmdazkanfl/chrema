@@ -1,10 +1,19 @@
 param(
-    [Parameter(Mandatory = $true)]
-    [string]$Tag,
+    [string]$Tag = "latest",
 
     [string]$CompareWith = "",
 
+    [switch]$Fast,
+
+    [switch]$StaticOnly,
+
     [switch]$SkipGradle,
+
+    [switch]$Full,
+
+    [switch]$ForceRerun,
+
+    [switch]$SaveSnapshot,
 
     [switch]$RunDeviceBench
 )
@@ -13,10 +22,20 @@ $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repoRoot = (Resolve-Path (Join-Path $scriptDir "..\..")).Path
-$resultsDir = Join-Path $scriptDir "results"
-if (-not (Test-Path $resultsDir)) {
-    New-Item -ItemType Directory -Path $resultsDir -Force | Out-Null
+$trackedResultsDir = Join-Path $scriptDir "results"
+$ephemeralResultsDir = Join-Path $repoRoot "app\build\eval"
+$outputDir = if ($SaveSnapshot) { $trackedResultsDir } else { $ephemeralResultsDir }
+
+if (-not (Test-Path $outputDir)) {
+    New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
 }
+
+$runStaticOnly = $Fast -or $StaticOnly -or $SkipGradle
+if ($Full -and $runStaticOnly) {
+    throw "Cannot combine -Full with -Fast / -StaticOnly / -SkipGradle."
+}
+
+$mode = if ($runStaticOnly) { "fast-static" } elseif ($Full) { "full" } else { "standard" }
 
 function Get-Percentile {
     param(
@@ -60,16 +79,23 @@ function Get-RelativePath {
     return $FullPath.Replace('\', '/')
 }
 
-function Count-PatternInText {
+function Find-LineMatches {
     param(
-        [string]$Text,
-        [string]$Pattern,
-        [System.Text.RegularExpressions.RegexOptions]$Options = [System.Text.RegularExpressions.RegexOptions]::None
+        [string]$RelPath,
+        [string[]]$Lines,
+        [string]$Pattern
     )
-    return ([regex]::Matches($Text, $Pattern, $Options)).Count
+    $hits = @()
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        if ($Lines[$i] -cmatch $Pattern) {
+            $hits += "$RelPath`:$($i + 1)"
+        }
+    }
+    return $hits
 }
 
-Write-Host "=== Chrema Eval: Tag=$Tag (Root: $repoRoot) ==="
+$sw = [System.Diagnostics.Stopwatch]::StartNew()
+Write-Host "=== Chrema Eval: Mode=$mode Tag=$Tag (Root: $repoRoot) ==="
 
 $srcRoot = Join-Path $repoRoot "app\src\main\java\com\example\chrema"
 $ktFiles = Get-ChildItem -Path $srcRoot -Recurse -Filter "*.kt" | Sort-Object FullName
@@ -78,7 +104,7 @@ $resDrawables = Get-ChildItem -Path (Join-Path $repoRoot "app\src\main\res\drawa
 # =====================================================================
 # Pillar 1: Build, Compiler Warnings, Android Lint, APK Hygiene & Guardrails
 # =====================================================================
-Write-Host "[Pillar 1] Build, Compiler, Lint, APK & Guardrails..."
+Write-Host "[Pillar 1] Build, Compiler, Lint & Guardrails..."
 
 $compilerWarningCount = -1
 $compilerWarnings = @()
@@ -89,42 +115,58 @@ $apkBytes = 0
 $dexCount = 0
 $dexTotalBytes = 0
 $gradleSucceeded = $true
+$gradleRan = -not $runStaticOnly
 
-if (-not $SkipGradle) {
+if ($gradleRan) {
     Push-Location $repoRoot
     try {
         $prevEap = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
 
-        Write-Host "  Running :app:compileReleaseKotlin -Pchrema.composeMetrics=true --rerun-tasks..."
-        $compileOut = & .\gradlew.bat :app:compileReleaseKotlin "-Pchrema.composeMetrics=true" --rerun-tasks --console=plain 2>&1
-        $compileExit = $LASTEXITCODE
-        $ErrorActionPreference = $prevEap
+        if ($Full) {
+            $compileArgs = @(":app:compileReleaseKotlin", "-Pchrema.composeMetrics=true", "--console=plain")
+            if ($ForceRerun) {
+                $compileArgs += "--rerun-tasks"
+            }
+            Write-Host ("  Running gradlew " + ($compileArgs -join " ") + "...")
+            $compileOut = & .\gradlew.bat @compileArgs 2>&1
+            $compileExit = $LASTEXITCODE
 
-        $compileLines = @($compileOut | ForEach-Object { "$_" })
-        $compilerWarnings = @($compileLines | Where-Object { $_ -match '^w:\s' })
-        $compilerWarningCount = $compilerWarnings.Count
-        if ($compileExit -ne 0) {
-            Write-Warning "compileReleaseKotlin exited with $compileExit"
-            $gradleSucceeded = $false
-        }
+            $compileLines = @($compileOut | ForEach-Object { "$_" })
+            $compilerWarnings = @($compileLines | Where-Object { $_ -match '^w:\s' })
+            $compilerWarningCount = $compilerWarnings.Count
+            if ($compileExit -ne 0) {
+                Write-Warning "compileReleaseKotlin exited with $compileExit"
+                $gradleSucceeded = $false
+            }
 
-        $ErrorActionPreference = "Continue"
-        Write-Host "  Running :app:lintDebug :app:assembleRelease..."
-        $buildOut = & .\gradlew.bat :app:lintDebug :app:assembleRelease --console=plain 2>&1
-        $buildExit = $LASTEXITCODE
-        $ErrorActionPreference = $prevEap
-        if ($buildExit -ne 0) {
-            Write-Warning "lintDebug / assembleRelease exited with $buildExit"
-            $gradleSucceeded = $false
+            Write-Host "  Running gradlew :app:lintDebug :app:assembleRelease --console=plain..."
+            $buildOut = & .\gradlew.bat :app:lintDebug :app:assembleRelease --console=plain 2>&1
+            $buildExit = $LASTEXITCODE
+            if ($buildExit -ne 0) {
+                Write-Warning "lintDebug / assembleRelease exited with $buildExit"
+                $gradleSucceeded = $false
+            }
+        } else {
+            Write-Host "  Running gradlew :app:assembleDebug :app:lintDebug --console=plain..."
+            $buildOut = & .\gradlew.bat :app:assembleDebug :app:lintDebug --console=plain 2>&1
+            $buildExit = $LASTEXITCODE
+            $buildLines = @($buildOut | ForEach-Object { "$_" })
+            $compilerWarnings = @($buildLines | Where-Object { $_ -match '^w:\s' })
+            $compilerWarningCount = $compilerWarnings.Count
+            if ($buildExit -ne 0) {
+                Write-Warning "assembleDebug / lintDebug exited with $buildExit"
+                $gradleSucceeded = $false
+            }
         }
+        $ErrorActionPreference = $prevEap
     } finally {
         Pop-Location
     }
 }
 
 $lintXmlPath = Join-Path $repoRoot "app\build\reports\lint-results-debug.xml"
-if (Test-Path $lintXmlPath) {
+if ($gradleRan -and (Test-Path $lintXmlPath)) {
     [xml]$lintDoc = Get-Content $lintXmlPath -Raw
     $issues = @()
     if ($null -ne $lintDoc.issues -and $null -ne $lintDoc.issues.issue) {
@@ -139,7 +181,7 @@ if (Test-Path $lintXmlPath) {
 }
 
 $apkPath = Join-Path $repoRoot "app\build\outputs\apk\release\app-release.apk"
-if (Test-Path $apkPath) {
+if ($Full -and (Test-Path $apkPath)) {
     $apkBytes = (Get-Item $apkPath).Length
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [System.IO.Compression.ZipFile]::OpenRead($apkPath)
@@ -154,7 +196,7 @@ if (Test-Path $apkPath) {
     }
 }
 
-# Guardrails
+# Hard Project Guardrails
 $testFileCount = 0
 foreach ($testDir in @("app\src\test", "app\src\androidTest")) {
     $p = Join-Path $repoRoot $testDir
@@ -178,6 +220,7 @@ foreach ($icon in $resDrawables) {
 }
 
 $pillar1 = [ordered]@{
+    gradleRan = $gradleRan
     gradleSucceeded = $gradleSucceeded
     compilerWarnings = $compilerWarningCount
     compilerWarningSamples = @($compilerWarnings | Select-Object -First 10)
@@ -197,8 +240,6 @@ $pillar1 = [ordered]@{
 # =====================================================================
 # Pillar 2: Official Compose Compiler Stability & Skippability Metrics
 # =====================================================================
-Write-Host "[Pillar 2] Compose Compiler Stability & Skippability..."
-
 $composeDir = Join-Path $repoRoot "app\build\compose_compiler"
 $moduleJsonPath = Join-Path $composeDir "release\app-module.json"
 $composablesTxtPath = Join-Path $composeDir "app-composables.txt"
@@ -224,7 +265,8 @@ $pillar2 = [ordered]@{
     topUnstableComposables = @()
 }
 
-if (Test-Path $moduleJsonPath) {
+if ($Full -and (Test-Path $moduleJsonPath)) {
+    Write-Host "[Pillar 2] Compose Compiler Stability & Skippability..."
     $mod = Get-Content $moduleJsonPath -Raw | ConvertFrom-Json
     $restartable = [int]$mod.restartableComposables
     $skippable = [int]$mod.skippableComposables
@@ -247,41 +289,41 @@ if (Test-Path $moduleJsonPath) {
     $pillar2.knownStableArguments = [int]$mod.knownStableArguments
     $pillar2.knownUnstableArguments = [int]$mod.knownUnstableArguments
     $pillar2.unknownStableArguments = [int]$mod.unknownStableArguments
-}
 
-if (Test-Path $composablesTxtPath) {
-    $compLines = Get-Content $composablesTxtPath
-    $unstableLines = @($compLines | Where-Object { $_ -match '^\s*unstable\s+' })
-    $pillar2.unstableParamLineCount = $unstableLines.Count
+    if (Test-Path $composablesTxtPath) {
+        $compLines = Get-Content $composablesTxtPath
+        $unstableLines = @($compLines | Where-Object { $_ -match '^\s*unstable\s+' })
+        $pillar2.unstableParamLineCount = $unstableLines.Count
 
-    $currentFun = ""
-    $offenders = @{}
-    foreach ($line in $compLines) {
-        if ($line -match '^(?:restartable\s+|skippable\s+|readonly\s+)*fun\s+([A-Za-z0-9_.]+)\(') {
-            $currentFun = $Matches[1]
-        } elseif ($line -match '^\s*unstable\s+' -and $currentFun -ne "") {
-            if ($offenders.ContainsKey($currentFun)) {
-                $offenders[$currentFun] = $offenders[$currentFun] + 1
-            } else {
-                $offenders[$currentFun] = 1
+        $currentFun = ""
+        $offenders = @{}
+        foreach ($line in $compLines) {
+            if ($line -match '^(?:restartable\s+|skippable\s+|readonly\s+)*fun\s+([A-Za-z0-9_.]+)\(') {
+                $currentFun = $Matches[1]
+            } elseif ($line -match '^\s*unstable\s+' -and $currentFun -ne "") {
+                if ($offenders.ContainsKey($currentFun)) {
+                    $offenders[$currentFun] = $offenders[$currentFun] + 1
+                } else {
+                    $offenders[$currentFun] = 1
+                }
             }
         }
-    }
-    $topOffenders = $offenders.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 10 | ForEach-Object {
-        "$($_.Key) ($($_.Value))"
-    }
-    $pillar2.topUnstableComposables = @($topOffenders)
-}
-
-if (Test-Path $classesTxtPath) {
-    $classLines = Get-Content $classesTxtPath
-    $unstableClasses = @()
-    foreach ($line in $classLines) {
-        if ($line -match '^unstable\s+class\s+([^\s{]+)') {
-            $unstableClasses += $Matches[1]
+        $topOffenders = $offenders.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 10 | ForEach-Object {
+            "$($_.Key) ($($_.Value))"
         }
+        $pillar2.topUnstableComposables = @($topOffenders)
     }
-    $pillar2.unstableProjectClasses = @($unstableClasses | Sort-Object)
+
+    if (Test-Path $classesTxtPath) {
+        $classLines = Get-Content $classesTxtPath
+        $unstableClasses = @()
+        foreach ($line in $classLines) {
+            if ($line -match '^unstable\s+class\s+([^\s{]+)') {
+                $unstableClasses += $Matches[1]
+            }
+        }
+        $pillar2.unstableProjectClasses = @($unstableClasses | Sort-Object)
+    }
 }
 
 # =====================================================================
@@ -289,33 +331,32 @@ if (Test-Path $classesTxtPath) {
 # =====================================================================
 Write-Host "[Pillar 3] Runtime Performance & Threading Static Audit..."
 
-$rawCanvasCallsInCharts = 0
-$boxWithConstraintsCount = 0
-$lazyItemsMissingContentType = 0
-$uncachedNumberFormatCalls = 0
-$uncachedDateTimeFormatterCalls = 0
-$viewModelsMissingFlowOnDefault = 0
-$localConfigurationOverSubscriptions = 0
-$nonLifecycleCollectAsState = 0
-$compositionPhaseModifierRotate = 0
-$onSizeChangedStateWrites = 0
+# Hard runtime gates (always valid, zero creative downside)
+$lazyMissingContentTypeHits = @()
+$uncachedNumberFormatHits = @()
+$uncachedDateTimeFormatterHits = @()
+$localConfigurationHits = @()
+$nonLifecycleCollectHits = @()
+
+# Advisory runtime signals (context-dependent; informational only)
+$rawCanvasInChartsHits = @()
+$boxWithConstraintsHits = @()
+$compositionPhaseRotateHits = @()
 
 foreach ($file in $ktFiles) {
     $rel = Get-RelativePath -BasePath $repoRoot -FullPath $file.FullName
-    $text = Get-Content $file.FullName -Raw
     $lines = @(Get-Content $file.FullName)
 
     if ($rel -match '(Chart|Pace|NetWorth).*\.kt$') {
-        $rawCanvasCallsInCharts += Count-PatternInText -Text $text -Pattern '\bCanvas\s*\('
+        $rawCanvasInChartsHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern '\bCanvas\s*\('
     }
 
-    $boxWithConstraintsCount += Count-PatternInText -Text $text -Pattern '\bBoxWithConstraints\s*\('
+    $boxWithConstraintsHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern '\bBoxWithConstraints\s*\('
 
     # Check Lazy item/items/itemsIndexed/stickyHeader missing contentType
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $line = $lines[$i]
         if ($line -match '^\s*(item|items|itemsIndexed|stickyHeader)\s*\(') {
-            # Collect call header until matching ')' or '{'
             $buf = $line
             $j = $i
             $depth = 0
@@ -332,137 +373,112 @@ foreach ($file in $ktFiles) {
                 $j++
             }
             if ($foundHeaderEnd -and ($buf -notmatch '\bcontentType\s*=')) {
-                $lazyItemsMissingContentType++
+                $lazyMissingContentTypeHits += "$rel`:$($i + 1)"
             }
         }
     }
 
     if ($rel -notmatch '/core/format/') {
-        $uncachedNumberFormatCalls += Count-PatternInText -Text $text -Pattern 'NumberFormat\.get(Currency|Percent)Instance'
-        $uncachedDateTimeFormatterCalls += Count-PatternInText -Text $text -Pattern 'DateTimeFormatter\.ofPattern'
-    }
-
-    if ($file.Name -match 'ViewModel\.kt$' -and ($text -match '\bcombine\s*\(') -and ($text -notmatch 'Dispatchers\.Default')) {
-        $viewModelsMissingFlowOnDefault++
+        $uncachedNumberFormatHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern 'NumberFormat\.get(Currency|Percent)Instance'
+        $uncachedDateTimeFormatterHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern 'DateTimeFormatter\.ofPattern'
     }
 
     if ($rel -notmatch '/core/format/' -and $file.Name -ne 'LocaleFormatting.kt') {
-        $localConfigurationOverSubscriptions += Count-PatternInText -Text $text -Pattern 'LocalConfiguration\.current'
+        $localConfigurationHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern 'LocalConfiguration\.current'
     }
 
-    $nonLifecycleCollectAsState += Count-PatternInText -Text $text -Pattern '\.collectAsState\s*\('
-    $compositionPhaseModifierRotate += Count-PatternInText -Text $text -Pattern '\.rotate\s*\('
-
-    if ($file.Name -in @('ChremaApp.kt', 'ChremaNavigationBar.kt')) {
-        if ($text -match 'onSizeChanged') {
-            $onSizeChangedStateWrites += Count-PatternInText -Text $text -Pattern 'onSizeChanged'
-        }
-    }
+    $nonLifecycleCollectHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern '\.collectAsState\s*\('
+    $compositionPhaseRotateHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern '\.rotate\s*\('
 }
 
 $pillar3 = [ordered]@{
-    rawCanvasCallsInCharts = $rawCanvasCallsInCharts
-    boxWithConstraintsCount = $boxWithConstraintsCount
-    lazyItemsMissingContentType = $lazyItemsMissingContentType
-    uncachedNumberFormatCalls = $uncachedNumberFormatCalls
-    uncachedDateTimeFormatterCalls = $uncachedDateTimeFormatterCalls
-    viewModelsMissingFlowOnDefault = $viewModelsMissingFlowOnDefault
-    localConfigurationOverSubscriptions = $localConfigurationOverSubscriptions
-    nonLifecycleCollectAsState = $nonLifecycleCollectAsState
-    compositionPhaseModifierRotate = $compositionPhaseModifierRotate
-    onSizeChangedStateWrites = $onSizeChangedStateWrites
+    lazyItemsMissingContentType = $lazyMissingContentTypeHits.Count
+    uncachedNumberFormatCalls = $uncachedNumberFormatHits.Count
+    uncachedDateTimeFormatterCalls = $uncachedDateTimeFormatterHits.Count
+    localConfigurationOverSubscriptions = $localConfigurationHits.Count
+    nonLifecycleCollectAsState = $nonLifecycleCollectHits.Count
+    # Advisory signals (informational; never fail the gate)
+    rawCanvasCallsInCharts = $rawCanvasInChartsHits.Count
+    boxWithConstraintsCount = $boxWithConstraintsHits.Count
+    compositionPhaseModifierRotate = $compositionPhaseRotateHits.Count
+    details = [ordered]@{
+        lazyItemsMissingContentType = @($lazyMissingContentTypeHits | Select-Object -First 15)
+        uncachedNumberFormatCalls = @($uncachedNumberFormatHits | Select-Object -First 15)
+        uncachedDateTimeFormatterCalls = @($uncachedDateTimeFormatterHits | Select-Object -First 15)
+        localConfigurationOverSubscriptions = @($localConfigurationHits | Select-Object -First 15)
+        nonLifecycleCollectAsState = @($nonLifecycleCollectHits | Select-Object -First 15)
+        rawCanvasCallsInCharts = @($rawCanvasInChartsHits | Select-Object -First 15)
+        boxWithConstraintsCount = @($boxWithConstraintsHits | Select-Object -First 15)
+        compositionPhaseModifierRotate = @($compositionPhaseRotateHits | Select-Object -First 15)
+    }
 }
 
 # =====================================================================
-# Pillar 4: Material 3 Expressive & Design Consistency Audit
+# Pillar 4: Material 3 Expressive & Design Consistency (Advisory)
 # =====================================================================
-Write-Host "[Pillar 4] Material 3 Expressive & Design Consistency..."
+Write-Host "[Pillar 4] Material 3 Expressive & Design Consistency (Advisory)..."
 
-$baselineExtendedFabCount = 0
-$nonButtonGroupToggleRows = 0
-$hardcodedRoundedCornerShapes = 0
-$hardcodedTonalElevation6dp = 0
-$duplicateViewModelFactoryBoilerplate = 0
-$duplicatePlaceholderScreens = 0
+$baselineExtendedFabHits = @()
+$hardcodedRoundedCornerHits = @()
+$duplicateViewModelFactoryHits = @()
 $screensWithLoadingIndicator = 0
 $tnumUsages = 0
-$duplicatePositiveCurrencyTransform = 0
 
 foreach ($file in $ktFiles) {
     $rel = Get-RelativePath -BasePath $repoRoot -FullPath $file.FullName
     $text = Get-Content $file.FullName -Raw
-    $lineCount = (Get-Content $file.FullName).Count
+    $lines = @(Get-Content $file.FullName)
 
-    $baselineExtendedFabCount += Count-PatternInText -Text $text -Pattern '\bExtendedFloatingActionButton\s*\('
-
-    if (($text -match '\bFilledTonalToggleButton\s*\(') -and ($text -notmatch '\bButtonGroup\s*\(')) {
-        $nonButtonGroupToggleRows++
-    }
+    $baselineExtendedFabHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern '\bExtendedFloatingActionButton\s*\('
 
     if ($file.Name -ne 'Shape.kt') {
-        $hardcodedRoundedCornerShapes += Count-PatternInText -Text $text -Pattern '\bRoundedCornerShape\s*\('
+        $hardcodedRoundedCornerHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern '\bRoundedCornerShape\s*\('
     }
-
-    $hardcodedTonalElevation6dp += Count-PatternInText -Text $text -Pattern 'tonalElevation\s*=\s*6\.dp'
 
     if ($file.Name -notin @('AppContainer.kt', 'ChremaViewModelFactory.kt')) {
-        $duplicateViewModelFactoryBoilerplate += Count-PatternInText -Text $text -Pattern 'viewModelFactory\s*\{'
-    }
-
-    if ($rel -match '/feature/(assets|investments|liabilities|recurring|reports|settings)/' -and $lineCount -ge 35 -and $lineCount -le 65) {
-        $duplicatePlaceholderScreens++
+        $duplicateViewModelFactoryHits += Find-LineMatches -RelPath $rel -Lines $lines -Pattern '\bviewModelFactory\s*\{'
     }
 
     if ($file.Name -match 'Screen\.kt$' -and ($text -match '\bLoadingIndicator\s*\(')) {
         $screensWithLoadingIndicator++
     }
 
-    $tnumUsages += Count-PatternInText -Text $text -Pattern 'fontFeatureSettings\s*=\s*"tnum"'
-    $duplicatePositiveCurrencyTransform += Count-PatternInText -Text $text -Pattern 'PositiveCurrencyInputTransformation'
+    $tnumUsages += ([regex]::Matches($text, 'fontFeatureSettings\s*=\s*"tnum"')).Count
 }
 
 $pillar4 = [ordered]@{
-    baselineExtendedFabCount = $baselineExtendedFabCount
-    nonButtonGroupToggleRows = $nonButtonGroupToggleRows
-    hardcodedRoundedCornerShapes = $hardcodedRoundedCornerShapes
-    hardcodedTonalElevation6dp = $hardcodedTonalElevation6dp
-    duplicateViewModelFactoryBoilerplate = $duplicateViewModelFactoryBoilerplate
-    duplicatePlaceholderScreens = $duplicatePlaceholderScreens
+    baselineExtendedFabCount = $baselineExtendedFabHits.Count
+    hardcodedRoundedCornerShapes = $hardcodedRoundedCornerHits.Count
+    duplicateViewModelFactoryBoilerplate = $duplicateViewModelFactoryHits.Count
     screensWithLoadingIndicator = $screensWithLoadingIndicator
     tnumUsages = $tnumUsages
-    duplicatePositiveCurrencyTransform = $duplicatePositiveCurrencyTransform
+    details = [ordered]@{
+        baselineExtendedFabCount = @($baselineExtendedFabHits | Select-Object -First 15)
+        hardcodedRoundedCornerShapes = @($hardcodedRoundedCornerHits | Select-Object -First 15)
+        duplicateViewModelFactoryBoilerplate = @($duplicateViewModelFactoryHits | Select-Object -First 15)
+    }
 }
 
 # =====================================================================
-# Pillar 5: AI Agent Navigability & Token Efficiency Metrics
+# Pillar 5: Architecture Boundaries & AI Agent Navigability
 # =====================================================================
-Write-Host "[Pillar 5] AI Agent Navigability & Token Efficiency..."
+Write-Host "[Pillar 5] Architecture Boundaries & Agent Navigability..."
 
 $locList = @()
 $totalLoc = 0
 $filesOver350 = 0
 $filesOver500 = 0
 $filesOver1000 = 0
-$maxFunctionLoc = 0
 $crossFeatureImports = 0
 $crossFeatureDetails = @()
-
-$fileCache = @{}
+$existingFileNames = @{}
 
 foreach ($file in $ktFiles) {
     $rel = Get-RelativePath -BasePath $repoRoot -FullPath $file.FullName
     $lines = @(Get-Content $file.FullName)
     $raw = Get-Content $file.FullName -Raw
     $loc = $lines.Count
-    $chars = $raw.Length
-
-    $fileCache[$rel] = @{
-        lines = $lines
-        raw = $raw
-        loc = $loc
-        chars = $chars
-        tokens = [int][math]::Ceiling($chars / 4.0)
-    }
+    $existingFileNames[$file.Name] = $rel
 
     $locList += [double]$loc
     $totalLoc += $loc
@@ -470,39 +486,16 @@ foreach ($file in $ktFiles) {
     if ($loc -gt 500) { $filesOver500++ }
     if ($loc -gt 1000) { $filesOver1000++ }
 
-    # Estimate max function span by brace depth tracking from fun declarations
-    $funStartLine = -1
-    $braceDepth = 0
-    $inFunBody = $false
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        $l = $lines[$i]
-        if (-not $inFunBody -and $l -match '^\s*(?:private\s+|internal\s+|override\s+|suspend\s+|inline\s+|open\s+)*fun\s+[A-Za-z0-9_<>.,\s]+\(') {
-            $funStartLine = $i
-            $braceDepth = 0
-        }
-        if ($funStartLine -ge 0) {
-            $opens = ([regex]::Matches($l, '\{')).Count
-            $closes = ([regex]::Matches($l, '\}')).Count
-            if ($opens -gt 0) { $inFunBody = $true }
-            $braceDepth += ($opens - $closes)
-            if ($inFunBody -and $braceDepth -le 0) {
-                $span = $i - $funStartLine + 1
-                if ($span -gt $maxFunctionLoc) { $maxFunctionLoc = $span }
-                $funStartLine = -1
-                $inFunBody = $false
-            }
-        }
-    }
-
-    # Cross-feature import check
+    # Hard Gate: Zero cross-feature imports
     if ($rel -match '/feature/([a-z0-9_]+)/') {
         $ownFeature = $Matches[1]
-        $matches = [regex]::Matches($raw, 'import\s+com\.example\.chrema\.feature\.([a-z0-9_]+)\.')
-        foreach ($m in $matches) {
-            $targetFeature = $m.Groups[1].Value
-            if ($targetFeature -ne $ownFeature) {
-                $crossFeatureImports++
-                $crossFeatureDetails += "$rel -> feature.$targetFeature"
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match '^\s*import\s+com\.example\.chrema\.feature\.([a-z0-9_]+)\.') {
+                $targetFeature = $Matches[1]
+                if ($targetFeature -ne $ownFeature) {
+                    $crossFeatureImports++
+                    $crossFeatureDetails += "$rel`:$($i + 1) -> feature.$targetFeature"
+                }
             }
         }
     }
@@ -515,48 +508,27 @@ if ($locList.Count -gt 0) {
     $meanFileLoc = [math]::Round(($totalLoc / [double]$locList.Count), 1)
 }
 
-# 10 Canonical Agent Task Token Cost Benchmark
-$tasks = [ordered]@{
-    "net_worth_canvas" = @('fun\s+NetWorthLineChartCanvas\s*\(')
-    "net_worth_series_math" = @('fun\s+prepareNetWorthSeries\s*\(')
-    "transactions_list_screen" = @('fun\s+TransactionsScreen\s*\(')
-    "transactions_sort_control" = @('fun\s+TransactionsSortControl\s*\(', 'fun\s+(?:<[^>]+>\s+)?ChremaSortSplitButton\s*\(')
-    "transactions_filter_sheet" = @('fun\s+TransactionFilterSheet\s*\(')
-    "add_tx_type_bar" = @('fun\s+TransactionTypeSegmentedBar\s*\(')
-    "budgets_list_screen" = @('fun\s+BudgetsScreen\s*\(')
-    "budget_pace_canvas" = @('fun\s+BudgetPaceLineChartCanvas\s*\(')
-    "budget_rollover_math" = @('fun\s+computeRollover\s*\(', 'object\s+BudgetRolloverCalculator')
-    "budget_reset_pickers" = @('fun\s+WeeklyResetDayPicker\s*\(')
-}
-
-$taskTokens = [ordered]@{}
-$taskFiles = [ordered]@{}
-$total10TaskTokens = 0
-
-foreach ($taskName in $tasks.Keys) {
-    $patterns = $tasks[$taskName]
-    $matchedRel = ""
-    $matchedTokens = 0
-    foreach ($pat in $patterns) {
-        foreach ($rel in ($fileCache.Keys | Sort-Object)) {
-            if ($fileCache[$rel].raw -match $pat) {
-                $matchedRel = $rel
-                $matchedTokens = $fileCache[$rel].tokens
-                break
-            }
-        }
-        if ($matchedRel -ne "") { break }
-    }
-    $taskTokens[$taskName] = $matchedTokens
-    $taskFiles[$taskName] = $matchedRel
-    $total10TaskTokens += $matchedTokens
-}
-
-$avgTaskTokens = [math]::Round($total10TaskTokens / [double]$tasks.Count, 1)
-
 $archDocPath = Join-Path $repoRoot "docs\ARCHITECTURE.md"
 $agentsMdPath = Join-Path $repoRoot "AGENTS.md"
 $hasArchMap = (Test-Path $archDocPath) -and ((Get-Content $agentsMdPath -Raw) -match 'ARCHITECTURE\.md')
+
+# Architecture map drift check (advisory)
+$staleArchMapRefs = @()
+$unmappedKtFiles = @()
+if (Test-Path $archDocPath) {
+    $archText = Get-Content $archDocPath -Raw
+    $mentionedKt = [regex]::Matches($archText, '`([A-Za-z0-9_]+\.kt)`') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+    foreach ($mName in $mentionedKt) {
+        if (-not $existingFileNames.ContainsKey($mName)) {
+            $staleArchMapRefs += $mName
+        }
+    }
+    foreach ($file in $ktFiles) {
+        if ($archText -notmatch [regex]::Escape($file.Name)) {
+            $unmappedKtFiles += Get-RelativePath -BasePath $repoRoot -FullPath $file.FullName
+        }
+    }
+}
 
 $pillar5 = [ordered]@{
     fileCount = $ktFiles.Count
@@ -568,14 +540,13 @@ $pillar5 = [ordered]@{
     filesOver350Loc = $filesOver350
     filesOver500Loc = $filesOver500
     filesOver1000Loc = $filesOver1000
-    maxFunctionLoc = $maxFunctionLoc
     crossFeatureImports = $crossFeatureImports
     crossFeatureDetails = @($crossFeatureDetails | Select-Object -First 20)
-    total10TaskTokens = $total10TaskTokens
-    avgTaskTokens = $avgTaskTokens
-    taskTokens = $taskTokens
-    taskFiles = $taskFiles
     hasArchitectureMap = [bool]$hasArchMap
+    staleArchitectureMapRefs = $staleArchMapRefs.Count
+    staleArchitectureMapRefList = @($staleArchMapRefs | Select-Object -First 20)
+    unmappedKtFileCount = $unmappedKtFiles.Count
+    unmappedKtFiles = @($unmappedKtFiles | Select-Object -First 20)
 }
 
 # =====================================================================
@@ -637,8 +608,42 @@ if ($RunDeviceBench) {
     }
 }
 
+# =====================================================================
+# Gate Evaluation (Hard Gates vs Advisory)
+# =====================================================================
+$gateFailures = @()
+if ($gradleRan -and -not $gradleSucceeded) { $gateFailures += "Gradle build failed" }
+if ($gradleRan -and $compilerWarningCount -gt 0) { $gateFailures += "Kotlin compiler warnings: $compilerWarningCount" }
+if ($gradleRan -and $lintErrors -gt 0) { $gateFailures += "Android Lint errors: $lintErrors" }
+if ($gradleRan -and $lintWarnings -gt 0) { $gateFailures += "Android Lint warnings: $lintWarnings" }
+if ($testFileCount -gt 0) { $gateFailures += "Test files present (must be 0): $testFileCount" }
+if ($hasMaterialIconsExtended) { $gateFailures += "Forbidden dependency: material-icons-extended" }
+if ($nonCompliantIcons.Count -gt 0) { $gateFailures += "Non-compliant Material Symbols icons: $($nonCompliantIcons -join ', ')" }
+if ($crossFeatureImports -gt 0) { $gateFailures += "Cross-feature imports ($crossFeatureImports): $($crossFeatureDetails -join '; ')" }
+if ($nonLifecycleCollectHits.Count -gt 0) { $gateFailures += "Non-lifecycle collectAsState ($($nonLifecycleCollectHits.Count)): $($nonLifecycleCollectHits -join ', ')" }
+if ($localConfigurationHits.Count -gt 0) { $gateFailures += "LocalConfiguration.current over-subscriptions ($($localConfigurationHits.Count)): $($localConfigurationHits -join ', ')" }
+if ($uncachedNumberFormatHits.Count -gt 0) { $gateFailures += "Uncached NumberFormat calls ($($uncachedNumberFormatHits.Count)): $($uncachedNumberFormatHits -join ', ')" }
+if ($uncachedDateTimeFormatterHits.Count -gt 0) { $gateFailures += "Uncached DateTimeFormatter calls ($($uncachedDateTimeFormatterHits.Count)): $($uncachedDateTimeFormatterHits -join ', ')" }
+if ($lazyMissingContentTypeHits.Count -gt 0) { $gateFailures += "Lazy items missing contentType ($($lazyMissingContentTypeHits.Count)): $($lazyMissingContentTypeHits -join ', ')" }
+
+$advisories = @()
+if ($rawCanvasInChartsHits.Count -gt 0) { $advisories += "rawCanvasCallsInCharts ($($rawCanvasInChartsHits.Count)): $($rawCanvasInChartsHits -join ', ')" }
+if ($boxWithConstraintsHits.Count -gt 0) { $advisories += "boxWithConstraintsCount ($($boxWithConstraintsHits.Count)): $($boxWithConstraintsHits -join ', ')" }
+if ($compositionPhaseRotateHits.Count -gt 0) { $advisories += "compositionPhaseModifierRotate ($($compositionPhaseRotateHits.Count)): $($compositionPhaseRotateHits -join ', ')" }
+if ($baselineExtendedFabHits.Count -gt 0) { $advisories += "baselineExtendedFabCount ($($baselineExtendedFabHits.Count)): $($baselineExtendedFabHits -join ', ')" }
+if ($hardcodedRoundedCornerHits.Count -gt 0) { $advisories += "hardcodedRoundedCornerShapes ($($hardcodedRoundedCornerHits.Count)): $($hardcodedRoundedCornerHits -join ', ')" }
+if ($duplicateViewModelFactoryHits.Count -gt 0) { $advisories += "duplicateViewModelFactoryBoilerplate ($($duplicateViewModelFactoryHits.Count)): $($duplicateViewModelFactoryHits -join ', ')" }
+if ($staleArchMapRefs.Count -gt 0) { $advisories += "staleArchitectureMapRefs ($($staleArchMapRefs.Count)): $($staleArchMapRefs -join ', ')" }
+if ($unmappedKtFiles.Count -gt 0) { $advisories += "unmappedKtFiles ($($unmappedKtFiles.Count)): $(($unmappedKtFiles | Select-Object -First 8) -join ', ')" }
+
+$passed = ($gateFailures.Count -eq 0)
+
 $report = [ordered]@{
     tag = $Tag
+    mode = $mode
+    passed = $passed
+    gateFailures = $gateFailures
+    advisories = $advisories
     timestamp = (Get-Date).ToString("o")
     pillar1_build_lint_apk = $pillar1
     pillar2_compose_compiler = $pillar2
@@ -648,129 +653,168 @@ $report = [ordered]@{
     pillar6_device_bench = $pillar6
 }
 
-$jsonOutPath = Join-Path $resultsDir "$Tag.json"
+$jsonOutPath = Join-Path $outputDir "$Tag.json"
 $report | ConvertTo-Json -Depth 8 | Set-Content -Path $jsonOutPath -Encoding UTF8
 
 # Build Markdown summary
 $md = New-Object System.Text.StringBuilder
-[void]$md.AppendLine("# Chrema Eval Report: ``$Tag``")
+[void]$md.AppendLine("# Chrema Eval Report: ``$Tag`` ($mode)")
 [void]$md.AppendLine("")
 [void]$md.AppendLine("- Timestamp: ``$($report.timestamp)``")
+[void]$md.AppendLine("- Gate Status: **$(if ($passed) { 'PASS' } else { 'FAIL' })**")
 [void]$md.AppendLine("")
-[void]$md.AppendLine("## Pillar 1: Build, Compiler, Lint & APK Hygiene")
+if ($gateFailures.Count -gt 0) {
+    [void]$md.AppendLine("## Hard Gate Failures")
+    foreach ($f in $gateFailures) { [void]$md.AppendLine("- $f") }
+    [void]$md.AppendLine("")
+}
+if ($advisories.Count -gt 0) {
+    [void]$md.AppendLine("## Advisory Signals")
+    foreach ($a in $advisories) { [void]$md.AppendLine("- $a") }
+    [void]$md.AppendLine("")
+}
+[void]$md.AppendLine("## Pillar 1: Build, Compiler, Lint & Guardrails")
 [void]$md.AppendLine("| Metric | Value |")
 [void]$md.AppendLine("|---|---|")
-[void]$md.AppendLine("| Gradle build succeeded | $($pillar1.gradleSucceeded) |")
+[void]$md.AppendLine("| Gradle ran / succeeded | $($pillar1.gradleRan) / $($pillar1.gradleSucceeded) |")
 [void]$md.AppendLine("| Kotlin compiler warnings | $($pillar1.compilerWarnings) |")
-[void]$md.AppendLine("| Android Lint errors | $($pillar1.lintErrors) |")
-[void]$md.AppendLine("| Android Lint warnings | $($pillar1.lintWarnings) |")
-[void]$md.AppendLine("| Release APK bytes | $($pillar1.apkBytes) |")
-[void]$md.AppendLine("| DEX count / total bytes | $($pillar1.dexCount) / $($pillar1.dexTotalBytes) |")
+[void]$md.AppendLine("| Android Lint errors / warnings | $($pillar1.lintErrors) / $($pillar1.lintWarnings) |")
+if ($Full) {
+    [void]$md.AppendLine("| Release APK bytes | $($pillar1.apkBytes) |")
+    [void]$md.AppendLine("| DEX count / total bytes | $($pillar1.dexCount) / $($pillar1.dexTotalBytes) |")
+}
 [void]$md.AppendLine("| Test files (must be 0) | $($pillar1.testFileCount) |")
 [void]$md.AppendLine("| material-icons-extended (must be False) | $($pillar1.hasMaterialIconsExtended) |")
 [void]$md.AppendLine("| Non-compliant icons (of $($pillar1.iconCount)) | $($pillar1.nonCompliantIconCount) |")
 [void]$md.AppendLine("")
-[void]$md.AppendLine("## Pillar 2: Compose Compiler Stability & Skippability")
-[void]$md.AppendLine("| Metric | Value |")
-[void]$md.AppendLine("|---|---|")
-[void]$md.AppendLine("| Total composables | $($pillar2.totalComposables) |")
-[void]$md.AppendLine("| Restartable composables | $($pillar2.restartableComposables) |")
-[void]$md.AppendLine("| Skippable composables | $($pillar2.skippableComposables) |")
-[void]$md.AppendLine("| Non-skippable restartable | $($pillar2.nonSkippableRestartable) |")
-[void]$md.AppendLine("| Skippable % | $($pillar2.skippablePercent)% |")
-[void]$md.AppendLine("| Total / Certainly stable classes | $($pillar2.totalClasses) / $($pillar2.certainlyStableClasses) |")
-[void]$md.AppendLine("| Inferred unstable / uncertain classes | $($pillar2.inferredUnstableClasses) / $($pillar2.inferredUncertainClasses) |")
-[void]$md.AppendLine("| Known unstable / unknown arguments | $($pillar2.knownUnstableArguments) / $($pillar2.unknownStableArguments) |")
-[void]$md.AppendLine("| Unstable param lines (composables.txt) | $($pillar2.unstableParamLineCount) |")
-[void]$md.AppendLine("")
-[void]$md.AppendLine("## Pillar 3: Compose Runtime Perf & Threading (Static)")
-[void]$md.AppendLine("| Metric | Value |")
-[void]$md.AppendLine("|---|---|")
-foreach ($k in $pillar3.Keys) {
-    [void]$md.AppendLine("| $k | $($pillar3[$k]) |")
-}
-[void]$md.AppendLine("")
-[void]$md.AppendLine("## Pillar 4: Material 3 Expressive & Design Consistency")
-[void]$md.AppendLine("| Metric | Value |")
-[void]$md.AppendLine("|---|---|")
-foreach ($k in $pillar4.Keys) {
-    [void]$md.AppendLine("| $k | $($pillar4[$k]) |")
-}
-[void]$md.AppendLine("")
-[void]$md.AppendLine("## Pillar 5: AI Agent Navigability & Token Efficiency")
-[void]$md.AppendLine("| Metric | Value |")
-[void]$md.AppendLine("|---|---|")
-[void]$md.AppendLine("| Kotlin file count | $($pillar5.fileCount) |")
-[void]$md.AppendLine("| Total LOC | $($pillar5.totalLoc) |")
-[void]$md.AppendLine("| Max / P90 / Median / Mean file LOC | $($pillar5.maxFileLoc) / $($pillar5.p90FileLoc) / $($pillar5.medianFileLoc) / $($pillar5.meanFileLoc) |")
-[void]$md.AppendLine("| Files > 350 / > 500 / > 1000 LOC | $($pillar5.filesOver350Loc) / $($pillar5.filesOver500Loc) / $($pillar5.filesOver1000Loc) |")
-[void]$md.AppendLine("| Max function LOC (approx) | $($pillar5.maxFunctionLoc) |")
-[void]$md.AppendLine("| Cross-feature imports | $($pillar5.crossFeatureImports) |")
-[void]$md.AppendLine("| 10-task total / avg est. tokens | $($pillar5.total10TaskTokens) / $($pillar5.avgTaskTokens) |")
-[void]$md.AppendLine("| Architecture map linked in AGENTS.md | $($pillar5.hasArchitectureMap) |")
-[void]$md.AppendLine("")
-[void]$md.AppendLine("### 10 Canonical Task Token Costs")
-[void]$md.AppendLine("| Task | Est. Tokens | File |")
-[void]$md.AppendLine("|---|---|---|")
-foreach ($tn in $taskTokens.Keys) {
-    [void]$md.AppendLine("| ``$tn`` | $($taskTokens[$tn]) | ``$($taskFiles[$tn])`` |")
+
+if ($pillar2.available) {
+    [void]$md.AppendLine("## Pillar 2: Compose Compiler Stability & Skippability")
+    [void]$md.AppendLine("| Metric | Value |")
+    [void]$md.AppendLine("|---|---|")
+    [void]$md.AppendLine("| Total / Restartable / Skippable | $($pillar2.totalComposables) / $($pillar2.restartableComposables) / $($pillar2.skippableComposables) |")
+    [void]$md.AppendLine("| Skippable % | $($pillar2.skippablePercent)% |")
+    [void]$md.AppendLine("| Unstable param lines (composables.txt) | $($pillar2.unstableParamLineCount) |")
+    [void]$md.AppendLine("")
 }
 
-$mdOutPath = Join-Path $resultsDir "$Tag.md"
+[void]$md.AppendLine("## Pillar 3 & 4: Static Performance & M3 Expressive")
+[void]$md.AppendLine("| Metric | Kind | Value |")
+[void]$md.AppendLine("|---|---|---|")
+[void]$md.AppendLine("| lazyItemsMissingContentType | Gate | $($pillar3.lazyItemsMissingContentType) |")
+[void]$md.AppendLine("| uncachedNumberFormatCalls | Gate | $($pillar3.uncachedNumberFormatCalls) |")
+[void]$md.AppendLine("| uncachedDateTimeFormatterCalls | Gate | $($pillar3.uncachedDateTimeFormatterCalls) |")
+[void]$md.AppendLine("| localConfigurationOverSubscriptions | Gate | $($pillar3.localConfigurationOverSubscriptions) |")
+[void]$md.AppendLine("| nonLifecycleCollectAsState | Gate | $($pillar3.nonLifecycleCollectAsState) |")
+[void]$md.AppendLine("| rawCanvasCallsInCharts | Advisory | $($pillar3.rawCanvasCallsInCharts) |")
+[void]$md.AppendLine("| boxWithConstraintsCount | Advisory | $($pillar3.boxWithConstraintsCount) |")
+[void]$md.AppendLine("| compositionPhaseModifierRotate | Advisory | $($pillar3.compositionPhaseModifierRotate) |")
+[void]$md.AppendLine("| baselineExtendedFabCount | Advisory | $($pillar4.baselineExtendedFabCount) |")
+[void]$md.AppendLine("| hardcodedRoundedCornerShapes | Advisory | $($pillar4.hardcodedRoundedCornerShapes) |")
+[void]$md.AppendLine("| duplicateViewModelFactoryBoilerplate | Advisory | $($pillar4.duplicateViewModelFactoryBoilerplate) |")
+[void]$md.AppendLine("| screensWithLoadingIndicator / tnumUsages | Info | $($pillar4.screensWithLoadingIndicator) / $($pillar4.tnumUsages) |")
+[void]$md.AppendLine("")
+
+[void]$md.AppendLine("## Pillar 5: Architecture & Navigability")
+[void]$md.AppendLine("| Metric | Value |")
+[void]$md.AppendLine("|---|---|")
+[void]$md.AppendLine("| Kotlin files / Total LOC | $($pillar5.fileCount) / $($pillar5.totalLoc) |")
+[void]$md.AppendLine("| Max / P90 / Median / Mean file LOC | $($pillar5.maxFileLoc) / $($pillar5.p90FileLoc) / $($pillar5.medianFileLoc) / $($pillar5.meanFileLoc) |")
+[void]$md.AppendLine("| Files > 350 / > 500 / > 1000 LOC | $($pillar5.filesOver350Loc) / $($pillar5.filesOver500Loc) / $($pillar5.filesOver1000Loc) |")
+[void]$md.AppendLine("| Cross-feature imports (Gate) | $($pillar5.crossFeatureImports) |")
+[void]$md.AppendLine("| Stale / Unmapped ARCHITECTURE.md refs (Advisory) | $($pillar5.staleArchitectureMapRefs) / $($pillar5.unmappedKtFileCount) |")
+
+$mdOutPath = Join-Path $outputDir "$Tag.md"
 $md.ToString() | Set-Content -Path $mdOutPath -Encoding UTF8
 
 # Optional comparison markdown
 if ($CompareWith -ne "") {
-    $baseJsonPath = Join-Path $resultsDir "$CompareWith.json"
+    $baseJsonPath = Join-Path $trackedResultsDir "$CompareWith.json"
+    if (-not (Test-Path $baseJsonPath)) {
+        $baseJsonPath = Join-Path $ephemeralResultsDir "$CompareWith.json"
+    }
     if (Test-Path $baseJsonPath) {
         $base = Get-Content $baseJsonPath -Raw | ConvertFrom-Json
         $cmp = New-Object System.Text.StringBuilder
-        [void]$cmp.AppendLine("# Chrema Eval Comparison: ``$CompareWith`` -> ``$Tag``")
+        [void]$cmp.AppendLine("# Chrema Eval Comparison: ``$CompareWith`` -> ``$Tag`` ($mode)")
         [void]$cmp.AppendLine("")
         [void]$cmp.AppendLine("| Pillar | Metric | $CompareWith | $Tag | Delta |")
         [void]$cmp.AppendLine("|---|---|---|---|---|")
 
         function Add-CmpRow {
             param([string]$Pillar, [string]$Metric, $BeforeVal, $AfterVal)
+            if ($null -eq $BeforeVal -or $null -eq $AfterVal) { return }
             $delta = ""
-            if ($null -ne $BeforeVal -and $null -ne $AfterVal -and ($BeforeVal -is [int] -or $BeforeVal -is [long] -or $BeforeVal -is [double] -or $BeforeVal -is [decimal])) {
+            if ($BeforeVal -is [int] -or $BeforeVal -is [long] -or $BeforeVal -is [double] -or $BeforeVal -is [decimal]) {
                 $d = [math]::Round(([double]$AfterVal - [double]$BeforeVal), 2)
                 if ($d -gt 0) { $delta = "+$d" } else { $delta = "$d" }
             }
             [void]$cmp.AppendLine("| $Pillar | $Metric | $BeforeVal | $AfterVal | $delta |")
         }
 
-        Add-CmpRow "P1" "compilerWarnings" $base.pillar1_build_lint_apk.compilerWarnings $pillar1.compilerWarnings
-        Add-CmpRow "P1" "lintErrors" $base.pillar1_build_lint_apk.lintErrors $pillar1.lintErrors
-        Add-CmpRow "P1" "lintWarnings" $base.pillar1_build_lint_apk.lintWarnings $pillar1.lintWarnings
-        Add-CmpRow "P1" "apkBytes" $base.pillar1_build_lint_apk.apkBytes $pillar1.apkBytes
-        Add-CmpRow "P1" "dexTotalBytes" $base.pillar1_build_lint_apk.dexTotalBytes $pillar1.dexTotalBytes
-        Add-CmpRow "P2" "skippablePercent" $base.pillar2_compose_compiler.skippablePercent $pillar2.skippablePercent
-        Add-CmpRow "P2" "nonSkippableRestartable" $base.pillar2_compose_compiler.nonSkippableRestartable $pillar2.nonSkippableRestartable
-        Add-CmpRow "P2" "inferredUnstableClasses" $base.pillar2_compose_compiler.inferredUnstableClasses $pillar2.inferredUnstableClasses
-        Add-CmpRow "P2" "inferredUncertainClasses" $base.pillar2_compose_compiler.inferredUncertainClasses $pillar2.inferredUncertainClasses
-        Add-CmpRow "P2" "knownUnstableArguments" $base.pillar2_compose_compiler.knownUnstableArguments $pillar2.knownUnstableArguments
-        Add-CmpRow "P2" "unknownStableArguments" $base.pillar2_compose_compiler.unknownStableArguments $pillar2.unknownStableArguments
-        Add-CmpRow "P2" "unstableParamLineCount" $base.pillar2_compose_compiler.unstableParamLineCount $pillar2.unstableParamLineCount
-
-        foreach ($k in $pillar3.Keys) {
+        if ($gradleRan) {
+            Add-CmpRow "P1" "compilerWarnings" $base.pillar1_build_lint_apk.compilerWarnings $pillar1.compilerWarnings
+            Add-CmpRow "P1" "lintErrors" $base.pillar1_build_lint_apk.lintErrors $pillar1.lintErrors
+            Add-CmpRow "P1" "lintWarnings" $base.pillar1_build_lint_apk.lintWarnings $pillar1.lintWarnings
+        }
+        if ($Full) {
+            Add-CmpRow "P1" "apkBytes" $base.pillar1_build_lint_apk.apkBytes $pillar1.apkBytes
+            Add-CmpRow "P1" "dexTotalBytes" $base.pillar1_build_lint_apk.dexTotalBytes $pillar1.dexTotalBytes
+            Add-CmpRow "P2" "skippablePercent" $base.pillar2_compose_compiler.skippablePercent $pillar2.skippablePercent
+            Add-CmpRow "P2" "nonSkippableRestartable" $base.pillar2_compose_compiler.nonSkippableRestartable $pillar2.nonSkippableRestartable
+            Add-CmpRow "P2" "unstableParamLineCount" $base.pillar2_compose_compiler.unstableParamLineCount $pillar2.unstableParamLineCount
+        }
+        foreach ($k in @("lazyItemsMissingContentType", "uncachedNumberFormatCalls", "uncachedDateTimeFormatterCalls", "localConfigurationOverSubscriptions", "nonLifecycleCollectAsState", "rawCanvasCallsInCharts", "boxWithConstraintsCount", "compositionPhaseModifierRotate")) {
             Add-CmpRow "P3" $k $base.pillar3_runtime_perf.$k $pillar3[$k]
         }
-        foreach ($k in $pillar4.Keys) {
+        foreach ($k in @("baselineExtendedFabCount", "hardcodedRoundedCornerShapes", "duplicateViewModelFactoryBoilerplate", "screensWithLoadingIndicator", "tnumUsages")) {
             Add-CmpRow "P4" $k $base.pillar4_m3_expressive.$k $pillar4[$k]
         }
-        foreach ($k in @("fileCount", "totalLoc", "maxFileLoc", "p90FileLoc", "medianFileLoc", "meanFileLoc", "filesOver350Loc", "filesOver500Loc", "filesOver1000Loc", "maxFunctionLoc", "crossFeatureImports", "total10TaskTokens", "avgTaskTokens", "hasArchitectureMap")) {
+        foreach ($k in @("fileCount", "totalLoc", "maxFileLoc", "p90FileLoc", "medianFileLoc", "filesOver350Loc", "filesOver500Loc", "crossFeatureImports")) {
             Add-CmpRow "P5" $k $base.pillar5_agent_navigability.$k $pillar5[$k]
         }
 
-        $cmpPath = Join-Path $resultsDir "comparison.md"
+        $cmpPath = Join-Path $outputDir "comparison.md"
         $cmp.ToString() | Set-Content -Path $cmpPath -Encoding UTF8
-        Write-Host "Comparison saved to: $cmpPath"
+        Write-Host ""
+        Write-Host $cmp.ToString()
     } else {
-        Write-Warning "CompareWith file not found: $baseJsonPath"
+        Write-Warning "CompareWith file not found: $CompareWith.json"
     }
 }
 
-Write-Host "Saved JSON: $jsonOutPath"
-Write-Host "Saved MD:   $mdOutPath"
-Write-Host "Done."
+$sw.Stop()
+Write-Host ""
+Write-Host "=== Summary ($mode, $([math]::Round($sw.Elapsed.TotalSeconds, 1))s) ==="
+if ($gradleRan) {
+    Write-Host "  Build/Lint: succeeded=$($pillar1.gradleSucceeded), warnings=$($pillar1.compilerWarnings), lintErrors=$($pillar1.lintErrors), lintWarnings=$($pillar1.lintWarnings)"
+}
+if ($pillar2.available) {
+    Write-Host "  Compose:    skippable=$($pillar2.skippablePercent)% ($($pillar2.skippableComposables)/$($pillar2.restartableComposables)), unstableParams=$($pillar2.unstableParamLineCount)"
+}
+Write-Host "  Files/LOC:  $($pillar5.fileCount) files, $($pillar5.totalLoc) LOC (max $($pillar5.maxFileLoc), p90 $($pillar5.p90FileLoc), >500: $($pillar5.filesOver500Loc)), crossFeature=$($pillar5.crossFeatureImports)"
+Write-Host "  Guardrails: icons=$($pillar1.iconCount) (nonCompliant=$($pillar1.nonCompliantIconCount)), tests=$($pillar1.testFileCount), materialIconsExtended=$($pillar1.hasMaterialIconsExtended)"
+
+if ($advisories.Count -gt 0) {
+    Write-Host "  Advisories (informational, non-blocking):"
+    foreach ($a in $advisories) {
+        Write-Host "    [INFO] $a"
+    }
+} else {
+    Write-Host "  Advisories: none"
+}
+
+if ($passed) {
+    Write-Host "  Result:     PASS (all hard gates clear)"
+} else {
+    Write-Host "  Result:     FAIL ($($gateFailures.Count) hard gate violation(s))"
+    foreach ($f in $gateFailures) {
+        Write-Host "    [FAIL] $f"
+    }
+}
+
+Write-Host "  Report:     $(Get-RelativePath -BasePath $repoRoot -FullPath $mdOutPath)"
+
+if (-not $passed) {
+    exit 1
+}

@@ -45,9 +45,9 @@ git stash drop -q
 
 ## Single commit
 
-1. **Understand the change** as in Committing.
-2. Stage all changes across the repo with `git add -A`, including deletions and untracked files that aren't ignored. Review `git diff --staged` and stop if it's empty. Skip splitting, stashing, and restore.
-3. Run the project's check, lint, build, and test scripts. If a check fails, fix the problem, stage the fix, and rerun the checks before committing.
+1. **Understand the change** as in Committing (use `git --no-pager` for `diff`/`log`/`status` in non-interactive shells so output never blocks in a pager).
+2. Stage all intended changes across the repo with `git add -A`, including deletions and untracked files that aren't ignored. Review `git --no-pager diff --staged --stat` to confirm no scratch/eval artifacts were accidentally included, and stop if empty. Skip splitting, stashing, and restore.
+3. Confirm the staged state passes the project's check, lint, build, and test scripts (skip re-running if identical files were already verified in this session with no edits since). If a check fails, fix the problem, stage the fix, and rerun the checks before committing.
 4. Write one message by the Rules below. Use the subject to capture the overall intent.
    - **One logical change:** Follow the normal body rules, regardless of diff size.
    - **Multiple logical changes:** Include a body with one short bullet per

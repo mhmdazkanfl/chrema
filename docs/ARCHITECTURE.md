@@ -15,14 +15,21 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
   - `CurrencyFormatter.kt` — `ThreadLocal`-cached currency & percent formatters (`formatCurrency`, `formatSignedCurrency`, `formatSignedPercent`, `formatWholePercent`)
   - `CurrencyInputFormatter.kt` — `CurrencyInputFormatters`, `rememberCurrencyInputFormatters`, `parseCurrencyInput`, `BigDecimal.toCurrencyInputString`
   - `DateFormatterCache.kt` — `ConcurrentHashMap`-backed date formatters & `rememberAppLocale()` (`LocalLocale.current.platformLocale`)
-- `data/local/` — Room entities, DAOs (`COLLATE NOCASE ASC`, SQL projections), DB, relation models
-- `data/repository/` — `AccountModels.kt`, `TransactionModels.kt` (`TransactionRecord.localDate`), `BudgetModels.kt`, and repositories (`.distinctUntilChanged().flowOn(Dispatchers.Default)`)
+- `data/local/`
+  - `ChremaDatabase.kt`, `ChremaTypeConverters.kt`
+  - `entity/` — `AccountEntity.kt`, `AccountGroupEntity.kt`, `BudgetEntity.kt`, `TransactionCategoryEntity.kt`, `TransactionEntity.kt`
+  - `dao/` — `AccountDao.kt`, `AccountGroupDao.kt`, `BudgetDao.kt`, `TransactionCategoryDao.kt`, `TransactionDao.kt` (`COLLATE NOCASE ASC`, SQL projections)
+  - `model/` — `AccountGroupWithAccounts.kt`, `AccountWithGroup.kt`, `BudgetWithCategories.kt`, `TransactionWithAccounts.kt`
+- `data/repository/`
+  - `AccountsRepository.kt`, `AccountModels.kt`
+  - `TransactionsRepository.kt`, `TransactionModels.kt` (`TransactionRecord.localDate`)
+  - `BudgetsRepository.kt`, `BudgetModels.kt`
 - `navigation/` — `ChremaNavKey.kt`, `NavigationState.kt`, `Navigator.kt` (Nav3 multi-stack)
 - `ui/`
   - `ChremaApp.kt`, `ChremaNavigationBar.kt`, `ChremaTopAppBar.kt`, `ChremaEmptyState.kt`, `ChremaPeriodPicker.kt`, `PeriodDateFilter.kt`, `DropdownOptionsScrollColumn.kt`
-  - `theme/` — `Color.kt`, `Theme.kt` (`ChremaExtendedColors` incl. `warning*`), `Shape.kt` (`ChremaShapes`, `ChremaTileShapes`), `Spacing.kt` (`@Immutable ChremaSpacing`), `Type.kt`
+  - `theme/` — `Color.kt`, `Theme.kt` (`MotionScheme.expressive()`, `ChremaExtendedColors` incl. `warning*`), `Shape.kt` (`ChremaShapes`, `ChremaTileShapes`), `Spacing.kt` (`@Immutable ChremaSpacing`), `Type.kt`
   - `chart/` — `ChartScrubModifier.kt` (`NO_SCRUB_INDEX`, `chartScrubPointerInput`), `LineChartPrimitives.kt`
-  - `components/` — `ChremaDialogs.kt`, `ChremaFormComponents.kt`, `ChremaPeriodNavigatorBar.kt`, `ChremaPlaceholderScreen.kt`, `ChremaScrollStateExt.kt`, `ChremaSortSplitButton.kt`, `ChremaTransactionRow.kt`, `ChremaEmptyStateBadge.kt`, `ChremaEmptyStatePreviews.kt`
+  - `components/` — `ChremaDialogs.kt`, `ChremaFormComponents.kt`, `ChremaPeriodNavigatorBar.kt` (`ChremaPeriodStepperHeader`, `ChremaMonthStepperHeader`), `ChremaPlaceholderScreen.kt`, `ChremaScrollStateExt.kt`, `ChremaSortSplitButton.kt`, `ChremaTransactionRow.kt`, `ChremaEmptyStateBadge.kt`, `ChremaEmptyStatePreviews.kt`
 - `feature/home/`
   - `HomeScreen.kt`, `HomeViewModel.kt`, `HomeComponents.kt`, `HomePreviews.kt`
   - `ExpenseIncomeSection.kt`, `ExpenseIncomeCards.kt`
@@ -48,26 +55,32 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
   - `detail/` — `BudgetDetailScreen.kt`, `BudgetDetailSections.kt`, `BudgetDetailViewModel.kt`, `QuickAdjustLimitSheet.kt`
   - `form/` — `AddBudgetScreen.kt`, `AddBudgetViewModel.kt`, `AddBudgetUiState.kt`, `BudgetFormSections.kt`, `BudgetResetSchedulePickers.kt`
 
-## Performance Contracts
-- Compose compiler stability config: `app/compose_compiler_config.conf` marks `java.time.*`, `java.math.BigDecimal`, and `java.util.Locale` as stable.
-- ViewModel pipelines: combine heavy transforms with `.flowOn(Dispatchers.Default)` and split fast UI toggles from expensive calculations. Collect in Compose with `collectAsStateWithLifecycle()`.
-- Charts: draw with `Spacer` + `Modifier.drawWithCache` (no raw `Canvas(`), reuse `ui/chart/` primitives, and avoid `BoxWithConstraints` (use `LocalWindowInfo.current.containerSize` or draw constraints).
-- Animations: use `Modifier.graphicsLayer` for rotation/alpha/translation (never `.rotate(`). Wrap dynamic corner radii via `ChremaTileShapes.topRounded(...)`.
-- Lists: every `LazyColumn` `item`/`items`/`itemsIndexed` call declares `key` and `contentType`. Track scroll chrome via `rememberIsScrolledState()`.
-- Formatting: use `rememberAppLocale()` (never `LocalConfiguration.current`) and cached formatters in `core/format/`.
+## Performance Contracts & Guidelines
+### Hard Contracts (enforced by `run-eval.ps1`)
+- **Compose stability**: `app/compose_compiler_config.conf` marks `java.time.*`, `java.math.BigDecimal`, and `java.util.Locale` as stable.
+- **Lifecycle collection**: Always collect flows in Compose with `collectAsStateWithLifecycle()`.
+- **Locale & formatting**: Use `rememberAppLocale()` (instead of `LocalConfiguration.current` which over-subscribes to unrelated config changes) and cached formatters in `core/format/`.
+- **Lazy lists**: Every `LazyColumn` `item`/`items`/`itemsIndexed`/`stickyHeader` call declares both `key` and `contentType`. Track scroll chrome via `rememberIsScrolledState()`.
 
-## Material 3 Expressive Conventions
-- Action FAB: `SmallExtendedFloatingActionButton` + `Modifier.animateFloatingActionButton(...)` (no outer `AnimatedVisibility`).
-- Segmented controls / button rows: `ButtonGroup` + `animateWidth` (hoist `stringResource()` calls above `ButtonGroupScope`). Note: `FilledTonalButton` takes `ButtonShapes`, not `ToggleButtonShapes`.
-- Sort control: reuse `ChremaSortSplitButton`.
-- Loading & progress: `LoadingIndicator` for screen loading; `LinearWavyProgressIndicator` (via `BudgetPaceProgressBar`) with `waveSpeed = 0.dp` when inactive/0%/100%.
-- List cards & grouped settings: `SegmentedListItem` with `ListItemDefaults.segmentedShapes(index, count)`.
-- Shapes: define all `RoundedCornerShape` instances in `ui/theme/Shape.kt` (`ChremaShapes`, `ChremaTileShapes`).
-- Icons & currency: Material Symbols Rounded (`20dp`, `viewport 960`, weight 300, grade 0); never add `material-icons-extended`; apply `fontFeatureSettings = "tnum"` on numeric/monetary readouts.
+### Engineering Guidelines (advisory — apply with judgment)
+- **ViewModel pipelines**: Run heavy transforms/aggregations on `Dispatchers.Default` via `.flowOn(Dispatchers.Default)` and split fast UI toggles from expensive calculations; trivial local state combinations don't need thread hops.
+- **Charts & custom drawing**: Prefer `Spacer` + `Modifier.drawWithCache` (and `ui/chart/` primitives) when allocating `Path`/`Brush`/`TextLayoutResult` so allocations are cached across frames. Prefer `LocalWindowInfo.current.containerSize` or draw constraints over `BoxWithConstraints` when window/draw size suffices; use `BoxWithConstraints` only when composition genuinely must branch on parent-slot constraints.
+- **Animations**: Defer animated rotation/alpha/translation to the draw phase via `Modifier.graphicsLayer { ... }` instead of composition-phase `.rotate()`/`.alpha()`. Use `MaterialTheme.motionScheme` (`MotionScheme.expressive()`) springs for spatial and effects motion.
+
+## Established UI Patterns & Reusable Building Blocks
+Prefer reusing existing theme tokens (`ChremaExtendedColors`, `ChremaSpacing`, `ChremaShapes`, `ChremaTileShapes`, `MaterialTheme.motionScheme`) and shared components (`ChremaTopAppBar`, `ChremaEmptyState`, `ChremaPeriodPicker`, `ChremaPeriodStepperHeader`, `ChremaSortSplitButton`, `ChremaTransactionRow`, `ChremaDialogs`, `ChremaFormComponents`, `ChremaPlaceholderScreen`, `BudgetPaceProgressBar`) before introducing new variants:
+- **Action FABs**: Prefer expressive `Small`/`Medium`/`LargeExtendedFloatingActionButton` + `Modifier.animateFloatingActionButton(...)` (avoid outer `AnimatedVisibility`).
+- **Button groups**: Use `ButtonGroup` + `animateWidth`; hoist `stringResource()` calls above `ButtonGroupScope`. Gotcha: `FilledTonalButton` takes `ButtonShapes`, not `ToggleButtonShapes`.
+- **Loading & progress**: `LoadingIndicator` for screen loading; `LinearWavyProgressIndicator` / `CircularWavyProgressIndicator` with `waveSpeed = 0.dp` when inactive/0%/100%.
+- **Grouped rows**: `SegmentedListItem` with `ListItemDefaults.segmentedShapes(index, count)`.
+- **Shapes**: Prefer `MaterialTheme.shapes`, `ChremaShapes`, and `ChremaTileShapes` (`ui/theme/Shape.kt`) for shared shapes; add reusable shapes there rather than scattering duplicates.
 
 ## Verification & Eval
-Run the repeatable 5-pillar eval (build/warnings/lint/APK, Compose compiler stability metrics, runtime perf audit, M3 Expressive audit, agent navigability & 10-task token cost):
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\eval\run-eval.ps1 -Tag after -CompareWith baseline
-```
-Opt-in Compose compiler metrics flag for Gradle: `"-Pchrema.composeMetrics=true"`.
+`tools/eval/run-eval.ps1` separates **Hard Gates** (exit code 1 on failure) from **Advisory Signals** (informational only, with `file:line` references), prints a PASS/FAIL summary to stdout, and writes ephemeral reports to gitignored `app/build/eval/`:
+- Fast static guardrails (~1s, pair with `:app:assembleDebug :app:lintDebug`):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools\eval\run-eval.ps1 -Fast`
+- Standard incremental build + lint + static guardrails:
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools\eval\run-eval.ps1`
+- Full release + Compose compiler stability metrics + baseline comparison (`-Pchrema.composeMetrics=true`):
+  `powershell -NoProfile -ExecutionPolicy Bypass -File tools\eval\run-eval.ps1 -Full -CompareWith baseline`
+  *(Add `-SaveSnapshot -Tag <name>` only when intentionally updating tracked snapshots in `tools/eval/results/`.)*
