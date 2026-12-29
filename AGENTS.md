@@ -4,7 +4,10 @@
 - `minSdk = 35`, `compileSdk = 37`, `targetSdk = 37`, Jetpack Navigation 3, Room 3, Jetpack Compose.
 
 ## Non-Negotiable Rules
-- **Material 3 Expressive**: Prioritize expressive variants and `MaterialTheme.motionScheme` springs over baseline Material 3 counterparts. Use baseline components only when an expressive variant is unavailable or genuinely unsuitable for the UX.
+- **Material 3 Expressive components**: Prioritize expressive Material 3 variants over baseline counterparts; use baseline components only when an expressive variant is unavailable or genuinely unsuitable for the UX.
+- **Material 3 Expressive motion**: Apply fluid, interruptible expressive motion to every app transition and UI/state change (Nav3 screen transitions, tab/period/filter switches, expand/collapse, visibility toggles, list updates via `animateItem`, and state/color/progress/shape changes) rather than abrupt snaps—except during direct 1:1 gesture tracking (e.g., chart scrubbing) or live text input. Always drive animations with `MaterialTheme.motionScheme` (`MotionScheme.expressive()`) springs instead of hardcoded `tween` durations:
+  - Use **spatial specs** (`fast`/`default`/`slowSpatialSpec()`) for position, size, scale, and shape changes; use **effects specs** (`fast`/`default`/`slowEffectsSpec()`) for opacity and color changes (no overshoot).
+  - Match speed to element scale (`fast` for micro-interactions/controls, `default` for cards/sections/sheets, `slow` for hero or full-screen transitions) and defer animated transforms/alpha to `Modifier.graphicsLayer { ... }` to keep frames smooth.
 - **Formatting & numerals**: Format monetary and percentage values via `core/format/` (`formatCurrency()`, `formatSignedCurrency()`, etc.) using `rememberAppLocale()`, and apply `fontFeatureSettings = "tnum"` on numeric/monetary readouts.
 - **Icons**: Use Google Material Symbols Rounded (`20dp`, `viewport 960`, weight 300, grade 0). Never add `material-icons-extended`.
 - **Code quality**: Write latest idiomatic Kotlin and Android code with zero compiler warnings and zero Android Lint warnings/errors.
