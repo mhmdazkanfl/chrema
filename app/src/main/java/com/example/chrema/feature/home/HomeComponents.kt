@@ -34,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.data.local.entity.AssetCategory
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
@@ -230,6 +231,76 @@ internal fun HomeAccountEntryRow(
     ) {
         Text(
             text = title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun HomeAssetEntryRow(
+    entry: HomeAssetEntry,
+    shapes: ListItemShapes,
+    isBalanceVisible: Boolean,
+    locale: Locale,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val formattedValue = remember(entry.currentValue, locale) {
+        formatCurrency(amount = entry.currentValue, locale = locale)
+    }
+    val categoryLabel = stringResource(
+        when (entry.category) {
+            AssetCategory.REAL_ESTATE -> R.string.assets_category_real_estate
+            AssetCategory.VEHICLE -> R.string.assets_category_vehicle
+            AssetCategory.PRECIOUS_METALS -> R.string.assets_category_precious_metals
+            AssetCategory.SAVINGS_DEPOSIT -> R.string.assets_category_savings_deposit
+            AssetCategory.BUSINESS -> R.string.assets_category_business
+            AssetCategory.COLLECTIBLES -> R.string.assets_category_collectibles
+            AssetCategory.EQUIPMENT -> R.string.assets_category_equipment
+            AssetCategory.OTHER -> R.string.assets_category_other
+        },
+    )
+    val subtitle = if (entry.includeInNetWorth) {
+        categoryLabel
+    } else {
+        "$categoryLabel · ${stringResource(R.string.assets_excluded_badge)}"
+    }
+
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
+        supportingContent = {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            SensitiveAmountText(
+                isVisible = isBalanceVisible,
+                formattedAmount = formattedValue,
+                style = MaterialTheme.typography.titleSmallEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                label = "homeAssetValueVisibility",
+            )
+        },
+    ) {
+        Text(
+            text = entry.name,
             style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

@@ -5,8 +5,8 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
 ## Layer & Dependency Rules
 - Unidirectional dependencies: `feature/*` -> `ui/`, `data/`, `core/`, `navigation/`.
 - **Zero cross-feature imports**: features never import from sibling `feature/*` packages. Shared UI lives in `ui/components/` or `ui/chart/`; shared formatting lives in `core/format/`.
-- Navigation 3 entry builders live in each feature's root package (`AccountsNavigation.kt`, `TransactionsNavigation.kt`, `BudgetsNavigation.kt`) so `ui/ChremaApp.kt` wires routes without reaching into subpackages.
-- Room DB schema version is `8`; do not alter entities or schema version without an explicit migration plan.
+- Navigation 3 entry builders live in each feature's root package (`AccountsNavigation.kt`, `TransactionsNavigation.kt`, `BudgetsNavigation.kt`, `AssetsNavigation.kt`) so `ui/ChremaApp.kt` wires routes without reaching into subpackages.
+- Room DB schema version is `9`; do not alter entities or schema version without an explicit migration plan.
 - No test source files (`app/src/test` and `app/src/androidTest` remain empty for now).
 
 ## Package Map (`app/src/main/java/com/example/chrema/`)
@@ -17,11 +17,12 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
   - `DateFormatterCache.kt` — `ConcurrentHashMap`-backed date formatters & `rememberAppLocale()` (`LocalLocale.current.platformLocale`)
 - `data/local/`
   - `ChremaDatabase.kt`, `ChremaTypeConverters.kt`
-  - `entity/` — `AccountEntity.kt`, `AccountGroupEntity.kt`, `BudgetEntity.kt`, `TransactionCategoryEntity.kt`, `TransactionEntity.kt`
-  - `dao/` — `AccountDao.kt`, `AccountGroupDao.kt`, `BudgetDao.kt`, `TransactionCategoryDao.kt`, `TransactionDao.kt` (`COLLATE NOCASE ASC`, SQL projections)
-  - `model/` — `AccountGroupWithAccounts.kt`, `AccountWithGroup.kt`, `BudgetWithCategories.kt`, `TransactionWithAccounts.kt`
+  - `entity/` — `AccountEntity.kt`, `AccountGroupEntity.kt`, `AssetEntity.kt`, `BudgetEntity.kt`, `TransactionCategoryEntity.kt`, `TransactionEntity.kt`
+  - `dao/` — `AccountDao.kt`, `AccountGroupDao.kt`, `AssetDao.kt`, `BudgetDao.kt`, `TransactionCategoryDao.kt`, `TransactionDao.kt` (`COLLATE NOCASE ASC`, SQL projections)
+  - `model/` — `AccountGroupWithAccounts.kt`, `AccountWithGroup.kt`, `AssetWithValuations.kt`, `BudgetWithCategories.kt`, `TransactionWithAccounts.kt`
 - `data/repository/`
   - `AccountsRepository.kt`, `AccountModels.kt`
+  - `AssetsRepository.kt`, `AssetModels.kt` (`Asset.acquiredDate`, `Asset.valuedDate`, `AssetValuation.localDate`)
   - `TransactionsRepository.kt`, `TransactionModels.kt` (`TransactionRecord.localDate`)
   - `BudgetsRepository.kt`, `BudgetModels.kt`
 - `navigation/` — `ChremaNavKey.kt`, `NavigationState.kt`, `Navigator.kt` (Nav3 multi-stack)
@@ -54,6 +55,13 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
   - `list/` — `BudgetsScreen.kt`, `BudgetsOverviewComponents.kt`, `BudgetsViewModel.kt`, `BudgetsUiState.kt`, `BudgetProgressCard.kt`, `UnbudgetedSpendingSection.kt`, `BudgetsPreviews.kt`
   - `detail/` — `BudgetDetailScreen.kt`, `BudgetDetailSections.kt`, `BudgetDetailViewModel.kt`, `QuickAdjustLimitSheet.kt`
   - `form/` — `AddBudgetScreen.kt`, `AddBudgetViewModel.kt`, `AddBudgetUiState.kt`, `BudgetFormSections.kt`, `BudgetResetSchedulePickers.kt`
+- `feature/assets/`
+  - `AssetsNavigation.kt`
+  - `analytics/` — `AssetAnalyticsModels.kt`, `AssetAnalyticsEngine.kt`
+  - `components/` — `AssetDisplayTokens.kt`, `AssetAllocationCard.kt`, `AssetValuationChartCard.kt`
+  - `list/` — `AssetsScreen.kt`, `AssetsOverviewComponents.kt`, `AssetsViewModel.kt`, `AssetsUiState.kt`, `AssetsPreviews.kt`
+  - `detail/` — `AssetDetailScreen.kt`, `AssetDetailSections.kt`, `AssetDetailViewModel.kt`, `AssetDetailUiState.kt`, `QuickUpdateValuationSheet.kt`
+  - `form/` — `AddAssetScreen.kt`, `AddAssetFormSections.kt`, `AddAssetViewModel.kt`, `AddAssetUiState.kt`
 
 ## Performance Contracts & Guidelines
 ### Hard Contracts (enforced by `run-eval.ps1`)

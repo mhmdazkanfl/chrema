@@ -65,6 +65,15 @@ data class BudgetDetailNavKey(
 data object AssetsNavKey : NavKey
 
 @Serializable
+data object AddAssetNavKey : NavKey
+
+@Serializable
+data class EditAssetNavKey(val assetId: Long) : NavKey
+
+@Serializable
+data class AssetDetailNavKey(val assetId: Long) : NavKey
+
+@Serializable
 data object LiabilitiesNavKey : NavKey
 
 @Serializable

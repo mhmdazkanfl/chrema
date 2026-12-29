@@ -6,10 +6,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.chrema.SHARING_STOP_TIMEOUT_MILLIS
 import com.example.chrema.chremaViewModelFactory
+import com.example.chrema.data.local.entity.AssetCategory
 import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.data.repository.AccountsOverview
 import com.example.chrema.data.repository.AccountsRepository
+import com.example.chrema.data.repository.Asset
+import com.example.chrema.data.repository.AssetsRepository
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
@@ -28,6 +31,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+
+private const val MAX_HOME_ASSET_ROWS = 3
 
 @Immutable
 sealed interface HomeAccountEntry {
@@ -51,6 +56,15 @@ sealed interface HomeAccountEntry {
 }
 
 @Immutable
+data class HomeAssetEntry(
+    val id: Long,
+    val name: String,
+    val category: AssetCategory,
+    val currentValue: BigDecimal,
+    val includeInNetWorth: Boolean,
+)
+
+@Immutable
 data class HomeUiState(
     val isLoading: Boolean = true,
     val userName: String = "",
@@ -65,16 +79,23 @@ data class HomeUiState(
     ),
     val accountEntries: List<HomeAccountEntry> = emptyList(),
     val totalAccountCount: Int = 0,
+    val assetEntries: List<HomeAssetEntry> = emptyList(),
+    val totalAssetCount: Int = 0,
     val todayTransactions: List<TransactionRecord> = emptyList(),
     val totalTransactionCount: Int = 0,
 ) {
     val hasAccounts: Boolean
         get() = totalAccountCount > 0
+
+    val hasAssets: Boolean
+        get() = totalAssetCount > 0
 }
 
 private data class HomeBaseSnapshot(
     val accountEntries: List<HomeAccountEntry>,
     val totalAccountCount: Int,
+    val assetEntries: List<HomeAssetEntry>,
+    val totalAssetCount: Int,
     val todayTransactions: List<TransactionRecord>,
     val totalTransactionCount: Int,
     val rawNetWorthHistory: List<NetWorthPoint>,
@@ -83,6 +104,7 @@ private data class HomeBaseSnapshot(
 class HomeViewModel(
     accountsRepository: AccountsRepository,
     transactionsRepository: TransactionsRepository,
+    assetsRepository: AssetsRepository,
 ) : ViewModel() {
 
     private val isBalanceVisible = MutableStateFlow(true)
@@ -96,18 +118,34 @@ class HomeViewModel(
     private val baseSnapshotFlow = combine(
         accountsRepository.observeAccountsOverview(),
         transactionsFlow,
-    ) { overview, transactions ->
+        assetsRepository.observeAssets(),
+    ) { overview, transactions, assets ->
         val today = LocalDate.now()
         val zoneId = ZoneId.systemDefault()
         val allAccounts = overview.allAccounts()
+        val topAssets = assets
+            .sortedByDescending(Asset::currentValue)
+            .take(MAX_HOME_ASSET_ROWS)
+            .map { asset ->
+                HomeAssetEntry(
+                    id = asset.id,
+                    name = asset.name,
+                    category = asset.category,
+                    currentValue = asset.currentValue,
+                    includeInNetWorth = asset.includeInNetWorth,
+                )
+            }
         HomeBaseSnapshot(
             accountEntries = overview.toHomeAccountEntries(),
             totalAccountCount = allAccounts.size,
+            assetEntries = topAssets,
+            totalAssetCount = assets.size,
             todayTransactions = transactions.filter { tx -> tx.localDate(zoneId) == today },
             totalTransactionCount = transactions.size,
             rawNetWorthHistory = buildNetWorthHistory(
                 accounts = allAccounts,
                 transactions = transactions,
+                includedAssets = assets,
                 today = today,
                 zoneId = zoneId,
             ),
@@ -137,7 +175,10 @@ class HomeViewModel(
         preparedNetWorthFlow,
         cashFlowSummaryFlow,
         isBalanceVisible,
-    ) { (base, netWorthRange, netWorthSeries), cashFlowSummary, balanceVisible ->
+    ) { netWorthTriple, cashFlowSummary, balanceVisible ->
+        val base = netWorthTriple.first
+        val netWorthRange = netWorthTriple.second
+        val netWorthSeries = netWorthTriple.third
         HomeUiState(
             isLoading = false,
             isBalanceVisible = balanceVisible,
@@ -146,6 +187,8 @@ class HomeViewModel(
             expenseIncomeSummary = cashFlowSummary,
             accountEntries = base.accountEntries,
             totalAccountCount = base.totalAccountCount,
+            assetEntries = base.assetEntries,
+            totalAssetCount = base.totalAssetCount,
             todayTransactions = base.todayTransactions,
             totalTransactionCount = base.totalTransactionCount,
         )
@@ -172,6 +215,7 @@ class HomeViewModel(
             HomeViewModel(
                 accountsRepository = container.accountsRepository,
                 transactionsRepository = container.transactionsRepository,
+                assetsRepository = container.assetsRepository,
             )
         }
     }

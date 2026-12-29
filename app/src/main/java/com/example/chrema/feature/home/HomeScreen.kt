@@ -44,6 +44,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
     onNavigateToAccounts: () -> Unit,
     onAccountClick: (Long) -> Unit,
     onAddAccount: () -> Unit,
+    onNavigateToAssets: () -> Unit,
+    onAssetClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -60,6 +62,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
             onNavigateToAccounts = onNavigateToAccounts,
             onAccountClick = onAccountClick,
             onAddAccount = onAddAccount,
+            onNavigateToAssets = onNavigateToAssets,
+            onAssetClick = onAssetClick,
             onNavigateToTransactions = onNavigateToTransactions,
             onTransactionClick = onTransactionClick,
             onAddTransaction = onAddTransaction,
@@ -77,6 +81,8 @@ fun HomeScreen(
     onNavigateToAccounts: () -> Unit,
     onAccountClick: (Long) -> Unit,
     onAddAccount: () -> Unit,
+    onNavigateToAssets: () -> Unit,
+    onAssetClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -93,7 +99,7 @@ fun HomeScreen(
                 userName = uiState.userName,
                 isBalanceVisible = uiState.isBalanceVisible,
                 isScrolled = isScrolled,
-                showBalanceToggle = uiState.hasAccounts,
+                showBalanceToggle = uiState.hasAccounts || uiState.hasAssets,
                 onToggleBalanceVisibility = onToggleBalanceVisibility,
             )
 
@@ -109,6 +115,7 @@ fun HomeScreen(
             } else {
                 val seeAllLabel = stringResource(R.string.home_see_all)
                 val accountsTitle = stringResource(R.string.home_accounts_title)
+                val assetsTitle = stringResource(R.string.home_assets_title)
                 val todayTxTitle = stringResource(R.string.home_today_transactions_title)
 
                 LazyColumn(
@@ -203,6 +210,53 @@ fun HomeScreen(
                                         start = spacing.screenHorizontal,
                                         end = spacing.screenHorizontal,
                                         bottom = if (index == uiState.accountEntries.lastIndex) {
+                                            spacing.sectionGap
+                                        } else {
+                                            ListItemDefaults.SegmentedGap
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+
+                    if (uiState.assetEntries.isNotEmpty()) {
+                        item(key = "home_assets_header", contentType = "section_header") {
+                            HomeSectionHeader(
+                                title = assetsTitle,
+                                actionLabel = seeAllLabel,
+                                actionContentDescription = "$seeAllLabel $assetsTitle",
+                                onActionClick = onNavigateToAssets,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.sectionHeaderActionEnd,
+                                        top = spacing.xs,
+                                        bottom = spacing.sectionHeaderGap,
+                                    ),
+                            )
+                        }
+
+                        itemsIndexed(
+                            items = uiState.assetEntries,
+                            key = { _, asset -> "home_asset_${asset.id}" },
+                            contentType = { _, _ -> "asset_entry" },
+                        ) { index, asset ->
+                            HomeAssetEntryRow(
+                                entry = asset,
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = uiState.assetEntries.size,
+                                ),
+                                isBalanceVisible = uiState.isBalanceVisible,
+                                locale = locale,
+                                onClick = { onAssetClick(asset.id) },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.screenHorizontal,
+                                        bottom = if (index == uiState.assetEntries.lastIndex) {
                                             spacing.sectionGap
                                         } else {
                                             ListItemDefaults.SegmentedGap

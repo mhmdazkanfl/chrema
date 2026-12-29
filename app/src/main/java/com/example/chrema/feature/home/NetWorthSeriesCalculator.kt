@@ -5,8 +5,10 @@ import androidx.compose.runtime.Immutable
 import com.example.chrema.R
 import com.example.chrema.core.format.formatDateSkeleton
 import com.example.chrema.data.repository.Account
+import com.example.chrema.data.repository.Asset
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
+import com.example.chrema.data.repository.acquiredDate
 import com.example.chrema.data.repository.localDate
 import com.example.chrema.ui.chart.ChartAxisTick
 import com.example.chrema.ui.chart.selectUniformAxisIndices
@@ -112,11 +114,102 @@ private val EMPTY_Y_DOMAIN = ChartYDomain(
     zeroFraction = null,
 )
 
+private data class AssetTimelineSeries(
+    val dates: List<LocalDate>,
+    val values: List<BigDecimal>,
+) {
+    fun valueAt(date: LocalDate): BigDecimal {
+        if (dates.isEmpty() || date.isBefore(dates[0])) return BigDecimal.ZERO
+        var low = 0
+        var high = dates.lastIndex
+        var matchIndex = 0
+        while (low <= high) {
+            val mid = (low + high) ushr 1
+            if (!dates[mid].isAfter(date)) {
+                matchIndex = mid
+                low = mid + 1
+            } else {
+                high = mid - 1
+            }
+        }
+        return values[matchIndex]
+    }
+}
+
 internal fun buildNetWorthHistory(
     accounts: List<Account>,
     transactions: List<TransactionRecord>,
+    includedAssets: List<Asset> = emptyList(),
     today: LocalDate,
     zoneId: ZoneId = ZoneId.systemDefault(),
+): List<NetWorthPoint> {
+    val activeAssets = includedAssets.filter { it.includeInNetWorth }
+    if (accounts.isEmpty() && transactions.isEmpty() && activeAssets.isEmpty()) return emptyList()
+
+    val accountPoints = buildAccountBalanceHistory(
+        accounts = accounts,
+        transactions = transactions,
+        today = today,
+        zoneId = zoneId,
+    )
+
+    if (activeAssets.isEmpty()) {
+        return accountPoints
+    }
+
+    val assetTimelines = buildAssetTimelines(
+        assets = activeAssets,
+        today = today,
+        zoneId = zoneId,
+    )
+    if (assetTimelines.isEmpty()) {
+        return accountPoints
+    }
+
+    val accountByDate = LinkedHashMap<LocalDate, BigDecimal>(accountPoints.size)
+    for (i in accountPoints.indices) {
+        accountByDate[accountPoints[i].date] = accountPoints[i].amount
+    }
+
+    val dateSet = LinkedHashSet<LocalDate>()
+    accountPoints.forEach { dateSet.add(it.date) }
+    assetTimelines.forEach { timeline ->
+        timeline.dates.forEach { dateSet.add(it) }
+    }
+    dateSet.add(today)
+
+    val earliestDate = dateSet.minOrNull() ?: today
+    assetTimelines.forEach { timeline ->
+        val firstAssetDate = timeline.dates.first()
+        if (firstAssetDate.isAfter(earliestDate)) {
+            dateSet.add(firstAssetDate.minusDays(1))
+        }
+    }
+
+    val sortedDates = dateSet.sorted()
+    val hasAccountHistory = accountPoints.isNotEmpty()
+    var lastKnownAccountBalance = if (hasAccountHistory) accountPoints.first().amount else BigDecimal.ZERO
+
+    return sortedDates.map { date ->
+        if (hasAccountHistory) {
+            accountByDate[date]?.let { lastKnownAccountBalance = it }
+        }
+        var assetsTotal = BigDecimal.ZERO
+        for (i in assetTimelines.indices) {
+            assetsTotal = assetsTotal.add(assetTimelines[i].valueAt(date))
+        }
+        NetWorthPoint(
+            date = date,
+            amount = lastKnownAccountBalance.add(assetsTotal),
+        )
+    }
+}
+
+private fun buildAccountBalanceHistory(
+    accounts: List<Account>,
+    transactions: List<TransactionRecord>,
+    today: LocalDate,
+    zoneId: ZoneId,
 ): List<NetWorthPoint> {
     if (accounts.isEmpty() && transactions.isEmpty()) return emptyList()
 
@@ -156,22 +249,52 @@ internal fun buildNetWorthHistory(
         return listOf(NetWorthPoint(date = today, amount = todayClosingBalance))
     }
 
-    pastOrTodayDeltas.sortByDescending { (date) -> date }
+    pastOrTodayDeltas.sortByDescending { it.first }
 
     val pointsByDate = LinkedHashMap<LocalDate, BigDecimal>(pastOrTodayDeltas.size * 2 + 1)
     var runningBalance = todayClosingBalance
     pointsByDate[today] = runningBalance
 
     for (i in pastOrTodayDeltas.indices) {
-        val (date, delta) = pastOrTodayDeltas[i]
-        pointsByDate[date] = runningBalance
-        runningBalance = runningBalance.subtract(delta)
-        pointsByDate[date.minusDays(1)] = runningBalance
+        val entry = pastOrTodayDeltas[i]
+        pointsByDate[entry.first] = runningBalance
+        runningBalance = runningBalance.subtract(entry.second)
+        pointsByDate[entry.first.minusDays(1)] = runningBalance
     }
 
     return pointsByDate.entries
-        .sortedBy { (date) -> date }
+        .sortedBy { it.key }
         .map { (date, amount) -> NetWorthPoint(date = date, amount = amount) }
+}
+
+private fun buildAssetTimelines(
+    assets: List<Asset>,
+    today: LocalDate,
+    zoneId: ZoneId,
+): List<AssetTimelineSeries> = assets.mapNotNull { asset ->
+    val byDate = LinkedHashMap<LocalDate, BigDecimal>()
+    for (i in asset.valuations.indices) {
+        val valuation = asset.valuations[i]
+        val date = valuation.localDate(zoneId)
+        if (!date.isAfter(today)) {
+            byDate[date] = valuation.value.coerceAtLeast(BigDecimal.ZERO)
+        }
+    }
+    if (byDate.isEmpty()) {
+        val acquired = asset.acquiredDate(zoneId)
+        if (!acquired.isAfter(today)) {
+            byDate[acquired] = asset.currentValue.coerceAtLeast(BigDecimal.ZERO)
+        }
+    }
+    if (byDate.isEmpty()) {
+        null
+    } else {
+        val sortedEntries = byDate.entries.sortedBy { it.key }
+        AssetTimelineSeries(
+            dates = sortedEntries.map { it.key },
+            values = sortedEntries.map { it.value },
+        )
+    }
 }
 
 internal fun prepareNetWorthSeries(

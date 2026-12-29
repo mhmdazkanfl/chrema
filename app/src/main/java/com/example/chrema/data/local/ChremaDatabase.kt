@@ -11,11 +11,14 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import com.example.chrema.data.local.dao.AccountDao
 import com.example.chrema.data.local.dao.AccountGroupDao
+import com.example.chrema.data.local.dao.AssetDao
 import com.example.chrema.data.local.dao.BudgetDao
 import com.example.chrema.data.local.dao.TransactionCategoryDao
 import com.example.chrema.data.local.dao.TransactionDao
 import com.example.chrema.data.local.entity.AccountEntity
 import com.example.chrema.data.local.entity.AccountGroupEntity
+import com.example.chrema.data.local.entity.AssetEntity
+import com.example.chrema.data.local.entity.AssetValuationEntity
 import com.example.chrema.data.local.entity.BudgetCategoryCrossRef
 import com.example.chrema.data.local.entity.BudgetEntity
 import com.example.chrema.data.local.entity.TransactionCategoryEntity
@@ -29,8 +32,10 @@ import com.example.chrema.data.local.entity.TransactionEntity
         TransactionEntity::class,
         BudgetEntity::class,
         BudgetCategoryCrossRef::class,
+        AssetEntity::class,
+        AssetValuationEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 @ColumnTypeConverters(ChremaTypeConverters::class)
@@ -40,6 +45,7 @@ abstract class ChremaDatabase : RoomDatabase() {
     abstract fun transactionCategoryDao(): TransactionCategoryDao
     abstract fun transactionDao(): TransactionDao
     abstract fun budgetDao(): BudgetDao
+    abstract fun assetDao(): AssetDao
 
     companion object {
         private const val DATABASE_NAME = "chrema.db"
@@ -303,6 +309,51 @@ abstract class ChremaDatabase : RoomDatabase() {
             )
         }
 
+        private val MIGRATION_8_9: Migration = Migration(startVersion = 8, endVersion = 9) { connection ->
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `assets` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `name` TEXT NOT NULL COLLATE NOCASE,
+                    `category` TEXT NOT NULL,
+                    `liquidity` TEXT NOT NULL,
+                    `current_value` TEXT NOT NULL,
+                    `purchase_value` TEXT,
+                    `acquired_at` INTEGER NOT NULL,
+                    `include_in_net_worth` INTEGER NOT NULL,
+                    `note` TEXT NOT NULL,
+                    `valued_at` INTEGER NOT NULL,
+                    `created_at` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_assets_category` ON `assets` (`category`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_assets_created_at` ON `assets` (`created_at`)",
+            )
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `asset_valuations` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `asset_id` INTEGER NOT NULL,
+                    `value` TEXT NOT NULL,
+                    `recorded_at` INTEGER NOT NULL,
+                    `note` TEXT NOT NULL,
+                    `created_at` INTEGER NOT NULL,
+                    FOREIGN KEY(`asset_id`) REFERENCES `assets`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_asset_valuations_asset_id` ON `asset_valuations` (`asset_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_asset_valuations_recorded_at` ON `asset_valuations` (`recorded_at`)",
+            )
+        }
+
         private val DATABASE_CALLBACK = object : Callback() {
             override suspend fun onCreate(connection: SQLiteConnection) {
                 seedDefaultCategories(connection)
@@ -324,6 +375,7 @@ abstract class ChremaDatabase : RoomDatabase() {
                     MIGRATION_5_6,
                     MIGRATION_6_7,
                     MIGRATION_7_8,
+                    MIGRATION_8_9,
                 )
                 .build()
     }
