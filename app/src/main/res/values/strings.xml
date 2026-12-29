@@ -13,6 +13,7 @@
     <string name="nav_budgets">Budgets</string>
     <string name="nav_assets">Assets</string>
     <string name="nav_liabilities">Liabilities</string>
+    <string name="nav_debts_receivables">Debts &amp; Receivables</string>
     <string name="nav_investments">Investments</string>
     <string name="nav_recurring_bills">Recurring &amp; Bills</string>
     <string name="nav_reports_analytics">Reports &amp; Analytics</string>

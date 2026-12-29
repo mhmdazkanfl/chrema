@@ -77,6 +77,9 @@ data class AssetDetailNavKey(val assetId: Long) : NavKey
 data object LiabilitiesNavKey : NavKey
 
 @Serializable
+data object DebtsReceivablesNavKey : NavKey
+
+@Serializable
 data object InvestmentsNavKey : NavKey
 
 @Serializable
@@ -137,6 +140,12 @@ enum class MenuDestination(
         labelRes = R.string.nav_liabilities,
         selectedIconRes = R.drawable.ic_liabilities_filled,
         unselectedIconRes = R.drawable.ic_liabilities_outlined,
+    ),
+    DEBTS_RECEIVABLES(
+        navKey = DebtsReceivablesNavKey,
+        labelRes = R.string.nav_debts_receivables,
+        selectedIconRes = R.drawable.ic_debts_receivables_filled,
+        unselectedIconRes = R.drawable.ic_debts_receivables_outlined,
     ),
     INVESTMENTS(
         navKey = InvestmentsNavKey,

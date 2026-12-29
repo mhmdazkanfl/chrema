@@ -1,10 +1,6 @@
 package com.example.chrema.ui
 
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -19,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation3.runtime.entryProvider
@@ -62,6 +61,7 @@ import com.example.chrema.navigation.AddTransactionNavKey
 import com.example.chrema.navigation.AssetDetailNavKey
 import com.example.chrema.navigation.AssetsNavKey
 import com.example.chrema.navigation.BudgetDetailNavKey
+import com.example.chrema.navigation.DebtsReceivablesNavKey
 import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.navigation.EditAssetNavKey
 import com.example.chrema.navigation.EditBudgetNavKey
@@ -97,6 +97,17 @@ fun ChremaApp(modifier: Modifier = Modifier) {
     val showNavigationBar = currentRoute in TOP_LEVEL_NAV_KEYS
 
     var isMenuExpanded by rememberSaveable { mutableStateOf(false) }
+    val menuState = rememberChremaNavMenuState(initialExpanded = isMenuExpanded)
+    val isMenuScrimVisible by remember(menuState) {
+        derivedStateOf { menuState.isVisible }
+    }
+
+    LaunchedEffect(showNavigationBar) {
+        if (!showNavigationBar) {
+            isMenuExpanded = false
+            menuState.snapTo(expanded = false)
+        }
+    }
 
     val entryProvider = remember(navigator) {
         entryProvider {
@@ -260,6 +271,10 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 titleRes = R.string.nav_liabilities,
                 iconRes = R.drawable.ic_liabilities_outlined,
             )
+            placeholderEntry<DebtsReceivablesNavKey>(
+                titleRes = R.string.nav_debts_receivables,
+                iconRes = R.drawable.ic_debts_receivables_outlined,
+            )
             placeholderEntry<InvestmentsNavKey>(
                 titleRes = R.string.nav_investments,
                 iconRes = R.drawable.ic_investments,
@@ -311,16 +326,17 @@ fun ChremaApp(modifier: Modifier = Modifier) {
             )
         }
 
-        AnimatedVisibility(
-            visible = isMenuExpanded && showNavigationBar,
-            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()),
-            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()),
-            modifier = Modifier.fillMaxSize(),
-        ) {
+        if (showNavigationBar && isMenuScrimVisible) {
+            val scrimColor = MaterialTheme.colorScheme.scrim
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = MENU_SCRIM_ALPHA))
+                    .drawBehind {
+                        val alpha = menuState.progress.coerceIn(0f, 1f) * MENU_SCRIM_ALPHA
+                        if (alpha > 0f) {
+                            drawRect(color = scrimColor.copy(alpha = alpha))
+                        }
+                    }
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -344,6 +360,7 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 },
                 onToggleMenu = { isMenuExpanded = !isMenuExpanded },
                 onSetMenuExpanded = { expanded -> isMenuExpanded = expanded },
+                menuState = menuState,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
