@@ -76,7 +76,7 @@ object BudgetRolloverCalculator {
         spendIndex: DailySpendIndex,
         today: LocalDate,
     ): BigDecimal {
-        if (!budget.rolloverEnabled || !targetWindow.startDate.isAfter(budget.startDate)) {
+        if (!budget.rolloverEnabled || targetWindow.isFutureCycle || !targetWindow.startDate.isAfter(budget.startDate)) {
             return BigDecimal.ZERO
         }
 
@@ -84,6 +84,7 @@ object BudgetRolloverCalculator {
         var carry = BigDecimal.ZERO
         for (i in previousWindows.indices.reversed()) {
             val pastWindow = previousWindows[i]
+            if (!pastWindow.isPastCycle) continue
             val spent = spendIndex.sumBetween(pastWindow.startDate, pastWindow.endDate)
             carry = budget.amount.add(carry).subtract(spent).coerceAtLeast(BigDecimal.ZERO)
         }
@@ -126,7 +127,7 @@ object BudgetRolloverCalculator {
 
         val entries = ArrayList<BudgetCycleHistoryEntry>(historyChronological.size)
         for (window in historyChronological) {
-            val effectiveCarry = if (budget.rolloverEnabled && window.startDate.isAfter(budget.startDate)) {
+            val effectiveCarry = if (budget.rolloverEnabled && !window.isFutureCycle && window.startDate.isAfter(budget.startDate)) {
                 carry
             } else {
                 BigDecimal.ZERO
@@ -141,7 +142,7 @@ object BudgetRolloverCalculator {
                     isSelected = window.startDate == selectedWindow.startDate,
                 ),
             )
-            if (budget.rolloverEnabled && !window.endDate.isBefore(budget.startDate)) {
+            if (budget.rolloverEnabled && window.isPastCycle && !window.endDate.isBefore(budget.startDate)) {
                 carry = effectiveLimit.subtract(spent).coerceAtLeast(BigDecimal.ZERO)
             } else {
                 carry = BigDecimal.ZERO

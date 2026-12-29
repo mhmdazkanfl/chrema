@@ -21,6 +21,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,22 +31,31 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.chrema.R
 import com.example.chrema.core.format.rememberAppLocale
+import com.example.chrema.data.local.entity.BudgetPeriod
+import com.example.chrema.feature.budgets.analytics.BudgetCycleWindow
 import com.example.chrema.feature.budgets.components.BudgetCycleHistoryCard
 import com.example.chrema.feature.budgets.components.BudgetPaceChartCard
+import com.example.chrema.feature.budgets.components.formatCycleStepperHeader
 import com.example.chrema.feature.budgets.components.formatCycleWindowCompact
-import com.example.chrema.feature.budgets.components.formatMonthHeader
 import com.example.chrema.ui.ChremaEmptyState
 import com.example.chrema.ui.ChremaEmptyStateDefaults
 import com.example.chrema.ui.ChremaEmptyStateSize
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.components.ChremaDeleteConfirmDialog
-import com.example.chrema.ui.components.ChremaMonthStepperHeader
+import com.example.chrema.ui.components.ChremaPeriodStepperHeader
 import com.example.chrema.ui.components.ChremaTransactionRow
 import com.example.chrema.ui.components.TransactionRowSubtitleMode
 import com.example.chrema.ui.components.rememberIsScrolledState
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
-import java.time.temporal.ChronoUnit
+
+@Immutable
+private data class CycleStepperState(
+    val window: BudgetCycleWindow,
+    val relativeDelta: Int,
+) : Comparable<CycleStepperState> {
+    override fun compareTo(other: CycleStepperState): Int = window.startDate.compareTo(other.window.startDate)
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -56,8 +66,8 @@ fun BudgetDetailScreen(
     onEditBudget: () -> Unit,
     onLogExpense: () -> Unit,
     onTransactionClick: (Long) -> Unit,
-    onPreviousMonth: () -> Unit,
-    onNextMonth: () -> Unit,
+    onPreviousCycle: () -> Unit,
+    onNextCycle: () -> Unit,
     onOpenAdjustSheet: () -> Unit,
     onDismissAdjustSheet: () -> Unit,
     onApplyQuickDelta: (BigDecimal) -> Unit,
@@ -137,25 +147,37 @@ fun BudgetDetailScreen(
                         bottom = spacing.screenBottom,
                     ),
                 ) {
-                    item(key = "month_stepper", contentType = "month_stepper") {
-                        ChremaMonthStepperHeader(
-                            selectedMonth = uiState.selectedMonth,
-                            monthLabelProvider = { month -> formatMonthHeader(month, locale) },
-                            relativeLabelProvider = { month ->
-                                val delta = ChronoUnit.MONTHS.between(uiState.currentMonth, month)
-                                when {
-                                    delta == 0L -> stringResource(R.string.budgets_month_current)
-                                    delta == -1L -> stringResource(R.string.budgets_month_previous)
-                                    delta == 1L -> stringResource(R.string.budgets_month_next)
-                                    delta < -1L -> pluralStringResource(R.plurals.budgets_months_ago, (-delta).toInt(), (-delta).toInt())
-                                    else -> pluralStringResource(R.plurals.budgets_months_ahead, delta.toInt(), delta.toInt())
-                                }
+                    item(key = "cycle_stepper", contentType = "cycle_stepper") {
+                        val stepperState = remember(summary.window, uiState.relativeCycleDelta) {
+                            CycleStepperState(
+                                window = summary.window,
+                                relativeDelta = uiState.relativeCycleDelta,
+                            )
+                        }
+                        ChremaPeriodStepperHeader(
+                            selectedPeriod = stepperState,
+                            periodLabelProvider = { state ->
+                                formatCycleStepperHeader(
+                                    period = summary.budget.period,
+                                    window = state.window,
+                                    locale = locale,
+                                    resetDay = summary.budget.resetDay,
+                                    resetMonth = summary.budget.resetMonth,
+                                )
                             },
-                            isCurrentMonth = { month -> month == uiState.currentMonth },
-                            previousLabel = stringResource(R.string.budgets_previous_month),
-                            nextLabel = stringResource(R.string.budgets_next_month),
-                            onPreviousMonth = onPreviousMonth,
-                            onNextMonth = onNextMonth,
+                            relativeLabelProvider = { state ->
+                                formatRelativeCycleLabel(
+                                    period = summary.budget.period,
+                                    resetDay = summary.budget.resetDay,
+                                    resetMonth = summary.budget.resetMonth,
+                                    delta = state.relativeDelta,
+                                )
+                            },
+                            isCurrentPeriod = { state -> state.window.isCurrentCycle },
+                            previousLabel = stringResource(R.string.budgets_previous_cycle),
+                            nextLabel = stringResource(R.string.budgets_next_cycle),
+                            onPrevious = onPreviousCycle,
+                            onNext = onNextCycle,
                             modifier = Modifier.padding(bottom = spacing.sectionGap),
                         )
                     }
@@ -289,5 +311,65 @@ fun BudgetDetailScreen(
             onDismissRequest = onDismissDeleteDialog,
             onConfirm = onConfirmDelete,
         )
+    }
+}
+
+@Composable
+private fun formatRelativeCycleLabel(
+    period: BudgetPeriod,
+    resetDay: Int,
+    resetMonth: Int,
+    delta: Int,
+): String = when (period) {
+    BudgetPeriod.DAILY -> when {
+        delta == 0 -> stringResource(R.string.budgets_day_current)
+        delta == -1 -> stringResource(R.string.budgets_day_previous)
+        delta == 1 -> stringResource(R.string.budgets_day_next)
+        delta < -1 -> pluralStringResource(R.plurals.budgets_days_ago, -delta, -delta)
+        else -> pluralStringResource(R.plurals.budgets_days_ahead, delta, delta)
+    }
+
+    BudgetPeriod.WEEKLY -> when {
+        delta == 0 -> stringResource(R.string.budgets_week_current)
+        delta == -1 -> stringResource(R.string.budgets_week_previous)
+        delta == 1 -> stringResource(R.string.budgets_week_next)
+        delta < -1 -> pluralStringResource(R.plurals.budgets_weeks_ago, -delta, -delta)
+        else -> pluralStringResource(R.plurals.budgets_weeks_ahead, delta, delta)
+    }
+
+    BudgetPeriod.MONTHLY -> if (resetDay <= 1) {
+        when {
+            delta == 0 -> stringResource(R.string.budgets_month_current)
+            delta == -1 -> stringResource(R.string.budgets_month_previous)
+            delta == 1 -> stringResource(R.string.budgets_month_next)
+            delta < -1 -> pluralStringResource(R.plurals.budgets_months_ago, -delta, -delta)
+            else -> pluralStringResource(R.plurals.budgets_months_ahead, delta, delta)
+        }
+    } else {
+        when {
+            delta == 0 -> stringResource(R.string.budgets_cycle_current)
+            delta == -1 -> stringResource(R.string.budgets_cycle_previous)
+            delta == 1 -> stringResource(R.string.budgets_cycle_next)
+            delta < -1 -> pluralStringResource(R.plurals.budgets_cycles_ago, -delta, -delta)
+            else -> pluralStringResource(R.plurals.budgets_cycles_ahead, delta, delta)
+        }
+    }
+
+    BudgetPeriod.YEARLY -> if ((resetMonth <= 1) && (resetDay <= 1)) {
+        when {
+            delta == 0 -> stringResource(R.string.budgets_year_current)
+            delta == -1 -> stringResource(R.string.budgets_year_previous)
+            delta == 1 -> stringResource(R.string.budgets_year_next)
+            delta < -1 -> pluralStringResource(R.plurals.budgets_years_ago, -delta, -delta)
+            else -> pluralStringResource(R.plurals.budgets_years_ahead, delta, delta)
+        }
+    } else {
+        when {
+            delta == 0 -> stringResource(R.string.budgets_cycle_current)
+            delta == -1 -> stringResource(R.string.budgets_cycle_previous)
+            delta == 1 -> stringResource(R.string.budgets_cycle_next)
+            delta < -1 -> pluralStringResource(R.plurals.budgets_cycles_ago, -delta, -delta)
+            else -> pluralStringResource(R.plurals.budgets_cycles_ahead, delta, delta)
+        }
     }
 }

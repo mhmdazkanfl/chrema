@@ -2,13 +2,13 @@ package com.example.chrema.feature.budgets.list
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +23,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.data.local.entity.BudgetPeriod
@@ -98,9 +99,10 @@ internal fun BudgetProgressCard(
                         overflow = TextOverflow.Ellipsis,
                     )
 
-                    Row(
+                    FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(spacing.compactGap),
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = "$periodLabel · $scopeText",
@@ -108,7 +110,6 @@ internal fun BudgetProgressCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
                         )
 
                         if (formattedRollover != null) {
@@ -137,6 +138,7 @@ internal fun BudgetProgressCard(
                                         ),
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
@@ -147,10 +149,11 @@ internal fun BudgetProgressCard(
                 BudgetStatusBadge(status = item.status, palette = statusPalette)
             }
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                itemVerticalAlignment = Alignment.Bottom,
             ) {
                 Text(
                     text = stringResource(R.string.budgets_hero_spent_of, formattedSpent, formattedLimit),
@@ -158,9 +161,8 @@ internal fun BudgetProgressCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(end = spacing.sm),
                 )
-                Spacer(modifier = Modifier.width(spacing.sm))
                 Text(
                     text = if (item.isOverBudget) {
                         stringResource(R.string.budgets_card_over_suffix, formattedRemainingOrOver)
@@ -174,6 +176,8 @@ internal fun BudgetProgressCard(
                         MaterialTheme.colorScheme.onSurface
                     },
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 16.sp),
                 )
             }
 
@@ -186,57 +190,59 @@ internal fun BudgetProgressCard(
                 thickness = 7.dp,
             )
 
-            Row(
+            val leftMeta = when {
+                !item.window.isCurrentCycle -> remember(item.budget, item.window, locale) {
+                    formatCycleWindowCompact(
+                        period = item.budget.period,
+                        window = item.window,
+                        locale = locale,
+                        resetDay = item.budget.resetDay,
+                        resetMonth = item.budget.resetMonth,
+                    )
+                }
+                item.budget.period == BudgetPeriod.DAILY -> remember(item.budget.period, item.window, locale) {
+                    formatCycleWindowCompact(item.budget.period, item.window, locale)
+                }
+                item.isOverBudget -> pluralStringResource(
+                    R.plurals.budgets_days_left,
+                    item.window.remainingDays,
+                    item.window.remainingDays,
+                )
+                else -> "${stringResource(R.string.budgets_hero_metric_daily_safe)}: " +
+                    stringResource(R.string.budgets_hero_per_day, formattedDailySafe)
+            }
+            val txCountText = pluralStringResource(
+                R.plurals.budgets_card_tx_count,
+                item.transactionCount,
+                item.transactionCount,
+            )
+            val rightMeta = if (item.window.isCurrentCycle && !item.isOverBudget && (item.budget.period != BudgetPeriod.DAILY)) {
+                "$txCountText · ${pluralStringResource(R.plurals.budgets_days_left, item.window.remainingDays, item.window.remainingDays)}"
+            } else {
+                txCountText
+            }
+
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(spacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                val leftMeta = when {
-                    !item.window.isCurrentCycle -> remember(item.budget, item.window, locale) {
-                        formatCycleWindowCompact(
-                            period = item.budget.period,
-                            window = item.window,
-                            locale = locale,
-                            resetDay = item.budget.resetDay,
-                            resetMonth = item.budget.resetMonth,
-                        )
-                    }
-                    item.budget.period == BudgetPeriod.DAILY -> remember(item.budget.period, item.window, locale) {
-                        formatCycleWindowCompact(item.budget.period, item.window, locale)
-                    }
-                    item.isOverBudget -> pluralStringResource(
-                        R.plurals.budgets_days_left,
-                        item.window.remainingDays,
-                        item.window.remainingDays,
-                    )
-                    else -> "${stringResource(R.string.budgets_hero_metric_daily_safe)}: " +
-                        stringResource(R.string.budgets_hero_per_day, formattedDailySafe)
-                }
-
                 Text(
                     text = leftMeta,
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.padding(end = spacing.sm),
                 )
 
-                val txCountText = pluralStringResource(
-                    R.plurals.budgets_card_tx_count,
-                    item.transactionCount,
-                    item.transactionCount,
-                )
-                val rightMeta = if (item.window.isCurrentCycle && !item.isOverBudget && (item.budget.period != BudgetPeriod.DAILY)) {
-                    "$txCountText · ${pluralStringResource(R.plurals.budgets_days_left, item.window.remainingDays, item.window.remainingDays)}"
-                } else {
-                    txCountText
-                }
                 Text(
                     text = rightMeta,
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

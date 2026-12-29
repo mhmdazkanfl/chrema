@@ -224,7 +224,8 @@ internal fun MonthlyResetDatePickerDialog(
     val initialDate = remember(selectedDay) {
         val today = LocalDate.now()
         val safeDay = selectedDay.coerceIn(1, 31)
-        if (safeDay <= today.lengthOfMonth()) today.withDayOfMonth(safeDay) else LocalDate.of(today.year, 12, safeDay)
+        val displayMonth = if (today.lengthOfMonth() == 31) today.monthValue else today.plusMonths(1).monthValue
+        LocalDate.of(today.year, displayMonth, safeDay)
     }
     val datePickerState = rememberDatePickerState(initialSelectedDate = initialDate)
     val pickedDate = datePickerState.getSelectedDate()
@@ -275,16 +276,9 @@ internal fun YearlyResetDatePickerDialog(
 ) {
     val spacing = ChremaThemeDefaults.spacing
     val initialDate = remember(selectedMonth, selectedDay) {
-        val today = LocalDate.now()
-        val safeMonth = selectedMonth.coerceIn(1, 12)
-        val displayYear = if ((safeMonth == 2) && (selectedDay >= 29)) {
-            var candidate = today.year
-            while (!Year.isLeap(candidate.toLong())) candidate += 1
-            candidate
-        } else {
-            today.year
-        }
-        val ym = YearMonth.of(displayYear, safeMonth)
+        var leapYear = LocalDate.now().year
+        while (!Year.isLeap(leapYear.toLong())) leapYear += 1
+        val ym = YearMonth.of(leapYear, selectedMonth.coerceIn(1, 12))
         ym.atDay(selectedDay.coerceIn(1, ym.lengthOfMonth()))
     }
     val datePickerState = rememberDatePickerState(initialSelectedDate = initialDate)

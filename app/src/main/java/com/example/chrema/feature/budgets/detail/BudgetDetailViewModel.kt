@@ -14,6 +14,7 @@ import com.example.chrema.data.repository.BudgetsRepository
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
 import com.example.chrema.feature.budgets.analytics.BudgetAnalyticsEngine
+import com.example.chrema.feature.budgets.analytics.BudgetCycleCalculator
 import com.example.chrema.feature.budgets.analytics.BudgetCycleHistoryEntry
 import com.example.chrema.feature.budgets.analytics.BudgetDetailEvaluation
 import com.example.chrema.feature.budgets.analytics.BudgetPacePoint
@@ -35,14 +36,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.LocalDate
 import java.time.YearMonth
 
 @Immutable
 data class BudgetDetailUiState(
     val isLoading: Boolean = true,
-    val selectedMonth: YearMonth = YearMonth.now(),
-    val currentMonth: YearMonth = YearMonth.now(),
+    val relativeCycleDelta: Int = 0,
     val item: BudgetDetailEvaluation? = null,
     val pacePoints: List<BudgetPacePoint> = emptyList(),
     val cycleHistory: List<BudgetCycleHistoryEntry> = emptyList(),
@@ -63,9 +62,8 @@ private data class BudgetDetailModalState(
     val isDeleted: Boolean = false,
 )
 
-private data class MonthDetailData(
-    val selectedMonth: YearMonth,
-    val currentMonth: YearMonth,
+private data class CycleDetailData(
+    val relativeCycleDelta: Int,
     val item: BudgetDetailEvaluation?,
     val pacePoints: List<BudgetPacePoint>,
     val cycleHistory: List<BudgetCycleHistoryEntry>,
@@ -74,12 +72,13 @@ private data class MonthDetailData(
 @OptIn(ExperimentalCoroutinesApi::class)
 class BudgetDetailViewModel(
     private val budgetId: Long,
-    initialYearMonth: YearMonth,
+    private val initialYearMonth: YearMonth,
     private val budgetsRepository: BudgetsRepository,
     transactionsRepository: TransactionsRepository,
 ) : ViewModel() {
 
-    private val selectedMonth = MutableStateFlow(initialYearMonth)
+    private val anchorToCurrentMonth: Boolean = initialYearMonth == YearMonth.now()
+    private val cycleStepOffset = MutableStateFlow(0)
     private val modalState = MutableStateFlow(BudgetDetailModalState())
 
     val adjustAmountState: TextFieldState = TextFieldState()
@@ -98,27 +97,54 @@ class BudgetDetailViewModel(
         }
     }
 
-    private val monthDetailFlow: Flow<MonthDetailData> = combine(
+    private val cycleDetailFlow: Flow<CycleDetailData> = combine(
         budgetsRepository.observeBudget(budgetId),
         transactionsRepository.observeTransactions(),
-        selectedMonth,
-    ) { budget, transactions, month ->
-        val today = LocalDate.now()
+        cycleStepOffset,
+        BudgetCycleCalculator.observeToday(),
+    ) { budget, transactions, offset, today ->
         val currentMonth = YearMonth.from(today)
         if (budget == null) {
-            return@combine MonthDetailData(
-                selectedMonth = month,
-                currentMonth = currentMonth,
+            return@combine CycleDetailData(
+                relativeCycleDelta = 0,
                 item = null,
                 pacePoints = emptyList(),
                 cycleHistory = emptyList(),
             )
         }
+        val anchorMonth = if (anchorToCurrentMonth) currentMonth else initialYearMonth
+        val baseWindow = BudgetCycleCalculator.resolveCycleWindow(
+            period = budget.period,
+            resetDay = budget.resetDay,
+            resetMonth = budget.resetMonth,
+            selectedMonth = anchorMonth,
+            today = today,
+        )
+        val targetWindow = BudgetCycleCalculator.shiftCycleWindow(
+            period = budget.period,
+            resetDay = budget.resetDay,
+            resetMonth = budget.resetMonth,
+            base = baseWindow,
+            offset = offset,
+            today = today,
+        )
+        val currentWindow = BudgetCycleCalculator.resolveCycleWindow(
+            period = budget.period,
+            resetDay = budget.resetDay,
+            resetMonth = budget.resetMonth,
+            selectedMonth = currentMonth,
+            today = today,
+        )
+        val relativeCycleDelta = BudgetCycleCalculator.cycleOffsetBetween(
+            period = budget.period,
+            fromWindow = currentWindow,
+            toWindow = targetWindow,
+        )
         val expenseTransactions = transactions.filter { it.type == TransactionType.EXPENSE }
         val detail = BudgetAnalyticsEngine.evaluateBudgetDetail(
             budget = budget,
             expenseTransactions = expenseTransactions,
-            selectedMonth = month,
+            window = targetWindow,
             today = today,
         )
         val pacePoints = BudgetAnalyticsEngine.buildDailyPaceSeries(
@@ -132,9 +158,8 @@ class BudgetDetailViewModel(
             expenseTransactions = expenseTransactions,
             today = today,
         )
-        MonthDetailData(
-            selectedMonth = month,
-            currentMonth = currentMonth,
+        CycleDetailData(
+            relativeCycleDelta = relativeCycleDelta,
             item = detail,
             pacePoints = pacePoints,
             cycleHistory = history,
@@ -142,13 +167,12 @@ class BudgetDetailViewModel(
     }.flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<BudgetDetailUiState> = combine(
-        monthDetailFlow,
+        cycleDetailFlow,
         modalState,
     ) { detail, modals ->
         BudgetDetailUiState(
             isLoading = false,
-            selectedMonth = detail.selectedMonth,
-            currentMonth = detail.currentMonth,
+            relativeCycleDelta = detail.relativeCycleDelta,
             item = detail.item,
             pacePoints = detail.pacePoints,
             cycleHistory = detail.cycleHistory,
@@ -162,15 +186,15 @@ class BudgetDetailViewModel(
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MILLIS),
-        initialValue = BudgetDetailUiState(selectedMonth = initialYearMonth),
+        initialValue = BudgetDetailUiState(),
     )
 
-    fun onPreviousMonth() {
-        selectedMonth.update { it.minusMonths(1) }
+    fun onPreviousCycle() {
+        cycleStepOffset.update { it - 1 }
     }
 
-    fun onNextMonth() {
-        selectedMonth.update { it.plusMonths(1) }
+    fun onNextCycle() {
+        cycleStepOffset.update { it + 1 }
     }
 
     fun onOpenAdjustSheet() {

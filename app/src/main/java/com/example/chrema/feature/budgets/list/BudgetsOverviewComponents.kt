@@ -69,18 +69,18 @@ internal fun BudgetHeroOverviewCard(
         spentOfLabel = stringResource(R.string.budgets_hero_spent_of, formattedSpent, formattedLimit),
         progressFraction = overview.progressFraction,
         usagePercent = overview.usagePercent,
-        isActiveCycle = overview.isCurrentMonth,
+        isActiveCycle = overview.isCurrentCycle,
         modifier = modifier,
     ) { statusPalette ->
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
             BudgetPaceProgressBar(
                 progress = overview.progressFraction,
                 timeProgress = overview.timeProgressRatio,
-                showPaceMarker = overview.isCurrentMonth,
+                showPaceMarker = overview.isCurrentCycle,
                 indicatorColor = statusPalette.indicator,
                 trackColor = statusPalette.track,
                 thickness = 8.dp,
-                animateWave = overview.isCurrentMonth,
+                animateWave = overview.isCurrentCycle,
             )
 
             Row(
@@ -102,8 +102,10 @@ internal fun BudgetHeroOverviewCard(
                 )
                 Text(
                     text = when {
-                        overview.isCurrentMonth -> pluralStringResource(R.plurals.budgets_days_left, overview.remainingDaysInMonth, overview.remainingDaysInMonth)
-                        overview.isPastMonth -> stringResource(R.string.budgets_hero_cycle_ended)
+                        overview.isCurrentCycle -> overview.remainingDays?.let { days ->
+                            pluralStringResource(R.plurals.budgets_days_left, days, days)
+                        } ?: stringResource(R.string.budgets_hero_mixed_cycles)
+                        overview.isPastCycle -> stringResource(R.string.budgets_hero_cycle_ended)
                         else -> stringResource(R.string.budgets_hero_cycle_upcoming)
                     },
                     style = MaterialTheme.typography.labelMediumEmphasized.copy(fontFeatureSettings = "tnum"),
@@ -128,11 +130,12 @@ internal fun BudgetHeroOverviewCard(
             )
             HeroMetricTile(
                 label = stringResource(R.string.budgets_hero_metric_daily_safe),
-                value = if (overview.isPastMonth) "—" else formattedDailySafe,
+                value = if (overview.isPastCycle) "—" else formattedDailySafe,
                 supporting = when {
-                    overview.isPastMonth -> stringResource(R.string.budgets_hero_cycle_ended)
-                    overview.isFutureMonth -> stringResource(R.string.budgets_hero_cycle_upcoming)
-                    else -> pluralStringResource(R.plurals.budgets_days_left, overview.remainingDaysInMonth, overview.remainingDaysInMonth)
+                    overview.isPastCycle -> stringResource(R.string.budgets_hero_cycle_ended)
+                    overview.isFutureCycle -> stringResource(R.string.budgets_hero_cycle_upcoming)
+                    overview.remainingDays != null -> pluralStringResource(R.plurals.budgets_days_left, overview.remainingDays, overview.remainingDays)
+                    else -> stringResource(R.string.budgets_hero_mixed_cycles)
                 },
                 valueColor = MaterialTheme.colorScheme.primary,
                 shape = ChremaTileShapes.ConnectedMiddle,
@@ -141,6 +144,9 @@ internal fun BudgetHeroOverviewCard(
             val projectedVariance = overview.projectedVariance
             val projectedIsOver = (projectedVariance != null) && (projectedVariance < BigDecimal.ZERO)
             val projectedSupporting = when {
+                overview.isPastCycle -> stringResource(R.string.budgets_hero_cycle_ended)
+                overview.isFutureCycle -> stringResource(R.string.budgets_hero_cycle_upcoming)
+                overview.isSingleDayCycle -> stringResource(R.string.budgets_hero_projected_not_applicable)
                 projectedVariance == null -> stringResource(R.string.budgets_hero_projected_pending)
                 projectedIsOver -> stringResource(R.string.budgets_hero_projected_over, formatCurrency(projectedVariance.abs(), locale))
                 else -> stringResource(R.string.budgets_hero_projected_under, formatCurrency(projectedVariance, locale))

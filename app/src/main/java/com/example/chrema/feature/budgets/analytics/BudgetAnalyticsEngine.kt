@@ -1,5 +1,6 @@
 package com.example.chrema.feature.budgets.analytics
 
+import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.repository.Budget
 import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.data.repository.TransactionRecord
@@ -26,25 +27,34 @@ object BudgetAnalyticsEngine {
         selectedMonth: YearMonth,
         today: LocalDate,
         zoneId: ZoneId = ZoneId.systemDefault(),
-    ): BudgetProgressSummary = evaluateBudgetInternal(
-        budget = budget,
-        expenseTransactions = expenseTransactions,
-        selectedMonth = selectedMonth,
-        today = today,
-        zoneId = zoneId,
-        includeTransactions = false,
-    ).summary
+    ): BudgetProgressSummary {
+        val window = BudgetCycleCalculator.resolveCycleWindow(
+            period = budget.period,
+            resetDay = budget.resetDay,
+            resetMonth = budget.resetMonth,
+            selectedMonth = selectedMonth,
+            today = today,
+        )
+        return evaluateBudgetInternal(
+            budget = budget,
+            expenseTransactions = expenseTransactions,
+            window = window,
+            today = today,
+            zoneId = zoneId,
+            includeTransactions = false,
+        ).summary
+    }
 
     fun evaluateBudgetDetail(
         budget: Budget,
         expenseTransactions: List<TransactionRecord>,
-        selectedMonth: YearMonth,
+        window: BudgetCycleWindow,
         today: LocalDate,
         zoneId: ZoneId = ZoneId.systemDefault(),
     ): BudgetDetailEvaluation = evaluateBudgetInternal(
         budget = budget,
         expenseTransactions = expenseTransactions,
-        selectedMonth = selectedMonth,
+        window = window,
         today = today,
         zoneId = zoneId,
         includeTransactions = true,
@@ -65,16 +75,34 @@ object BudgetAnalyticsEngine {
         val overallCapItems = summaries.filter { it.budget.isAllExpenses }
         val usesOverallCap = overallCapItems.isNotEmpty()
 
-        val totalEffectiveLimit: BigDecimal
-        val totalSpent: BigDecimal
-
-        if (usesOverallCap) {
-            totalEffectiveLimit = overallCapItems.fold(BigDecimal.ZERO) { acc, item -> acc.add(item.effectiveLimit) }
-            totalSpent = sumExpensesInWindow(expenseTransactions, monthWindow, zoneId)
+        val activeItems: List<BudgetProgressSummary> = if (usesOverallCap) {
+            val distinctWindows = overallCapItems.mapTo(linkedSetOf()) { it.window }
+            if (distinctWindows.size == 1) {
+                overallCapItems
+            } else {
+                val primaryWindow = overallCapItems
+                    .sortedWith(
+                        compareByDescending<BudgetProgressSummary> { it.budget.period == BudgetPeriod.MONTHLY }
+                            .thenByDescending { it.window.totalDays },
+                    )
+                    .first()
+                    .window
+                overallCapItems.filter { it.window == primaryWindow }
+            }
         } else {
-            totalEffectiveLimit = summaries.fold(BigDecimal.ZERO) { acc, item -> acc.add(item.effectiveLimit) }
+            summaries
+        }
+
+        val sharedWindow: BudgetCycleWindow? = activeItems
+            .mapTo(linkedSetOf()) { it.window }
+            .singleOrNull()
+
+        val totalEffectiveLimit = activeItems.fold(BigDecimal.ZERO) { acc, item -> acc.add(item.effectiveLimit) }
+        val totalSpent: BigDecimal = if (usesOverallCap && (sharedWindow != null)) {
+            sumExpensesInWindow(expenseTransactions, sharedWindow, zoneId)
+        } else {
             val uniqueTxAmounts = LinkedHashMap<Long, BigDecimal>()
-            for (summary in summaries) {
+            for (summary in activeItems) {
                 val categoryIds = summary.budget.categories.mapTo(hashSetOf(), TransactionCategory::id)
                 for (tx in expenseTransactions) {
                     val date = tx.localDate(zoneId)
@@ -84,13 +112,57 @@ object BudgetAnalyticsEngine {
                     }
                 }
             }
-            totalSpent = uniqueTxAmounts.values.fold(BigDecimal.ZERO) { acc, amount -> acc.add(amount) }
+            uniqueTxAmounts.values.fold(BigDecimal.ZERO) { acc, amount -> acc.add(amount) }
         }
 
         val totalRemaining = totalEffectiveLimit.subtract(totalSpent)
         val usageRatioBd = computeUsageRatio(totalSpent, totalEffectiveLimit)
-        val dailySafeSpend = computeDailySafeSpend(totalEffectiveLimit, totalRemaining, monthWindow)
-        val projectedSpend = computeProjectedSpend(totalSpent, monthWindow)
+
+        val isPastCycle: Boolean
+        val isFutureCycle: Boolean
+        val isCurrentCycle: Boolean
+        val remainingDays: Int?
+        val timeProgressRatio: Float
+        val dailySafeSpend: BigDecimal
+        val projectedSpend: BigDecimal?
+        val isSingleDayCycle: Boolean
+        val statusWindow: BudgetCycleWindow
+
+        if (sharedWindow != null) {
+            isPastCycle = sharedWindow.isPastCycle
+            isFutureCycle = sharedWindow.isFutureCycle
+            isCurrentCycle = sharedWindow.isCurrentCycle
+            remainingDays = sharedWindow.remainingDays
+            timeProgressRatio = sharedWindow.timeProgressRatio
+            dailySafeSpend = computeDailySafeSpend(totalEffectiveLimit, totalRemaining, sharedWindow)
+            projectedSpend = if (sharedWindow.totalDays > 1) computeProjectedSpend(totalSpent, sharedWindow) else null
+            isSingleDayCycle = sharedWindow.totalDays <= 1
+            statusWindow = sharedWindow
+        } else {
+            isPastCycle = activeItems.isNotEmpty() && activeItems.all { it.window.isPastCycle }
+            isFutureCycle = activeItems.isNotEmpty() && activeItems.all { it.window.isFutureCycle }
+            isCurrentCycle = !isPastCycle && !isFutureCycle
+            remainingDays = null
+            timeProgressRatio = computeWeightedTimeProgress(activeItems, fallback = monthWindow.timeProgressRatio)
+            dailySafeSpend = computeMixedDailySafeSpend(
+                items = activeItems,
+                totalRemaining = totalRemaining,
+                isPastCycle = isPastCycle,
+                isFutureCycle = isFutureCycle,
+            )
+            projectedSpend = computeMixedProjectedSpend(
+                items = activeItems,
+                totalSpent = totalSpent,
+                isCurrentCycle = isCurrentCycle,
+            )
+            isSingleDayCycle = activeItems.isNotEmpty() && activeItems.all { it.window.totalDays <= 1 }
+            statusWindow = monthWindow.copy(
+                isCurrentCycle = isCurrentCycle,
+                isPastCycle = isPastCycle,
+                isFutureCycle = isFutureCycle,
+            )
+        }
+
         val projectedVariance = projectedSpend?.let(totalEffectiveLimit::subtract)
         val overBudgetCount = summaries.count { it.status == BudgetHealthStatus.OVER_BUDGET }
         val attentionCount = summaries.count {
@@ -105,14 +177,15 @@ object BudgetAnalyticsEngine {
             usageRatio = usageRatioBd.toFloat(),
             progressFraction = usageRatioBd.toFloat().coerceIn(0f, 1f),
             usagePercent = usageRatioBd.multiply(HUNDRED).toInt().coerceAtLeast(0),
-            timeProgressRatio = monthWindow.timeProgressRatio,
+            timeProgressRatio = timeProgressRatio,
             dailySafeSpend = dailySafeSpend,
             projectedSpend = projectedSpend,
             projectedVariance = projectedVariance,
-            remainingDaysInMonth = monthWindow.remainingDays,
-            isCurrentMonth = monthWindow.isCurrentCycle,
-            isPastMonth = monthWindow.isPastCycle,
-            isFutureMonth = monthWindow.isFutureCycle,
+            remainingDays = remainingDays,
+            isCurrentCycle = isCurrentCycle,
+            isPastCycle = isPastCycle,
+            isFutureCycle = isFutureCycle,
+            isSingleDayCycle = isSingleDayCycle,
             usesOverallCap = usesOverallCap,
             activeBudgetCount = summaries.size,
             overBudgetCount = overBudgetCount,
@@ -123,7 +196,7 @@ object BudgetAnalyticsEngine {
                 effectiveLimit = totalEffectiveLimit,
                 usageRatio = usageRatioBd,
                 thresholdRatio = DEFAULT_OVERVIEW_THRESHOLD,
-                window = monthWindow,
+                window = statusWindow,
                 projectedSpend = projectedSpend,
             ),
         )
@@ -246,18 +319,11 @@ object BudgetAnalyticsEngine {
     private fun evaluateBudgetInternal(
         budget: Budget,
         expenseTransactions: List<TransactionRecord>,
-        selectedMonth: YearMonth,
+        window: BudgetCycleWindow,
         today: LocalDate,
         zoneId: ZoneId,
         includeTransactions: Boolean,
     ): BudgetDetailEvaluation {
-        val window = BudgetCycleCalculator.resolveCycleWindow(
-            period = budget.period,
-            resetDay = budget.resetDay,
-            resetMonth = budget.resetMonth,
-            selectedMonth = selectedMonth,
-            today = today,
-        )
         val categoryIds = budget.categories.mapTo(hashSetOf(), TransactionCategory::id)
         val scopedExpenses = expenseTransactions.filter { tx ->
             matchesBudget(tx, categoryIds, budget.isAllExpenses)
@@ -353,6 +419,61 @@ object BudgetAnalyticsEngine {
         window.isFutureCycle -> effectiveLimit.divide(BigDecimal(window.totalDays.coerceAtLeast(1)), 2, RoundingMode.DOWN)
         window.isPastCycle -> BigDecimal.ZERO
         else -> remaining.divide(BigDecimal(window.remainingDays.coerceAtLeast(1)), 2, RoundingMode.DOWN)
+    }
+
+    private fun computeMixedDailySafeSpend(
+        items: List<BudgetProgressSummary>,
+        totalRemaining: BigDecimal,
+        isPastCycle: Boolean,
+        isFutureCycle: Boolean,
+    ): BigDecimal {
+        if (isPastCycle || (totalRemaining <= BigDecimal.ZERO)) return BigDecimal.ZERO
+        val rawSumDailySafe = items.fold(BigDecimal.ZERO) { acc, item -> acc.add(item.dailySafeSpend) }
+        if (isFutureCycle) return rawSumDailySafe.setScale(2, RoundingMode.DOWN)
+        val sumPositiveRemaining = items.fold(BigDecimal.ZERO) { acc, item ->
+            acc.add(item.remaining.coerceAtLeast(BigDecimal.ZERO))
+        }
+        return if ((sumPositiveRemaining > BigDecimal.ZERO) && (totalRemaining < sumPositiveRemaining)) {
+            rawSumDailySafe.multiply(totalRemaining).divide(sumPositiveRemaining, 2, RoundingMode.DOWN)
+        } else {
+            rawSumDailySafe.min(totalRemaining).setScale(2, RoundingMode.DOWN)
+        }
+    }
+
+    private fun computeMixedProjectedSpend(
+        items: List<BudgetProgressSummary>,
+        totalSpent: BigDecimal,
+        isCurrentCycle: Boolean,
+    ): BigDecimal? {
+        if (!isCurrentCycle || (totalSpent <= BigDecimal.ZERO)) return null
+        if (items.none { it.projectedSpend != null }) return null
+        val rawProjected = items.fold(BigDecimal.ZERO) { acc, item ->
+            acc.add(item.projectedSpend ?: item.spent)
+        }
+        val rawSpent = items.fold(BigDecimal.ZERO) { acc, item -> acc.add(item.spent) }
+        return if ((rawSpent > BigDecimal.ZERO) && (totalSpent < rawSpent)) {
+            rawProjected.multiply(totalSpent).divide(rawSpent, 2, RoundingMode.HALF_UP)
+        } else {
+            rawProjected.setScale(2, RoundingMode.HALF_UP)
+        }
+    }
+
+    private fun computeWeightedTimeProgress(
+        items: List<BudgetProgressSummary>,
+        fallback: Float,
+    ): Float {
+        var weightedSum = 0.0
+        var totalWeight = 0.0
+        for (item in items) {
+            val weight = item.effectiveLimit.toDouble().coerceAtLeast(0.0)
+            weightedSum += item.window.timeProgressRatio.toDouble() * weight
+            totalWeight += weight
+        }
+        return if (totalWeight > 0.0) {
+            (weightedSum / totalWeight).toFloat().coerceIn(0f, 1f)
+        } else {
+            fallback
+        }
     }
 
     private fun computeProjectedSpend(

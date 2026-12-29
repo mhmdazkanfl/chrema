@@ -286,7 +286,31 @@
     <string name="budgets_new_button">New budget</string>
     <string name="budgets_previous_month">Previous month</string>
     <string name="budgets_next_month">Next month</string>
+    <string name="budgets_previous_cycle">Previous cycle</string>
+    <string name="budgets_next_cycle">Next cycle</string>
     <string name="budgets_jump_to_current_month">Today</string>
+    <string name="budgets_day_current">Today</string>
+    <string name="budgets_day_previous">Yesterday</string>
+    <string name="budgets_day_next">Tomorrow</string>
+    <plurals name="budgets_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <plurals name="budgets_days_ahead">
+        <item quantity="one">In %d day</item>
+        <item quantity="other">In %d days</item>
+    </plurals>
+    <string name="budgets_week_current">This week</string>
+    <string name="budgets_week_previous">Last week</string>
+    <string name="budgets_week_next">Next week</string>
+    <plurals name="budgets_weeks_ago">
+        <item quantity="one">%d week ago</item>
+        <item quantity="other">%d weeks ago</item>
+    </plurals>
+    <plurals name="budgets_weeks_ahead">
+        <item quantity="one">In %d week</item>
+        <item quantity="other">In %d weeks</item>
+    </plurals>
     <string name="budgets_month_current">This month</string>
     <string name="budgets_month_previous">Last month</string>
     <string name="budgets_month_next">Next month</string>
@@ -298,6 +322,28 @@
         <item quantity="one">In %d month</item>
         <item quantity="other">In %d months</item>
     </plurals>
+    <string name="budgets_cycle_current">Current cycle</string>
+    <string name="budgets_cycle_previous">Previous cycle</string>
+    <string name="budgets_cycle_next">Next cycle</string>
+    <plurals name="budgets_cycles_ago">
+        <item quantity="one">%d cycle ago</item>
+        <item quantity="other">%d cycles ago</item>
+    </plurals>
+    <plurals name="budgets_cycles_ahead">
+        <item quantity="one">In %d cycle</item>
+        <item quantity="other">In %d cycles</item>
+    </plurals>
+    <string name="budgets_year_current">This year</string>
+    <string name="budgets_year_previous">Last year</string>
+    <string name="budgets_year_next">Next year</string>
+    <plurals name="budgets_years_ago">
+        <item quantity="one">%d year ago</item>
+        <item quantity="other">%d years ago</item>
+    </plurals>
+    <plurals name="budgets_years_ahead">
+        <item quantity="one">In %d year</item>
+        <item quantity="other">In %d years</item>
+    </plurals>
     <string name="budgets_hero_left_to_spend">Left to spend</string>
     <string name="budgets_hero_over_budget">Over budget</string>
     <string name="budgets_hero_spent_of">%1$s of %2$s</string>
@@ -308,9 +354,11 @@
     <string name="budgets_hero_per_day">%1$s/day</string>
     <string name="budgets_hero_cycle_ended">Cycle ended</string>
     <string name="budgets_hero_cycle_upcoming">Upcoming</string>
+    <string name="budgets_hero_mixed_cycles">Across active cycles</string>
     <string name="budgets_hero_projected_over">Over by %1$s</string>
     <string name="budgets_hero_projected_under">%1$s buffer</string>
     <string name="budgets_hero_projected_pending">Building forecast</string>
+    <string name="budgets_hero_projected_not_applicable">Single-day cycle</string>
     <string name="budgets_hero_overall_cap_caption">Tracked against overall cap</string>
     <plurals name="budgets_hero_active_count">
         <item quantity="one">%d active budget</item>

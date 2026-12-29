@@ -81,8 +81,8 @@ fun EntryProviderScope<NavKey>.budgetDetailEntry(
                 onAddExpenseForCategory(categoryId)
             },
             onTransactionClick = onTransactionClick,
-            onPreviousMonth = detailViewModel::onPreviousMonth,
-            onNextMonth = detailViewModel::onNextMonth,
+            onPreviousCycle = detailViewModel::onPreviousCycle,
+            onNextCycle = detailViewModel::onNextCycle,
             onOpenAdjustSheet = detailViewModel::onOpenAdjustSheet,
             onDismissAdjustSheet = detailViewModel::onDismissAdjustSheet,
             onApplyQuickDelta = detailViewModel::onApplyQuickDelta,

@@ -85,7 +85,8 @@ internal fun BudgetHeroCardShell(
                             MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 36.sp),
+                        overflow = TextOverflow.Ellipsis,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 36.sp),
                     )
 
                     Text(
@@ -147,7 +148,8 @@ internal fun HeroMetricTile(
                 ),
                 color = valueColor,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 14.sp),
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
             )
             Text(
                 text = supporting,
@@ -156,6 +158,7 @@ internal fun HeroMetricTile(
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 11.sp),
             )
         }

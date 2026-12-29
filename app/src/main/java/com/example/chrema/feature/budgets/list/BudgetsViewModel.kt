@@ -9,6 +9,7 @@ import com.example.chrema.data.repository.BudgetsRepository
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
 import com.example.chrema.feature.budgets.analytics.BudgetAnalyticsEngine
+import com.example.chrema.feature.budgets.analytics.BudgetCycleCalculator
 import com.example.chrema.feature.budgets.analytics.BudgetHealthFilter
 import com.example.chrema.feature.budgets.analytics.BudgetHealthStatus
 import com.example.chrema.feature.budgets.analytics.BudgetProgressSummary
@@ -25,7 +26,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import java.time.LocalDate
 import java.time.YearMonth
 
 private data class BudgetsFilterAndSortState(
@@ -55,8 +55,8 @@ class BudgetsViewModel(
         budgetsRepository.observeBudgets(),
         transactionsRepository.observeTransactions(),
         selectedMonth,
-    ) { budgets, transactions, month ->
-        val today = LocalDate.now()
+        BudgetCycleCalculator.observeToday(),
+    ) { budgets, transactions, month, today ->
         val currentMonth = YearMonth.from(today)
         val expenseTransactions = transactions.filter { it.type == TransactionType.EXPENSE }
         val evaluated = budgets.map { budget ->

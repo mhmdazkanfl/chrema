@@ -238,6 +238,31 @@ fun ChremaMonthStepperHeader(
     onNextMonth: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    ChremaPeriodStepperHeader(
+        selectedPeriod = selectedMonth,
+        periodLabelProvider = monthLabelProvider,
+        relativeLabelProvider = relativeLabelProvider,
+        isCurrentPeriod = isCurrentMonth,
+        previousLabel = previousLabel,
+        nextLabel = nextLabel,
+        onPrevious = onPreviousMonth,
+        onNext = onNextMonth,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun <T : Comparable<T>> ChremaPeriodStepperHeader(
+    selectedPeriod: T,
+    periodLabelProvider: (T) -> String,
+    relativeLabelProvider: @Composable (T) -> String,
+    isCurrentPeriod: (T) -> Boolean,
+    previousLabel: String,
+    nextLabel: String,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val spacing = ChremaThemeDefaults.spacing
     val hapticFeedback = LocalHapticFeedback.current
     val motionScheme = MaterialTheme.motionScheme
@@ -252,9 +277,9 @@ fun ChremaMonthStepperHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AnimatedContent(
-            targetState = selectedMonth,
+            targetState = selectedPeriod,
             transitionSpec = {
-                val isForward = targetState.isAfter(initialState)
+                val isForward = targetState > initialState
                 val spatial = motionScheme.fastSpatialSpec<IntOffset>()
                 val effects = motionScheme.fastEffectsSpec<Float>()
                 val enterOffset: (Int) -> Int = { width -> if (isForward) width / 4 else -width / 4 }
@@ -267,18 +292,18 @@ fun ChremaMonthStepperHeader(
                     )
                     .using(SizeTransform(clip = false))
             },
-            label = "monthStepperDisplay",
+            label = "periodStepperDisplay",
             modifier = Modifier
                 .weight(1f)
                 .padding(start = spacing.sectionHeaderInset),
-        ) { month ->
-            val isCurrent = isCurrentMonth(month)
+        ) { period ->
+            val isCurrent = isCurrentPeriod(period)
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) {},
                 verticalArrangement = Arrangement.spacedBy(spacing.xxs),
             ) {
                 Text(
-                    text = monthLabelProvider(month),
+                    text = periodLabelProvider(period),
                     style = MaterialTheme.typography.titleLargeEmphasized,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -298,7 +323,7 @@ fun ChremaMonthStepperHeader(
                         )
                     }
                     Text(
-                        text = relativeLabelProvider(month),
+                        text = relativeLabelProvider(period),
                         style = if (isCurrent) {
                             MaterialTheme.typography.labelMediumEmphasized
                         } else {
@@ -330,7 +355,7 @@ fun ChremaMonthStepperHeader(
                     FilledTonalButton(
                         onClick = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPreviousMonth()
+                            onPrevious()
                         },
                         shapes = ButtonDefaults.shapes(
                             shape = ButtonGroupDefaults.connectedLeadingButtonShape,
@@ -355,7 +380,7 @@ fun ChremaMonthStepperHeader(
                     DropdownMenuItem(
                         text = { Text(text = previousLabel) },
                         onClick = {
-                            onPreviousMonth()
+                            onPrevious()
                             state.dismiss()
                         },
                     )
@@ -368,7 +393,7 @@ fun ChremaMonthStepperHeader(
                     FilledTonalButton(
                         onClick = {
                             hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onNextMonth()
+                            onNext()
                         },
                         shapes = ButtonDefaults.shapes(
                             shape = ButtonGroupDefaults.connectedTrailingButtonShape,
@@ -393,7 +418,7 @@ fun ChremaMonthStepperHeader(
                     DropdownMenuItem(
                         text = { Text(text = nextLabel) },
                         onClick = {
-                            onNextMonth()
+                            onNext()
                             state.dismiss()
                         },
                     )

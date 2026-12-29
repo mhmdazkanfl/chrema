@@ -52,6 +52,30 @@ fun formatCycleWindowCompact(
     }
 }
 
+fun formatCycleStepperHeader(
+    period: BudgetPeriod,
+    window: BudgetCycleWindow,
+    locale: Locale,
+    resetDay: Int = 1,
+    resetMonth: Int = 1,
+): String = when (period) {
+    BudgetPeriod.DAILY -> formatDateSkeleton(window.startDate, "yMMMd", locale)
+    BudgetPeriod.MONTHLY -> if (resetDay <= 1) {
+        formatMonthHeader(YearMonth.from(window.startDate), locale)
+    } else {
+        "${formatDateSkeleton(window.startDate, "MMMd", locale)} – ${formatDateSkeleton(window.endDate, "MMMd", locale)}"
+    }
+    BudgetPeriod.WEEKLY,
+    BudgetPeriod.YEARLY,
+    -> formatCycleWindowCompact(
+        period = period,
+        window = window,
+        locale = locale,
+        resetDay = resetDay,
+        resetMonth = resetMonth,
+    )
+}
+
 fun formatShortHistoryLabel(
     period: BudgetPeriod,
     window: BudgetCycleWindow,
@@ -60,7 +84,10 @@ fun formatShortHistoryLabel(
     BudgetPeriod.DAILY,
     BudgetPeriod.WEEKLY,
     -> formatDateSkeleton(window.startDate, "Md", locale)
-    BudgetPeriod.MONTHLY -> formatDateSkeleton(window.startDate, "MMM", locale)
+    BudgetPeriod.MONTHLY -> {
+        val dominantDate = if (window.startDate.dayOfMonth <= 15) window.startDate else window.endDate
+        formatDateSkeleton(dominantDate, "MMM", locale)
+    }
     BudgetPeriod.YEARLY -> "'${window.startDate.year.toString().takeLast(2)}"
 }
 
