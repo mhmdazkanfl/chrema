@@ -5,6 +5,7 @@ import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.repository.TransactionCategory
 import com.example.chrema.ui.components.NameValidationError
 import java.math.BigDecimal
+import java.time.LocalDate
 
 enum class BudgetNameError {
     BLANK,
@@ -27,6 +28,7 @@ data class AddBudgetUiState(
     val monthlyResetDay: Int = 1,
     val yearlyResetMonth: Int = 1,
     val yearlyResetDay: Int = 1,
+    val startDate: LocalDate = LocalDate.now().withDayOfMonth(1),
     val isAllExpenses: Boolean = false,
     val selectedCategoryIds: Set<Long> = emptySet(),
     val availableCategories: List<TransactionCategory> = emptyList(),

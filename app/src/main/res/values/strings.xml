@@ -440,12 +440,35 @@
     <string name="budget_form_suggested_recent">Recent %1$s</string>
     <string name="budget_form_period_label">Reset cycle</string>
     <string name="budget_form_reset_day_of_week_label">Reset day</string>
-    <string name="budget_form_reset_monthly_label">Monthly reset date</string>
+    <string name="budget_form_reset_monthly_label">Monthly reset day</string>
     <string name="budget_form_reset_monthly_value">Day %1$d of every month</string>
     <string name="budget_form_reset_monthly_short_month_hint">Uses the last day in shorter months</string>
-    <string name="budget_form_reset_monthly_sheet_title">Choose monthly reset date</string>
+    <string name="budget_form_reset_monthly_sheet_title">Monthly reset day</string>
+    <string name="budget_form_reset_monthly_sheet_subtitle">Choose the day your budget resets each month</string>
     <string name="budget_form_reset_yearly_label">Yearly reset date</string>
-    <string name="budget_form_reset_yearly_sheet_title">Choose yearly reset date</string>
+    <string name="budget_form_reset_yearly_value">Every %1$s</string>
+    <string name="budget_form_reset_yearly_leap_hint">Uses Feb 28 in non-leap years</string>
+    <string name="budget_form_reset_yearly_sheet_title">Yearly reset date</string>
+    <string name="budget_form_reset_yearly_sheet_subtitle">Choose the month and day your budget resets each year</string>
+    <string name="budget_form_reset_next">Next reset %1$s</string>
+    <string name="budget_form_reset_today">Resets today</string>
+    <string name="budget_form_reset_tomorrow">Tomorrow</string>
+    <plurals name="budget_form_reset_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
+    </plurals>
+    <string name="budget_form_reset_preset_1st">1st</string>
+    <string name="budget_form_reset_preset_15th">15th</string>
+    <string name="budget_form_reset_preset_25th">25th</string>
+    <string name="budget_form_reset_preset_last">Last day</string>
+    <string name="budget_form_reset_month_label">Month</string>
+    <string name="budget_form_reset_day_label">Day</string>
+    <string name="budget_form_reset_day_cell_description">Day %1$d</string>
+    <string name="budget_form_reset_day_cell_today_description">Day %1$d, today</string>
+    <string name="budget_form_reset_month_cell_today_description">%1$s, current month</string>
+    <string name="budget_form_start_date_label">Start date</string>
+    <string name="budget_form_start_date_supporting">Rollover and cycle tracking begin from this date</string>
+    <string name="budget_form_start_date_sheet_title">Choose start date</string>
     <string name="budget_form_scope_label">Spending scope</string>
     <string name="budget_form_scope_all_expenses">All expenses</string>
     <string name="budget_form_scope_all_expenses_subtitle">Tracks every expense across all categories</string>
@@ -487,6 +510,7 @@
     </plurals>
     <string name="budget_detail_rules_title">Budget setup</string>
     <string name="budget_detail_rule_cycle">Cycle</string>
+    <string name="budget_detail_rule_start_date">Start date</string>
     <string name="budget_detail_rule_scope">Scope</string>
     <string name="budget_detail_rule_rollover">Rollover</string>
     <string name="budget_detail_rule_rollover_on">Enabled</string>

@@ -55,7 +55,7 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
   - `components/` — `BudgetDisplayFormatters.kt`, `BudgetStatusTokens.kt`, `BudgetProgressIndicators.kt`, `BudgetHeroComponents.kt`, `BudgetPaceChartCanvas.kt`, `BudgetPaceChartCard.kt`, `BudgetCycleHistoryCard.kt`
   - `list/` — `BudgetsScreen.kt`, `BudgetsOverviewComponents.kt`, `BudgetsViewModel.kt`, `BudgetsUiState.kt`, `BudgetProgressCard.kt`, `UnbudgetedSpendingSection.kt`, `BudgetsPreviews.kt`
   - `detail/` — `BudgetDetailScreen.kt`, `BudgetDetailSections.kt`, `BudgetDetailViewModel.kt`, `QuickAdjustLimitSheet.kt`
-  - `form/` — `AddBudgetScreen.kt`, `AddBudgetViewModel.kt`, `AddBudgetUiState.kt`, `BudgetFormSections.kt`, `BudgetResetSchedulePickers.kt`
+  - `form/` — `AddBudgetScreen.kt`, `AddBudgetViewModel.kt`, `AddBudgetUiState.kt`, `BudgetFormSections.kt`, `BudgetResetSchedulePickers.kt`, `BudgetResetPickerSheets.kt`, `BudgetResetPickerPrimitives.kt`
 - `feature/assets/`
   - `AssetsNavigation.kt`
   - `analytics/` — `AssetAnalyticsModels.kt`, `AssetAnalyticsEngine.kt`

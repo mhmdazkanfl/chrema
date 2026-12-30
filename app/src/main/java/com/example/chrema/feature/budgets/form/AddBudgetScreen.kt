@@ -3,6 +3,7 @@ package com.example.chrema.feature.budgets.form
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +31,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -70,6 +72,7 @@ import com.example.chrema.ui.components.rememberIsScrolledState
 import com.example.chrema.ui.theme.ChremaTheme
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -84,6 +87,7 @@ fun AddBudgetScreen(
     onWeeklyResetDaySelected: (Int) -> Unit,
     onMonthlyResetDaySelected: (Int) -> Unit,
     onYearlyResetDateSelected: (Int, Int) -> Unit,
+    onStartDateSelected: (LocalDate) -> Unit,
     onScopeModeSelected: (Boolean) -> Unit,
     onToggleCategory: (TransactionCategory) -> Unit,
     onApplySuggestedAmount: (BigDecimal) -> Unit,
@@ -100,6 +104,7 @@ fun AddBudgetScreen(
     val isScrolled by scrollState.rememberIsScrolledState()
     var isMonthlyResetSheetOpen by rememberSaveable { mutableStateOf(false) }
     var isYearlyResetSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var isStartDateDialogOpen by rememberSaveable { mutableStateOf(false) }
 
     val locale = rememberAppLocale()
     val currencyFormatters = rememberCurrencyInputFormatters(
@@ -182,6 +187,7 @@ fun AddBudgetScreen(
                     onWeeklyResetDaySelected = onWeeklyResetDaySelected,
                     onOpenMonthlyPicker = { isMonthlyResetSheetOpen = true },
                     onOpenYearlyPicker = { isYearlyResetSheetOpen = true },
+                    onOpenStartDatePicker = { isStartDateDialogOpen = true },
                 )
 
                 BudgetScopeSection(
@@ -230,8 +236,9 @@ fun AddBudgetScreen(
     }
 
     if (isMonthlyResetSheetOpen) {
-        MonthlyResetDatePickerDialog(
+        MonthlyResetPickerBottomSheet(
             selectedDay = uiState.monthlyResetDay,
+            locale = locale,
             onSelectDay = { day ->
                 onMonthlyResetDaySelected(day)
                 isMonthlyResetSheetOpen = false
@@ -241,7 +248,7 @@ fun AddBudgetScreen(
     }
 
     if (isYearlyResetSheetOpen) {
-        YearlyResetDatePickerDialog(
+        YearlyResetPickerBottomSheet(
             selectedMonth = uiState.yearlyResetMonth,
             selectedDay = uiState.yearlyResetDay,
             locale = locale,
@@ -250,6 +257,18 @@ fun AddBudgetScreen(
                 isYearlyResetSheetOpen = false
             },
             onDismissRequest = { isYearlyResetSheetOpen = false },
+        )
+    }
+
+    if (isStartDateDialogOpen) {
+        BudgetStartDatePickerDialog(
+            selectedDate = uiState.startDate,
+            locale = locale,
+            onSelectDate = { date ->
+                onStartDateSelected(date)
+                isStartDateDialogOpen = false
+            },
+            onDismissRequest = { isStartDateDialogOpen = false },
         )
     }
 
@@ -284,17 +303,26 @@ private fun BudgetPeriodSection(
     onWeeklyResetDaySelected: (Int) -> Unit,
     onOpenMonthlyPicker: () -> Unit,
     onOpenYearlyPicker: () -> Unit,
+    onOpenStartDatePicker: () -> Unit,
 ) {
     val spacing = ChremaThemeDefaults.spacing
     val periods = BudgetPeriod.entries
     val periodLabels = periods.map { stringResource(it.labelRes()) }
+    val hasSegmentedResetRow = (uiState.period == BudgetPeriod.MONTHLY) || (uiState.period == BudgetPeriod.YEARLY)
+    val startDateTopPadding by animateDpAsState(
+        targetValue = if (hasSegmentedResetRow) ListItemDefaults.SegmentedGap else spacing.sm,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "budgetStartDateTopPadding",
+    )
 
-    Column(verticalArrangement = Arrangement.spacedBy(spacing.formLabelGap)) {
+    Column {
         Text(
             text = stringResource(R.string.budget_form_period_label),
             style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
         )
+
+        Spacer(modifier = Modifier.height(spacing.formLabelGap))
 
         ButtonGroup(
             overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState = menuState) },
@@ -376,6 +404,17 @@ private fun BudgetPeriodSection(
                 }
             }
         }
+
+        BudgetStartDateRow(
+            startDate = uiState.startDate,
+            locale = locale,
+            shapes = ListItemDefaults.segmentedShapes(
+                index = if (hasSegmentedResetRow) 1 else 0,
+                count = if (hasSegmentedResetRow) 2 else 1,
+            ),
+            onClick = onOpenStartDatePicker,
+            modifier = Modifier.padding(top = startDateTopPadding),
+        )
     }
 }
 
@@ -394,6 +433,8 @@ private fun AddBudgetScreenPreview() {
                         TransactionCategory(4, "Shopping", TransactionType.EXPENSE),
                     ),
                     selectedCategoryIds = setOf(1L),
+                    startDate = LocalDate.of(2026, 11, 29),
+                    monthlyResetDay = 29,
                     suggestedAmounts = listOf(BigDecimal("300"), BigDecimal("400"), BigDecimal("500")),
                 ),
                 nameState = rememberTextFieldState("Groceries"),
@@ -405,6 +446,7 @@ private fun AddBudgetScreenPreview() {
                 onWeeklyResetDaySelected = {},
                 onMonthlyResetDaySelected = {},
                 onYearlyResetDateSelected = { _, _ -> },
+                onStartDateSelected = {},
                 onScopeModeSelected = {},
                 onToggleCategory = {},
                 onApplySuggestedAmount = {},

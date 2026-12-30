@@ -155,6 +155,7 @@ private fun BudgetFormRoute(
         onWeeklyResetDaySelected = formViewModel::onWeeklyResetDaySelected,
         onMonthlyResetDaySelected = formViewModel::onMonthlyResetDaySelected,
         onYearlyResetDateSelected = formViewModel::onYearlyResetDateSelected,
+        onStartDateSelected = formViewModel::onStartDateSelected,
         onScopeModeSelected = formViewModel::onScopeModeSelected,
         onToggleCategory = formViewModel::onToggleCategory,
         onApplySuggestedAmount = formViewModel::onApplySuggestedAmount,

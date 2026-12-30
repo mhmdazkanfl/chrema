@@ -51,6 +51,8 @@ private data class AddBudgetFormState(
     val monthlyResetDay: Int = 1,
     val yearlyResetMonth: Int = 1,
     val yearlyResetDay: Int = 1,
+    val startDate: LocalDate = LocalDate.now().withDayOfMonth(1),
+    val hasCustomStartDate: Boolean = false,
     val isAllExpenses: Boolean = false,
     val selectedCategoryIds: Set<Long> = emptySet(),
     val rolloverEnabled: Boolean = false,
@@ -92,6 +94,14 @@ class AddBudgetViewModel(
     private val formState = MutableStateFlow(
         AddBudgetFormState(
             isLoadingBudget = isEditMode,
+            startDate = resolveCurrentCycleStartDate(
+                period = BudgetPeriod.MONTHLY,
+                weeklyResetDayOfWeek = 1,
+                monthlyResetDay = 1,
+                yearlyResetMonth = 1,
+                yearlyResetDay = 1,
+            ),
+            hasCustomStartDate = isEditMode,
             isAllExpenses = false,
             selectedCategoryIds = initialCategoryId?.let(::setOf) ?: emptySet(),
             hasCustomName = isEditMode,
@@ -148,6 +158,8 @@ class AddBudgetViewModel(
                             } else {
                                 current.yearlyResetDay
                             },
+                            startDate = existing.startDate,
+                            hasCustomStartDate = true,
                             isAllExpenses = existing.isAllExpenses,
                             selectedCategoryIds = existing.categories.mapTo(linkedSetOf(), TransactionCategory::id),
                             rolloverEnabled = existing.rolloverEnabled,
@@ -218,6 +230,7 @@ class AddBudgetViewModel(
             monthlyResetDay = form.monthlyResetDay,
             yearlyResetMonth = form.yearlyResetMonth,
             yearlyResetDay = form.yearlyResetDay,
+            startDate = form.startDate,
             isAllExpenses = form.isAllExpenses,
             selectedCategoryIds = form.selectedCategoryIds,
             availableCategories = expenseCategories,
@@ -240,26 +253,31 @@ class AddBudgetViewModel(
         initialValue = AddBudgetUiState(
             isEditMode = isEditMode,
             isLoadingBudget = isEditMode,
+            startDate = formState.value.startDate,
             selectedCategoryIds = initialCategoryId?.let(::setOf) ?: emptySet(),
         ),
     )
 
     fun onPeriodSelected(period: BudgetPeriod) {
-        formState.update { it.copy(period = period) }
+        updateSchedule { it.copy(period = period) }
     }
 
     fun onWeeklyResetDaySelected(dayOfWeek: Int) {
-        formState.update { it.copy(weeklyResetDayOfWeek = dayOfWeek.coerceIn(1, 7)) }
+        updateSchedule { it.copy(weeklyResetDayOfWeek = dayOfWeek.coerceIn(1, 7)) }
     }
 
     fun onMonthlyResetDaySelected(dayOfMonth: Int) {
-        formState.update { it.copy(monthlyResetDay = dayOfMonth.coerceIn(1, 31)) }
+        updateSchedule { it.copy(monthlyResetDay = dayOfMonth.coerceIn(1, 31)) }
     }
 
     fun onYearlyResetDateSelected(month: Int, dayOfMonth: Int) {
         val safeMonth = month.coerceIn(1, 12)
         val maxDay = Month.of(safeMonth).maxLength()
-        formState.update { it.copy(yearlyResetMonth = safeMonth, yearlyResetDay = dayOfMonth.coerceIn(1, maxDay)) }
+        updateSchedule { it.copy(yearlyResetMonth = safeMonth, yearlyResetDay = dayOfMonth.coerceIn(1, maxDay)) }
+    }
+
+    fun onStartDateSelected(date: LocalDate) {
+        formState.update { it.copy(startDate = date, hasCustomStartDate = true) }
     }
 
     fun onScopeModeSelected(allExpenses: Boolean) {
@@ -359,14 +377,6 @@ class AddBudgetViewModel(
             BudgetPeriod.YEARLY -> form.yearlyResetDay
         }
         val activeResetMonth = if (form.period == BudgetPeriod.YEARLY) form.yearlyResetMonth else 1
-        val today = LocalDate.now()
-        val initialWindow = BudgetCycleCalculator.resolveCycleWindow(
-            period = form.period,
-            resetDay = activeResetDay,
-            resetMonth = activeResetMonth,
-            selectedMonth = YearMonth.from(today),
-            today = today,
-        )
         val draft = BudgetDraft(
             name = resolvedName,
             amount = checkNotNull(parsedAmount),
@@ -377,7 +387,7 @@ class AddBudgetViewModel(
             alertThresholdPercent = form.alertThresholdPercent,
             note = noteState.text.toString().trim(),
             categoryIds = if (form.isAllExpenses) emptyList() else form.selectedCategoryIds.toList(),
-            startDate = initialWindow.startDate,
+            startDate = form.startDate,
         )
 
         viewModelScope.launch {
@@ -394,6 +404,49 @@ class AddBudgetViewModel(
                 formState.update { it.copy(isSaving = false, isSaved = saved || it.isSaved) }
             }
         }
+    }
+
+    private fun updateSchedule(transform: (AddBudgetFormState) -> AddBudgetFormState) {
+        formState.update { current ->
+            val updated = transform(current)
+            if (updated.hasCustomStartDate) {
+                updated
+            } else {
+                updated.copy(
+                    startDate = resolveCurrentCycleStartDate(
+                        period = updated.period,
+                        weeklyResetDayOfWeek = updated.weeklyResetDayOfWeek,
+                        monthlyResetDay = updated.monthlyResetDay,
+                        yearlyResetMonth = updated.yearlyResetMonth,
+                        yearlyResetDay = updated.yearlyResetDay,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun resolveCurrentCycleStartDate(
+        period: BudgetPeriod,
+        weeklyResetDayOfWeek: Int,
+        monthlyResetDay: Int,
+        yearlyResetMonth: Int,
+        yearlyResetDay: Int,
+        today: LocalDate = LocalDate.now(),
+    ): LocalDate {
+        val activeResetDay = when (period) {
+            BudgetPeriod.DAILY -> 1
+            BudgetPeriod.WEEKLY -> weeklyResetDayOfWeek
+            BudgetPeriod.MONTHLY -> monthlyResetDay
+            BudgetPeriod.YEARLY -> yearlyResetDay
+        }
+        val activeResetMonth = if (period == BudgetPeriod.YEARLY) yearlyResetMonth else 1
+        return BudgetCycleCalculator.resolveCycleWindow(
+            period = period,
+            resetDay = activeResetDay,
+            resetMonth = activeResetMonth,
+            selectedMonth = YearMonth.from(today),
+            today = today,
+        ).startDate
     }
 
     private fun setNameProgrammatically(value: String) {

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.chrema.R
 import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.core.format.formatDateSkeleton
 import com.example.chrema.data.local.entity.BudgetPeriod
 import com.example.chrema.data.repository.Budget
 import com.example.chrema.data.repository.TransactionCategory
@@ -255,8 +256,12 @@ internal fun BudgetRulesSection(
     val cycleWindowText = remember(budget.period, summary.window, locale, budget.resetDay, budget.resetMonth) {
         formatCycleWindowCompact(budget.period, summary.window, locale, budget.resetDay, budget.resetMonth)
     }
+    val startDateText = remember(budget.startDate, locale) {
+        formatDateSkeleton(budget.startDate, "yMMMd", locale)
+    }
     val rows = buildList {
         add(Triple(R.drawable.ic_schedule, stringResource(R.string.budget_detail_rule_cycle), "${stringResource(budget.period.labelRes())} · $resetSummary ($cycleWindowText)"))
+        add(Triple(R.drawable.ic_calendar_today, stringResource(R.string.budget_detail_rule_start_date), startDateText))
         add(Triple(R.drawable.ic_category, stringResource(R.string.budget_detail_rule_scope), scopeValue))
         add(Triple(R.drawable.ic_autorenew, stringResource(R.string.budget_detail_rule_rollover), stringResource(if (budget.rolloverEnabled) R.string.budget_detail_rule_rollover_on else R.string.budget_detail_rule_rollover_off)))
         add(Triple(R.drawable.ic_notifications, stringResource(R.string.budget_detail_rule_alert), stringResource(R.string.budget_detail_rule_alert_value, budget.alertThresholdPercent)))

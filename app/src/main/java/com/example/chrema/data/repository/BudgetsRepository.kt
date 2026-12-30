@@ -55,9 +55,6 @@ class OfflineBudgetsRepository(
         val existing = budgetDao.getById(budgetId) ?: return
         val sanitizedResetDay = sanitizeResetDay(draft.period, draft.resetDay, draft.resetMonth)
         val sanitizedResetMonth = sanitizeResetMonth(draft.period, draft.resetMonth)
-        val scheduleChanged = (existing.period != draft.period) ||
-            (existing.resetDay != sanitizedResetDay) ||
-            (existing.resetMonth != sanitizedResetMonth)
         budgetDao.updateWithCategories(
             entity = existing.copy(
                 name = draft.name.trim(),
@@ -68,7 +65,7 @@ class OfflineBudgetsRepository(
                 rolloverEnabled = draft.rolloverEnabled,
                 alertThresholdPercent = draft.alertThresholdPercent.coerceIn(50, 95),
                 note = draft.note.trim(),
-                startDate = if (scheduleChanged) draft.startDate.toEpochDay() else existing.startDate,
+                startDate = draft.startDate.toEpochDay(),
             ),
             categoryIds = draft.categoryIds,
         )

@@ -17,6 +17,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -37,12 +38,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.chrema.R
+import com.example.chrema.core.format.formatDateSkeleton
 import com.example.chrema.feature.budgets.components.formatYearlyResetDate
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.Year
-import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -144,18 +144,19 @@ internal fun MonthlyResetDateRow(
     selectedDay: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
 ) {
     val spacing = ChremaThemeDefaults.spacing
     val safeDay = selectedDay.coerceIn(1, 31)
     SegmentedListItem(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        shapes = shapes,
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         contentPadding = spacing.listItemChevronContentPadding,
         verticalAlignment = Alignment.CenterVertically,
         leadingContent = {
             Icon(
-                painter = painterResource(R.drawable.ic_calendar_today),
+                painter = painterResource(R.drawable.ic_schedule),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
@@ -184,6 +185,7 @@ internal fun YearlyResetDateRow(
     locale: Locale,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    shapes: ListItemShapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
 ) {
     val spacing = ChremaThemeDefaults.spacing
     val formattedDate = remember(selectedMonth, selectedDay, locale) {
@@ -191,19 +193,24 @@ internal fun YearlyResetDateRow(
     }
     SegmentedListItem(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        shapes = shapes,
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         contentPadding = spacing.listItemChevronContentPadding,
         verticalAlignment = Alignment.CenterVertically,
         leadingContent = {
             Icon(
-                painter = painterResource(R.drawable.ic_date_range),
+                painter = painterResource(R.drawable.ic_schedule),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
             )
         },
         overlineContent = { Text(text = stringResource(R.string.budget_form_reset_yearly_label), style = MaterialTheme.typography.labelMedium) },
+        supportingContent = if ((selectedMonth == 2) && (selectedDay == 29)) {
+            { Text(text = stringResource(R.string.budget_form_reset_yearly_leap_hint), style = MaterialTheme.typography.bodySmall) }
+        } else {
+            null
+        },
         trailingContent = { Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null, modifier = Modifier.size(20.dp)) },
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -215,79 +222,70 @@ internal fun YearlyResetDateRow(
 }
 
 @Composable
-internal fun MonthlyResetDatePickerDialog(
-    selectedDay: Int,
-    onSelectDay: (Int) -> Unit,
-    onDismissRequest: () -> Unit,
+internal fun BudgetStartDateRow(
+    startDate: LocalDate,
+    locale: Locale,
+    shapes: ListItemShapes,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    val initialDate = remember(selectedDay) {
-        val today = LocalDate.now()
-        val safeDay = selectedDay.coerceIn(1, 31)
-        val displayMonth = if (today.lengthOfMonth() == 31) today.monthValue else today.plusMonths(1).monthValue
-        LocalDate.of(today.year, displayMonth, safeDay)
+    val formattedDate = remember(startDate, locale) {
+        formatDateSkeleton(startDate, "yMMMd", locale)
     }
-    val datePickerState = rememberDatePickerState(initialSelectedDate = initialDate)
-    val pickedDate = datePickerState.getSelectedDate()
-
-    DatePickerDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            TextButton(enabled = pickedDate != null, onClick = { pickedDate?.let { onSelectDay(it.dayOfMonth) } }, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.action_apply))
-            }
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        contentPadding = spacing.listItemChevronContentPadding,
+        verticalAlignment = Alignment.CenterVertically,
+        leadingContent = {
+            Icon(
+                painter = painterResource(R.drawable.ic_calendar_today),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest, shapes = ButtonDefaults.shapes()) {
-                Text(text = stringResource(R.string.action_cancel))
-            }
+        overlineContent = { Text(text = stringResource(R.string.budget_form_start_date_label), style = MaterialTheme.typography.labelMedium) },
+        supportingContent = {
+            Text(
+                text = stringResource(R.string.budget_form_start_date_supporting),
+                style = MaterialTheme.typography.bodySmall,
+            )
         },
+        trailingContent = { Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = null, modifier = Modifier.size(20.dp)) },
+        modifier = modifier.fillMaxWidth(),
     ) {
-        DatePicker(
-            state = datePickerState,
-            title = {
-                Text(
-                    text = stringResource(R.string.budget_form_reset_monthly_sheet_title),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(start = spacing.dialogPadding, end = spacing.md, top = spacing.lg),
-                )
-            },
-            headline = {
-                Text(
-                    text = pickedDate?.let { stringResource(R.string.budget_form_reset_monthly_value, it.dayOfMonth) }
-                        ?: stringResource(R.string.budget_form_reset_monthly_label),
-                    style = MaterialTheme.typography.headlineSmallEmphasized.copy(fontFeatureSettings = "tnum"),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = spacing.dialogPadding, end = spacing.md, bottom = spacing.md),
-                )
-            },
+        Text(
+            text = formattedDate,
+            style = MaterialTheme.typography.titleSmallEmphasized.copy(fontFeatureSettings = "tnum"),
         )
     }
 }
 
 @Composable
-internal fun YearlyResetDatePickerDialog(
-    selectedMonth: Int,
-    selectedDay: Int,
+internal fun BudgetStartDatePickerDialog(
+    selectedDate: LocalDate,
     locale: Locale,
-    onSelectDate: (month: Int, dayOfMonth: Int) -> Unit,
+    onSelectDate: (LocalDate) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
     val spacing = ChremaThemeDefaults.spacing
-    val initialDate = remember(selectedMonth, selectedDay) {
-        var leapYear = LocalDate.now().year
-        while (!Year.isLeap(leapYear.toLong())) leapYear += 1
-        val ym = YearMonth.of(leapYear, selectedMonth.coerceIn(1, 12))
-        ym.atDay(selectedDay.coerceIn(1, ym.lengthOfMonth()))
-    }
-    val datePickerState = rememberDatePickerState(initialSelectedDate = initialDate)
+    val datePickerState = rememberDatePickerState(initialSelectedDate = selectedDate)
     val pickedDate = datePickerState.getSelectedDate()
+    val headlineText = remember(pickedDate, locale) {
+        pickedDate?.let { formatDateSkeleton(it, "yMMMd", locale) }
+    }
 
     DatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
-            TextButton(enabled = pickedDate != null, onClick = { pickedDate?.let { onSelectDate(it.monthValue, it.dayOfMonth) } }, shapes = ButtonDefaults.shapes()) {
+            TextButton(
+                enabled = pickedDate != null,
+                onClick = { pickedDate?.let(onSelectDate) },
+                shapes = ButtonDefaults.shapes(),
+            ) {
                 Text(text = stringResource(R.string.action_apply))
             }
         },
@@ -301,15 +299,14 @@ internal fun YearlyResetDatePickerDialog(
             state = datePickerState,
             title = {
                 Text(
-                    text = stringResource(R.string.budget_form_reset_yearly_sheet_title),
+                    text = stringResource(R.string.budget_form_start_date_sheet_title),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.padding(start = spacing.dialogPadding, end = spacing.md, top = spacing.lg),
                 )
             },
             headline = {
                 Text(
-                    text = pickedDate?.let { formatYearlyResetDate(it.monthValue, it.dayOfMonth, locale) }
-                        ?: stringResource(R.string.budget_form_reset_yearly_label),
+                    text = headlineText ?: stringResource(R.string.budget_form_start_date_label),
                     style = MaterialTheme.typography.headlineSmallEmphasized.copy(fontFeatureSettings = "tnum"),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
