@@ -50,6 +50,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
     onLiabilityClick: (Long) -> Unit,
     onNavigateToDebtsReceivables: () -> Unit,
     onDebtClick: (Long) -> Unit,
+    onNavigateToRecurringBills: () -> Unit,
+    onRecurringClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -72,6 +74,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
             onLiabilityClick = onLiabilityClick,
             onNavigateToDebtsReceivables = onNavigateToDebtsReceivables,
             onDebtClick = onDebtClick,
+            onNavigateToRecurringBills = onNavigateToRecurringBills,
+            onRecurringClick = onRecurringClick,
             onNavigateToTransactions = onNavigateToTransactions,
             onTransactionClick = onTransactionClick,
             onAddTransaction = onAddTransaction,
@@ -95,6 +99,8 @@ fun HomeScreen(
     onLiabilityClick: (Long) -> Unit,
     onNavigateToDebtsReceivables: () -> Unit,
     onDebtClick: (Long) -> Unit,
+    onNavigateToRecurringBills: () -> Unit,
+    onRecurringClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -112,7 +118,7 @@ fun HomeScreen(
                 isBalanceVisible = uiState.isBalanceVisible,
                 isScrolled = isScrolled,
                 showBalanceToggle = uiState.hasAccounts || uiState.hasAssets ||
-                    uiState.hasLiabilities || uiState.hasDebtsReceivables,
+                    uiState.hasLiabilities || uiState.hasDebtsReceivables || uiState.hasRecurringBills,
                 onToggleBalanceVisibility = onToggleBalanceVisibility,
             )
 
@@ -131,6 +137,7 @@ fun HomeScreen(
                 val assetsTitle = stringResource(R.string.home_assets_title)
                 val liabilitiesTitle = stringResource(R.string.home_liabilities_title)
                 val debtsTitle = stringResource(R.string.home_debts_title)
+                val upcomingBillsTitle = stringResource(R.string.home_upcoming_bills_title)
                 val todayTxTitle = stringResource(R.string.home_today_transactions_title)
 
                 LazyColumn(
@@ -366,6 +373,53 @@ fun HomeScreen(
                                         start = spacing.screenHorizontal,
                                         end = spacing.screenHorizontal,
                                         bottom = if (index == uiState.debtEntries.lastIndex) {
+                                            spacing.sectionGap
+                                        } else {
+                                            ListItemDefaults.SegmentedGap
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+
+                    if (uiState.recurringEntries.isNotEmpty()) {
+                        item(key = "home_recurring_header", contentType = "section_header") {
+                            HomeSectionHeader(
+                                title = upcomingBillsTitle,
+                                actionLabel = seeAllLabel,
+                                actionContentDescription = "$seeAllLabel $upcomingBillsTitle",
+                                onActionClick = onNavigateToRecurringBills,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.sectionHeaderActionEnd,
+                                        top = spacing.xs,
+                                        bottom = spacing.sectionHeaderGap,
+                                    ),
+                            )
+                        }
+
+                        itemsIndexed(
+                            items = uiState.recurringEntries,
+                            key = { _, entry -> "home_recurring_${entry.id}" },
+                            contentType = { _, _ -> "recurring_entry" },
+                        ) { index, entry ->
+                            HomeRecurringEntryRow(
+                                entry = entry,
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = uiState.recurringEntries.size,
+                                ),
+                                isBalanceVisible = uiState.isBalanceVisible,
+                                locale = locale,
+                                onClick = { onRecurringClick(entry.id) },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.screenHorizontal,
+                                        bottom = if (index == uiState.recurringEntries.lastIndex) {
                                             spacing.sectionGap
                                         } else {
                                             ListItemDefaults.SegmentedGap

@@ -15,6 +15,7 @@
 - **Code quality**: Write latest idiomatic Kotlin and Android code with zero compiler warnings and zero Android Lint warnings/errors.
 - **Layering**: Zero cross-feature imports (`feature/*` may import only from `ui/`, `data/`, `core/`, `navigation/`).
 - **Tests**: Do not write test code for now (`app/src/test` and `app/src/androidTest` stay empty).
+- **Temporary resource cleanup**: Always clean up every temporary resource you create before finishing a task—including scratch/temp files or directories, ad-hoc scripts, temporary debug/log/preview scaffolds, background shells/processes/daemons, port forwards, and temporary device/emulator artifacts—so the workspace, git working tree, and host environment remain clean.
 
 ## Agent Workflow & Verification
 - **Architecture map**: Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before modifying multiple files, adding a feature, or searching for shared components/tokens. Keep its package map updated when adding, renaming, or removing `.kt` files.

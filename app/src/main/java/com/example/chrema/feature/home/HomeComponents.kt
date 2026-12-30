@@ -35,10 +35,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.example.chrema.R
 import com.example.chrema.core.format.formatAprPercent
 import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.core.format.formatDateSkeleton
 import com.example.chrema.core.format.formatSignedCurrency
 import com.example.chrema.data.local.entity.AssetCategory
 import com.example.chrema.data.local.entity.DebtDirection
 import com.example.chrema.data.local.entity.LiabilityCategory
+import com.example.chrema.data.local.entity.RecurringKind
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
@@ -472,6 +474,97 @@ internal fun HomeDebtEntryRow(
                 ),
                 color = if (isReceivable) extended.income else extended.expense,
                 label = "homeDebtBalanceVisibility",
+            )
+        },
+    ) {
+        Text(
+            text = entry.title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun HomeRecurringEntryRow(
+    entry: HomeRecurringEntry,
+    shapes: ListItemShapes,
+    isBalanceVisible: Boolean,
+    locale: Locale,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val extended = ChremaThemeDefaults.extendedColors
+    val formattedAmount = remember(entry.amount, locale) {
+        formatCurrency(amount = entry.amount, locale = locale)
+    }
+    val dueText = when {
+        entry.daysUntilDue < 0L -> {
+            val overdue = abs(entry.daysUntilDue).toInt().coerceAtLeast(1)
+            pluralStringResource(R.plurals.recurring_overdue_days, overdue, overdue)
+        }
+        entry.daysUntilDue == 0L -> stringResource(R.string.recurring_due_today)
+        entry.daysUntilDue == 1L -> stringResource(R.string.recurring_due_tomorrow)
+        entry.daysUntilDue <= 7L -> pluralStringResource(
+            R.plurals.recurring_due_in_days,
+            entry.daysUntilDue.toInt(),
+            entry.daysUntilDue.toInt(),
+        )
+        else -> {
+            val formattedDate = remember(entry.nextDueDate, locale) {
+                formatDateSkeleton(date = entry.nextDueDate, skeleton = "MMMd", locale = locale)
+            }
+            stringResource(R.string.recurring_due_on_date, formattedDate)
+        }
+    }
+    val subtitle = if (entry.autoPay) {
+        "$dueText · ${stringResource(R.string.recurring_badge_autopay)}"
+    } else {
+        dueText
+    }
+    val subtitleColor = when {
+        entry.daysUntilDue < 0L -> MaterialTheme.colorScheme.error
+        entry.daysUntilDue <= 7L -> extended.warning
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val amountColor = when (entry.kind) {
+        RecurringKind.BILL -> extended.expense
+        RecurringKind.SUBSCRIPTION -> MaterialTheme.colorScheme.tertiary
+        RecurringKind.INCOME -> extended.income
+        RecurringKind.TRANSFER -> extended.transfer
+    }
+
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
+        supportingContent = {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = subtitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            SensitiveAmountText(
+                isVisible = isBalanceVisible,
+                formattedAmount = formattedAmount,
+                style = MaterialTheme.typography.titleSmallEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = amountColor,
+                label = "homeRecurringAmountVisibility",
             )
         },
     ) {

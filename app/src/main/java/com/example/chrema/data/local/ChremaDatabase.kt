@@ -15,6 +15,7 @@ import com.example.chrema.data.local.dao.AssetDao
 import com.example.chrema.data.local.dao.BudgetDao
 import com.example.chrema.data.local.dao.DebtDao
 import com.example.chrema.data.local.dao.LiabilityDao
+import com.example.chrema.data.local.dao.RecurringDao
 import com.example.chrema.data.local.dao.TransactionCategoryDao
 import com.example.chrema.data.local.dao.TransactionDao
 import com.example.chrema.data.local.entity.AccountEntity
@@ -27,6 +28,8 @@ import com.example.chrema.data.local.entity.DebtEntryEntity
 import com.example.chrema.data.local.entity.DebtRecordEntity
 import com.example.chrema.data.local.entity.LiabilityEntity
 import com.example.chrema.data.local.entity.LiabilityEntryEntity
+import com.example.chrema.data.local.entity.RecurringOccurrenceEntity
+import com.example.chrema.data.local.entity.RecurringRuleEntity
 import com.example.chrema.data.local.entity.TransactionCategoryEntity
 import com.example.chrema.data.local.entity.TransactionEntity
 
@@ -44,8 +47,10 @@ import com.example.chrema.data.local.entity.TransactionEntity
         LiabilityEntryEntity::class,
         DebtRecordEntity::class,
         DebtEntryEntity::class,
+        RecurringRuleEntity::class,
+        RecurringOccurrenceEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 @ColumnTypeConverters(ChremaTypeConverters::class)
@@ -58,6 +63,7 @@ abstract class ChremaDatabase : RoomDatabase() {
     abstract fun assetDao(): AssetDao
     abstract fun liabilityDao(): LiabilityDao
     abstract fun debtDao(): DebtDao
+    abstract fun recurringDao(): RecurringDao
 
     companion object {
         private const val DATABASE_NAME = "chrema.db"
@@ -501,6 +507,102 @@ abstract class ChremaDatabase : RoomDatabase() {
             )
         }
 
+        private val MIGRATION_11_12: Migration = Migration(startVersion = 11, endVersion = 12) { connection ->
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `recurring_rules` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `kind` TEXT NOT NULL,
+                    `title` TEXT NOT NULL COLLATE NOCASE,
+                    `amount` TEXT NOT NULL,
+                    `is_variable_amount` INTEGER NOT NULL,
+                    `frequency_unit` TEXT NOT NULL,
+                    `interval_count` INTEGER NOT NULL,
+                    `anchor_day_of_month` INTEGER,
+                    `start_at` INTEGER NOT NULL,
+                    `next_due_at` INTEGER NOT NULL,
+                    `end_at` INTEGER,
+                    `total_occurrences` INTEGER,
+                    `completed_occurrences` INTEGER NOT NULL,
+                    `account_id` INTEGER,
+                    `destination_account_id` INTEGER,
+                    `category_id` INTEGER,
+                    `auto_pay` INTEGER NOT NULL,
+                    `status` TEXT NOT NULL,
+                    `note` TEXT NOT NULL,
+                    `updated_at` INTEGER NOT NULL,
+                    `created_at` INTEGER NOT NULL,
+                    FOREIGN KEY(`account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                    FOREIGN KEY(`destination_account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                    FOREIGN KEY(`category_id`) REFERENCES `transaction_categories`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_rules_kind` ON `recurring_rules` (`kind`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_rules_status` ON `recurring_rules` (`status`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_rules_next_due_at` ON `recurring_rules` (`next_due_at`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_rules_account_id` ON `recurring_rules` (`account_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_rules_destination_account_id` ON `recurring_rules` (`destination_account_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_rules_category_id` ON `recurring_rules` (`category_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_rules_created_at` ON `recurring_rules` (`created_at`)",
+            )
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `recurring_occurrences` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `recurring_id` INTEGER NOT NULL,
+                    `action` TEXT NOT NULL,
+                    `scheduled_at` INTEGER NOT NULL,
+                    `processed_at` INTEGER NOT NULL,
+                    `amount` TEXT NOT NULL,
+                    `account_id` INTEGER,
+                    `destination_account_id` INTEGER,
+                    `transaction_id` INTEGER,
+                    `note` TEXT NOT NULL,
+                    `created_at` INTEGER NOT NULL,
+                    FOREIGN KEY(`recurring_id`) REFERENCES `recurring_rules`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(`account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                    FOREIGN KEY(`destination_account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                    FOREIGN KEY(`transaction_id`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_occurrences_recurring_id` ON `recurring_occurrences` (`recurring_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_occurrences_scheduled_at` ON `recurring_occurrences` (`scheduled_at`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_occurrences_processed_at` ON `recurring_occurrences` (`processed_at`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_occurrences_account_id` ON `recurring_occurrences` (`account_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_occurrences_destination_account_id` ON `recurring_occurrences` (`destination_account_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_recurring_occurrences_transaction_id` ON `recurring_occurrences` (`transaction_id`)",
+            )
+            connection.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_recurring_occurrences_recurring_id_scheduled_at` ON `recurring_occurrences` (`recurring_id`, `scheduled_at`)",
+            )
+        }
+
         private val DATABASE_CALLBACK = object : Callback() {
             override suspend fun onCreate(connection: SQLiteConnection) {
                 seedDefaultCategories(connection)
@@ -525,6 +627,7 @@ abstract class ChremaDatabase : RoomDatabase() {
                     MIGRATION_8_9,
                     MIGRATION_9_10,
                     MIGRATION_10_11,
+                    MIGRATION_11_12,
                 )
                 .build()
     }

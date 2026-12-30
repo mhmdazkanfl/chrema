@@ -1091,20 +1091,14 @@
     <!-- Settlement Sheet -->
     <string name="debt_settlement_sheet_title_receivable">Record collection</string>
     <string name="debt_settlement_sheet_title_payable">Record repayment</string>
-    <string name="debt_settlement_sheet_subtitle_receivable">Log money received from %1$s toward %2$s.</string>
-    <string name="debt_settlement_sheet_subtitle_payable">Log money repaid to %1$s toward %2$s.</string>
     <string name="debt_settlement_amount_label">Amount</string>
     <string name="debt_settlement_amount_error">Enter an amount greater than zero</string>
     <string name="debt_settlement_preset_25">25%</string>
     <string name="debt_settlement_preset_50">50%</string>
     <string name="debt_settlement_preset_full">Settle in full</string>
-    <string name="debt_settlement_remaining_preview">Remaining after this entry: %1$s</string>
-    <string name="debt_settlement_fully_settled_preview">This settles the balance in full</string>
     <string name="debt_settlement_date_label">Date</string>
     <string name="debt_settlement_account_label_receivable">Deposit to account</string>
     <string name="debt_settlement_account_label_payable">Pay from account</string>
-    <string name="debt_settlement_account_supporting_receivable">Optional · Also records an income transaction and credits the selected account</string>
-    <string name="debt_settlement_account_supporting_payable">Optional · Also records an expense transaction and deducts from the selected account</string>
     <string name="debt_settlement_note_label">Note</string>
     <string name="debt_settlement_note_placeholder">e.g. Bank transfer or cash</string>
     <string name="debt_settlement_save_receivable">Save collection</string>
@@ -1125,15 +1119,12 @@
 
     <!-- Adjust / Add / Forgive Sheet -->
     <string name="debt_adjust_sheet_title">Update balance</string>
-    <string name="debt_adjust_sheet_subtitle">Add another amount, reconcile the balance, or forgive what remains for %1$s.</string>
     <string name="debt_adjust_mode_add">Add more</string>
     <string name="debt_adjust_mode_set">Set balance</string>
     <string name="debt_adjust_mode_forgive">Forgive</string>
     <string name="debt_adjust_amount_add_label">Additional amount</string>
     <string name="debt_adjust_amount_set_label">New remaining balance</string>
     <string name="debt_adjust_amount_error">Enter a valid amount</string>
-    <string name="debt_adjust_resulting_balance">Resulting balance: %1$s</string>
-    <string name="debt_adjust_forgive_description">Writes off the remaining %1$s without recording a cash transaction. You can undo this later by deleting the entry from history.</string>
     <string name="debt_adjust_date_label">Date</string>
     <string name="debt_adjust_note_label">Note</string>
     <string name="debt_adjust_note_placeholder">e.g. Added parking fee or waived remainder</string>
@@ -1154,4 +1145,295 @@
 
     <string name="debt_delete_dialog_title">Delete record?</string>
     <string name="debt_delete_dialog_message">This permanently deletes the record and its activity log. Your accounts and existing transactions will remain untouched.</string>
+
+    <!-- Recurring & Bills -->
+    <string name="recurring_title">Recurring &amp; Bills</string>
+    <string name="recurring_add_button">Add recurring</string>
+    <string name="recurring_toggle_values_show">Show amounts</string>
+    <string name="recurring_toggle_values_hide">Hide amounts</string>
+
+    <string name="recurring_kind_all">All</string>
+    <string name="recurring_kind_bill">Bills</string>
+    <string name="recurring_kind_subscription">Subscriptions</string>
+    <string name="recurring_kind_income">Income</string>
+    <string name="recurring_kind_transfer">Transfers</string>
+
+    <string name="recurring_kind_single_bill">Bill</string>
+    <string name="recurring_kind_single_subscription">Subscription</string>
+    <string name="recurring_kind_single_income">Income</string>
+    <string name="recurring_kind_single_transfer">Transfer</string>
+
+    <string name="recurring_status_active">Active</string>
+    <string name="recurring_status_paused">Paused</string>
+    <string name="recurring_status_completed">Completed</string>
+    <string name="recurring_status_all">All</string>
+
+    <string name="recurring_view_upcoming">Upcoming</string>
+    <string name="recurring_view_calendar">Calendar</string>
+
+    <string name="recurring_hero_monthly_outflow">Monthly bills &amp; subscriptions</string>
+    <string name="recurring_hero_yearly_rate">%1$s / yr</string>
+    <string name="recurring_hero_monthly_income_chip">+%1$s/mo income</string>
+    <string name="recurring_hero_tile_bills">Bills</string>
+    <string name="recurring_hero_tile_subscriptions">Subscriptions</string>
+    <string name="recurring_hero_tile_income">Income</string>
+    <string name="recurring_hero_tile_per_month">/mo</string>
+    <plurals name="recurring_hero_item_count">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <string name="recurring_hero_month_progress_title">This month\'s bills</string>
+    <string name="recurring_hero_month_progress_paid">%1$s paid</string>
+    <string name="recurring_hero_month_progress_remaining">%1$s left</string>
+    <string name="recurring_hero_month_all_paid">All settled for %1$s</string>
+    <string name="recurring_hero_net_commitment">Net recurring: %1$s/mo</string>
+
+    <plurals name="recurring_autopay_banner">
+        <item quantity="one">%1$d auto-pay item logged automatically</item>
+        <item quantity="other">%1$d auto-pay items logged automatically</item>
+    </plurals>
+    <string name="recurring_autopay_banner_dismiss">Dismiss</string>
+
+    <string name="recurring_spotlight_overdue_title">Needs attention</string>
+    <string name="recurring_spotlight_due_soon_title">Due soon</string>
+    <plurals name="recurring_spotlight_subtitle_overdue">
+        <item quantity="one">%1$d overdue · %2$s total</item>
+        <item quantity="other">%1$d overdue · %2$s total</item>
+    </plurals>
+    <plurals name="recurring_spotlight_subtitle_due_soon">
+        <item quantity="one">%1$d due within 7 days · %2$s</item>
+        <item quantity="other">%1$d due within 7 days · %2$s</item>
+    </plurals>
+
+    <string name="recurring_action_pay">Pay</string>
+    <string name="recurring_action_log">Log</string>
+    <string name="recurring_action_receive">Receive</string>
+    <string name="recurring_action_transfer">Transfer</string>
+    <string name="recurring_action_skip">Skip</string>
+    <string name="recurring_action_pause">Pause</string>
+    <string name="recurring_action_resume">Resume</string>
+
+    <string name="recurring_due_today">Due today</string>
+    <string name="recurring_due_tomorrow">Due tomorrow</string>
+    <plurals name="recurring_due_in_days">
+        <item quantity="one">Due in %1$d day</item>
+        <item quantity="other">Due in %1$d days</item>
+    </plurals>
+    <plurals name="recurring_overdue_days">
+        <item quantity="one">Overdue by %1$d day</item>
+        <item quantity="other">Overdue by %1$d days</item>
+    </plurals>
+    <string name="recurring_due_on_date">Due %1$s</string>
+
+    <string name="recurring_badge_autopay">Auto-pay</string>
+    <string name="recurring_badge_variable">Est.</string>
+    <string name="recurring_badge_paused">Paused</string>
+    <string name="recurring_badge_completed">Completed</string>
+
+    <string name="recurring_cadence_daily">Daily</string>
+    <string name="recurring_cadence_weekly">Weekly</string>
+    <string name="recurring_cadence_biweekly">Bi-weekly</string>
+    <string name="recurring_cadence_monthly">Monthly</string>
+    <string name="recurring_cadence_quarterly">Quarterly</string>
+    <string name="recurring_cadence_semiannual">Every 6 mo</string>
+    <string name="recurring_cadence_yearly">Yearly</string>
+    <plurals name="recurring_cadence_every_days">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <plurals name="recurring_cadence_every_weeks">
+        <item quantity="one">Every %1$d week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <plurals name="recurring_cadence_every_months">
+        <item quantity="one">Every %1$d month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="recurring_cadence_every_years">
+        <item quantity="one">Every %1$d year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
+
+    <string name="recurring_section_overdue">Overdue</string>
+    <string name="recurring_section_due_week">Due within 7 days</string>
+    <string name="recurring_section_this_month">Later this month</string>
+    <string name="recurring_section_upcoming">Upcoming</string>
+    <string name="recurring_section_paused">Paused</string>
+    <string name="recurring_section_completed">Completed</string>
+
+    <string name="recurring_sort_due">Next due</string>
+    <string name="recurring_sort_due_desc">Soonest due date first</string>
+    <string name="recurring_sort_amount">Amount</string>
+    <string name="recurring_sort_amount_desc">Largest monthly impact first</string>
+    <string name="recurring_sort_name">Name</string>
+    <string name="recurring_sort_name_desc">Alphabetical order</string>
+    <string name="recurring_sort_field_cd">Change recurring sort order</string>
+    <string name="recurring_sort_direction_cd">Reverse sort direction</string>
+
+    <string name="recurring_empty_title">No recurring bills yet</string>
+    <string name="recurring_empty_description">Track rent, utilities, subscriptions, and salary in one place so you always know what is due next.</string>
+    <string name="recurring_filtered_empty_title">No matching items</string>
+    <string name="recurring_filtered_empty_description">Try switching the type or status filter to see your other recurring schedules.</string>
+    <string name="recurring_clear_filters">Clear filters</string>
+
+    <!-- Recurring Calendar -->
+    <string name="recurring_calendar_prev_month">Previous month</string>
+    <string name="recurring_calendar_next_month">Next month</string>
+    <string name="recurring_calendar_current_month">This month</string>
+    <plurals name="recurring_calendar_month_items">
+        <item quantity="one">%1$d scheduled</item>
+        <item quantity="other">%1$d scheduled</item>
+    </plurals>
+    <string name="recurring_calendar_month_outflow">Outflow %1$s</string>
+    <string name="recurring_calendar_month_inflow">Inflow %1$s</string>
+    <string name="recurring_calendar_day_empty">Nothing scheduled for %1$s</string>
+    <string name="recurring_calendar_day_header">Scheduled on %1$s</string>
+    <plurals name="recurring_calendar_day_cd">
+        <item quantity="one">%1$s, %2$d scheduled item</item>
+        <item quantity="other">%1$s, %2$d scheduled items</item>
+    </plurals>
+
+    <!-- Record Occurrence Sheet -->
+    <string name="recurring_record_sheet_title_bill">Pay bill</string>
+    <string name="recurring_record_sheet_title_subscription">Log subscription</string>
+    <string name="recurring_record_sheet_title_income">Record income</string>
+    <string name="recurring_record_sheet_title_transfer">Log transfer</string>
+    <string name="recurring_record_sheet_cycle_label">Cycle due %1$s</string>
+    <string name="recurring_record_sheet_estimated_hint">Estimated %1$s · adjust if actual bill differs</string>
+    <string name="recurring_record_sheet_amount_label">Amount</string>
+    <string name="recurring_record_sheet_amount_error">Enter an amount greater than zero</string>
+    <string name="recurring_record_sheet_date_label">Payment date</string>
+    <string name="recurring_record_sheet_date_label_income">Received date</string>
+    <string name="recurring_record_sheet_date_label_transfer">Transfer date</string>
+    <string name="recurring_record_sheet_account_pay">Pay from account</string>
+    <string name="recurring_record_sheet_account_deposit">Deposit to account</string>
+    <string name="recurring_record_sheet_account_from">From account</string>
+    <string name="recurring_record_sheet_account_to">To account</string>
+    <string name="recurring_record_sheet_account_none">Track only (no account)</string>
+    <string name="recurring_record_sheet_account_linked_expense">Logs an expense transaction &amp; updates balance</string>
+    <string name="recurring_record_sheet_account_linked_income">Logs an income transaction &amp; credits account</string>
+    <string name="recurring_record_sheet_account_linked_transfer">Logs a transfer &amp; moves balance between accounts</string>
+    <string name="recurring_record_sheet_transfer_same_error">Choose two different accounts</string>
+    <string name="recurring_record_sheet_note_label">Note</string>
+    <string name="recurring_record_sheet_note_placeholder">Optional confirmation or reference</string>
+    <string name="recurring_record_sheet_confirm_bill">Mark as paid</string>
+    <string name="recurring_record_sheet_confirm_subscription">Log payment</string>
+    <string name="recurring_record_sheet_confirm_income">Record income</string>
+    <string name="recurring_record_sheet_confirm_transfer">Record transfer</string>
+    <string name="recurring_record_sheet_skip_cycle">Skip this cycle</string>
+
+    <!-- Recurring Detail -->
+    <string name="recurring_detail_title">Schedule details</string>
+    <string name="recurring_detail_edit">Edit recurring item</string>
+    <string name="recurring_detail_delete">Delete recurring item</string>
+    <string name="recurring_detail_not_found">Recurring schedule not found</string>
+    <string name="recurring_detail_normalized_rate">≈ %1$s/mo · %2$s/yr</string>
+    <string name="recurring_detail_yearly_rate">%1$s / year</string>
+    <plurals name="recurring_detail_cycles_progress">
+        <item quantity="one">%1$d of %2$d cycle completed</item>
+        <item quantity="other">%1$d of %2$d cycles completed</item>
+    </plurals>
+    <string name="recurring_detail_paused_banner">Schedule is paused. Resume anytime to continue tracking.</string>
+    <string name="recurring_detail_completed_banner">All scheduled cycles have finished.</string>
+    <string name="recurring_detail_upcoming_title">Upcoming schedule</string>
+    <string name="recurring_detail_details_title">Schedule setup</string>
+    <string name="recurring_detail_cadence_label">Repeats</string>
+    <string name="recurring_detail_category_label">Category</string>
+    <string name="recurring_detail_account_label">Account</string>
+    <string name="recurring_detail_accounts_transfer_value">%1$s → %2$s</string>
+    <string name="recurring_detail_start_date_label">Started</string>
+    <string name="recurring_detail_end_condition_label">Ends</string>
+    <string name="recurring_detail_end_never">Never</string>
+    <string name="recurring_detail_end_on_date">On %1$s</string>
+    <plurals name="recurring_detail_end_after_count">
+        <item quantity="one">After %1$d cycle</item>
+        <item quantity="other">After %1$d cycles</item>
+    </plurals>
+    <string name="recurring_detail_amount_mode_label">Amount type</string>
+    <string name="recurring_detail_amount_fixed">Fixed amount</string>
+    <string name="recurring_detail_amount_variable">Variable estimate</string>
+    <string name="recurring_detail_autopay_label">Auto-post when due</string>
+    <string name="recurring_detail_autopay_on">Automatically creates transactions on due dates</string>
+    <string name="recurring_detail_autopay_off">Manual confirmation required each cycle</string>
+    <string name="recurring_detail_autopay_unavailable_variable">Unavailable for variable-amount bills</string>
+    <string name="recurring_detail_autopay_unavailable_account">Link an account to enable auto-post</string>
+    <string name="recurring_detail_note_label">Notes</string>
+    <string name="recurring_detail_history_title">Payment history</string>
+    <string name="recurring_detail_history_empty">No cycles logged yet. Record your first payment or skip a cycle above.</string>
+    <string name="recurring_detail_stat_total">Total logged</string>
+    <string name="recurring_detail_stat_average">Average</string>
+    <string name="recurring_detail_stat_cycles">Logged</string>
+    <string name="recurring_detail_occurrence_paid">Paid</string>
+    <string name="recurring_detail_occurrence_received">Received</string>
+    <string name="recurring_detail_occurrence_transferred">Transferred</string>
+    <string name="recurring_detail_occurrence_autoposted">Auto-posted</string>
+    <string name="recurring_detail_occurrence_skipped">Skipped</string>
+    <string name="recurring_detail_occurrence_cycle">Cycle %1$s</string>
+    <string name="recurring_detail_occurrence_delete">Undo &amp; delete entry</string>
+    <string name="recurring_delete_dialog_title">Delete recurring schedule?</string>
+    <string name="recurring_delete_dialog_message">This removes the schedule and its cycle log. Transactions already posted to your accounts will stay intact.</string>
+
+    <!-- Add / Edit Recurring Form -->
+    <string name="recurring_form_add_title">New recurring</string>
+    <string name="recurring_form_edit_title">Edit recurring</string>
+    <string name="recurring_form_save_bill">Save bill</string>
+    <string name="recurring_form_save_subscription">Save subscription</string>
+    <string name="recurring_form_save_income">Save recurring income</string>
+    <string name="recurring_form_save_transfer">Save recurring transfer</string>
+    <string name="recurring_form_save_edit">Save changes</string>
+    <string name="recurring_form_clear_amount">Clear amount</string>
+    <string name="recurring_form_amount_error">Enter an amount greater than zero</string>
+    <string name="recurring_form_mode_fixed">Fixed</string>
+    <string name="recurring_form_mode_variable">Estimate</string>
+    <string name="recurring_form_variable_hint_short">Confirm actual bill each cycle</string>
+    <string name="recurring_form_rate_yearly">≈ %1$s / yr</string>
+    <string name="recurring_form_rate_monthly">≈ %1$s / mo</string>
+    <string name="recurring_form_title_label">Name</string>
+    <string name="recurring_form_title_error">Enter a name for this recurring item</string>
+    <string name="recurring_form_title_placeholder_bill">e.g. Apartment Rent, Electricity</string>
+    <string name="recurring_form_title_placeholder_subscription">e.g. Streaming, Cloud Storage, Gym</string>
+    <string name="recurring_form_title_placeholder_income">e.g. Monthly Salary, Retainer</string>
+    <string name="recurring_form_title_placeholder_transfer">e.g. Emergency Fund Auto-Save</string>
+    <string name="recurring_form_schedule_label">Repeats</string>
+    <string name="recurring_form_preset_daily">Daily</string>
+    <string name="recurring_form_preset_weekly">Weekly</string>
+    <string name="recurring_form_preset_monthly">Monthly</string>
+    <string name="recurring_form_preset_yearly">Yearly</string>
+    <string name="recurring_form_day_of_week_label">Due day</string>
+    <string name="recurring_form_weekly_summary">Repeats every %1$s</string>
+    <string name="recurring_form_due_day_monthly_label">Due day of month</string>
+    <string name="recurring_form_due_date_yearly_label">Annual due date</string>
+    <string name="recurring_form_next_due_label">Next due</string>
+    <string name="recurring_form_first_due_label">First due</string>
+    <string name="recurring_form_end_label">Ends</string>
+    <string name="recurring_form_end_never">Never</string>
+    <string name="recurring_form_end_date">End date</string>
+    <string name="recurring_form_end_count">Cycles</string>
+    <string name="recurring_form_end_date_select">Select end date</string>
+    <string name="recurring_form_end_count_label">Total cycles</string>
+    <string name="recurring_form_end_count_error">Enter at least 1 cycle</string>
+    <string name="recurring_form_pay_from_account">Pay from account</string>
+    <string name="recurring_form_deposit_account">Deposit to account</string>
+    <string name="recurring_form_account_none">Don’t link an account</string>
+    <string name="recurring_form_optional_supporting">Optional</string>
+    <string name="recurring_form_transfer_accounts_error">Select two different accounts or leave unlinked</string>
+    <string name="recurring_form_category_label">Category</string>
+    <string name="recurring_form_autopay_title">Auto-post when due</string>
+    <string name="recurring_form_autopay_subtitle_ready">Logs a transaction automatically on due dates</string>
+    <string name="recurring_form_autopay_subtitle_need_account">Link an account above to enable</string>
+    <string name="recurring_form_autopay_subtitle_variable">Switch to Fixed amount to enable</string>
+    <string name="recurring_form_note_label">Notes</string>
+    <string name="recurring_form_note_placeholder">Billing reference, account number, or reminder</string>
+    <string name="recurring_sheet_monthly_day_title">Monthly due day</string>
+    <string name="recurring_sheet_monthly_day_subtitle">Choose which day of each month this item falls due.</string>
+    <string name="recurring_sheet_yearly_date_title">Annual due date</string>
+    <string name="recurring_sheet_yearly_date_subtitle">Choose the month and day this item repeats each year.</string>
+    <string name="recurring_sheet_next_due_prefix">Next due %1$s</string>
+    <string name="recurring_sheet_end_title">End schedule</string>
+    <string name="recurring_sheet_end_subtitle">Optionally stop repeating after a date or cycle count</string>
+
+    <!-- Home & Transaction Detail Integrations -->
+    <string name="home_upcoming_bills_title">Upcoming bills</string>
+    <string name="transaction_detail_make_recurring">Make recurring</string>
+    <string name="transaction_detail_make_recurring_subtitle">Track this on a repeating schedule</string>
 </resources>

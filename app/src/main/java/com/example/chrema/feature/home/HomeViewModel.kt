@@ -10,6 +10,8 @@ import com.example.chrema.data.local.entity.AssetCategory
 import com.example.chrema.data.local.entity.DebtDirection
 import com.example.chrema.data.local.entity.DebtStatus
 import com.example.chrema.data.local.entity.LiabilityCategory
+import com.example.chrema.data.local.entity.RecurringKind
+import com.example.chrema.data.local.entity.RecurringStatus
 import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.data.repository.AccountsOverview
@@ -19,11 +21,13 @@ import com.example.chrema.data.repository.AssetsRepository
 import com.example.chrema.data.repository.DebtsRepository
 import com.example.chrema.data.repository.LiabilitiesRepository
 import com.example.chrema.data.repository.Liability
+import com.example.chrema.data.repository.RecurringRepository
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
 import com.example.chrema.data.repository.dueDate
 import com.example.chrema.data.repository.localDate
+import com.example.chrema.data.repository.nextDueDate
 import com.example.chrema.ui.PeriodDateFilter
 import com.example.chrema.ui.matches
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -43,6 +48,7 @@ import java.time.temporal.ChronoUnit
 private const val MAX_HOME_ASSET_ROWS = 3
 private const val MAX_HOME_LIABILITY_ROWS = 3
 private const val MAX_HOME_DEBT_ROWS = 3
+private const val MAX_HOME_RECURRING_ROWS = 3
 
 @Immutable
 sealed interface HomeAccountEntry {
@@ -96,6 +102,17 @@ data class HomeDebtEntry(
 )
 
 @Immutable
+data class HomeRecurringEntry(
+    val id: Long,
+    val kind: RecurringKind,
+    val title: String,
+    val amount: BigDecimal,
+    val nextDueDate: LocalDate,
+    val daysUntilDue: Long,
+    val autoPay: Boolean,
+)
+
+@Immutable
 data class HomeUiState(
     val isLoading: Boolean = true,
     val userName: String = "",
@@ -116,6 +133,8 @@ data class HomeUiState(
     val totalLiabilityCount: Int = 0,
     val debtEntries: List<HomeDebtEntry> = emptyList(),
     val totalDebtCount: Int = 0,
+    val recurringEntries: List<HomeRecurringEntry> = emptyList(),
+    val totalRecurringCount: Int = 0,
     val todayTransactions: List<TransactionRecord> = emptyList(),
     val totalTransactionCount: Int = 0,
 ) {
@@ -130,6 +149,9 @@ data class HomeUiState(
 
     val hasDebtsReceivables: Boolean
         get() = totalDebtCount > 0
+
+    val hasRecurringBills: Boolean
+        get() = totalRecurringCount > 0
 }
 
 private data class HomeBaseSnapshot(
@@ -152,7 +174,14 @@ class HomeViewModel(
     assetsRepository: AssetsRepository,
     liabilitiesRepository: LiabilitiesRepository,
     debtsRepository: DebtsRepository,
+    private val recurringRepository: RecurringRepository,
 ) : ViewModel() {
+
+    init {
+        viewModelScope.launch {
+            recurringRepository.processDueAutoPay()
+        }
+    }
 
     private val isBalanceVisible = MutableStateFlow(true)
     private val selectedNetWorthRange = MutableStateFlow(NetWorthRange.ONE_MONTH)
@@ -161,6 +190,9 @@ class HomeViewModel(
     )
 
     private val transactionsFlow = transactionsRepository.observeTransactions()
+
+    private val recurringSummaryFlow = recurringRepository.observeRecurringRules()
+        .flowOn(Dispatchers.Default)
 
     private val baseSnapshotFlow = combine(
         accountsRepository.observeAccountsOverview(),
@@ -262,11 +294,33 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         preparedNetWorthFlow,
         cashFlowSummaryFlow,
+        recurringSummaryFlow,
         isBalanceVisible,
-    ) { netWorthTriple, cashFlowSummary, balanceVisible ->
+    ) { netWorthTriple, cashFlowSummary, recurringRules, balanceVisible ->
         val base = netWorthTriple.first
         val netWorthRange = netWorthTriple.second
         val netWorthSeries = netWorthTriple.third
+        val today = LocalDate.now()
+        val zoneId = ZoneId.systemDefault()
+        val activeRecurring = recurringRules.filter { it.status == RecurringStatus.ACTIVE }
+        val topRecurring = activeRecurring
+            .map { rule ->
+                val dueDate = rule.nextDueDate(zoneId)
+                HomeRecurringEntry(
+                    id = rule.id,
+                    kind = rule.kind,
+                    title = rule.title,
+                    amount = rule.amount,
+                    nextDueDate = dueDate,
+                    daysUntilDue = ChronoUnit.DAYS.between(today, dueDate),
+                    autoPay = rule.autoPay,
+                )
+            }
+            .sortedWith(
+                compareBy<HomeRecurringEntry> { it.daysUntilDue }
+                    .thenByDescending { it.amount },
+            )
+            .take(MAX_HOME_RECURRING_ROWS)
         HomeUiState(
             isLoading = false,
             isBalanceVisible = balanceVisible,
@@ -281,6 +335,8 @@ class HomeViewModel(
             totalLiabilityCount = base.totalLiabilityCount,
             debtEntries = base.debtEntries,
             totalDebtCount = base.totalDebtCount,
+            recurringEntries = topRecurring,
+            totalRecurringCount = activeRecurring.size,
             todayTransactions = base.todayTransactions,
             totalTransactionCount = base.totalTransactionCount,
         )
@@ -310,6 +366,7 @@ class HomeViewModel(
                 assetsRepository = container.assetsRepository,
                 liabilitiesRepository = container.liabilitiesRepository,
                 debtsRepository = container.debtsRepository,
+                recurringRepository = container.recurringRepository,
             )
         }
     }

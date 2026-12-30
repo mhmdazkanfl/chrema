@@ -16,7 +16,9 @@ import com.example.chrema.data.repository.OfflineAssetsRepository
 import com.example.chrema.data.repository.OfflineBudgetsRepository
 import com.example.chrema.data.repository.OfflineDebtsRepository
 import com.example.chrema.data.repository.OfflineLiabilitiesRepository
+import com.example.chrema.data.repository.OfflineRecurringRepository
 import com.example.chrema.data.repository.OfflineTransactionsRepository
+import com.example.chrema.data.repository.RecurringRepository
 import com.example.chrema.data.repository.TransactionsRepository
 
 const val SHARING_STOP_TIMEOUT_MILLIS = 5_000L
@@ -28,6 +30,7 @@ interface AppContainer {
     val assetsRepository: AssetsRepository
     val liabilitiesRepository: LiabilitiesRepository
     val debtsRepository: DebtsRepository
+    val recurringRepository: RecurringRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -71,6 +74,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val debtsRepository: DebtsRepository by lazy {
         OfflineDebtsRepository(
             debtDao = database.debtDao(),
+            transactionsRepository = transactionsRepository,
+        )
+    }
+
+    override val recurringRepository: RecurringRepository by lazy {
+        OfflineRecurringRepository(
+            recurringDao = database.recurringDao(),
             transactionsRepository = transactionsRepository,
         )
     }

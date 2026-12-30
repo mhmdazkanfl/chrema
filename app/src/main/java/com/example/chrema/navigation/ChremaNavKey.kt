@@ -107,6 +107,18 @@ data object InvestmentsNavKey : NavKey
 data object RecurringBillsNavKey : NavKey
 
 @Serializable
+data class RecurringDetailNavKey(val recurringId: Long) : NavKey
+
+@Serializable
+data class AddRecurringNavKey(
+    val initialKind: String? = null,
+    val fromTransactionId: Long? = null,
+) : NavKey
+
+@Serializable
+data class EditRecurringNavKey(val recurringId: Long) : NavKey
+
+@Serializable
 data object ReportsAnalyticsNavKey : NavKey
 
 @Serializable

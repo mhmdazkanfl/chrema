@@ -10,14 +10,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.chrema.R
@@ -39,6 +43,7 @@ fun TransactionDetailScreen(
     onNavigateBack: () -> Unit,
     onEditTransaction: () -> Unit,
     onDuplicateTransaction: () -> Unit,
+    onMakeRecurring: () -> Unit,
     onAccountClick: (Long) -> Unit,
     onOpenDeleteDialog: () -> Unit,
     onDismissDeleteDialog: () -> Unit,
@@ -113,6 +118,43 @@ fun TransactionDetailScreen(
                         onAccountClick = onAccountClick,
                         modifier = Modifier.fillMaxWidth(),
                     )
+
+                    SegmentedListItem(
+                        onClick = onMakeRecurring,
+                        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ),
+                        contentPadding = spacing.listItemContentPadding,
+                        leadingContent = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_autorenew),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        supportingContent = {
+                            Text(
+                                text = stringResource(R.string.transaction_detail_make_recurring_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingContent = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_chevron_right),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.transaction_detail_make_recurring),
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
@@ -158,6 +200,7 @@ private fun TransactionDetailScreenPreview() {
                 onNavigateBack = {},
                 onEditTransaction = {},
                 onDuplicateTransaction = {},
+                onMakeRecurring = {},
                 onAccountClick = {},
                 onOpenDeleteDialog = {},
                 onDismissDeleteDialog = {},

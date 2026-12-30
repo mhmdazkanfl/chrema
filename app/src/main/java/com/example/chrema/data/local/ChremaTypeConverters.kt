@@ -11,6 +11,10 @@ import com.example.chrema.data.local.entity.DebtStatus
 import com.example.chrema.data.local.entity.LiabilityCategory
 import com.example.chrema.data.local.entity.LiabilityEntryType
 import com.example.chrema.data.local.entity.LiabilityType
+import com.example.chrema.data.local.entity.RecurringFrequencyUnit
+import com.example.chrema.data.local.entity.RecurringKind
+import com.example.chrema.data.local.entity.RecurringOccurrenceAction
+import com.example.chrema.data.local.entity.RecurringStatus
 import com.example.chrema.data.repository.TransactionType
 import java.math.BigDecimal
 
@@ -96,4 +100,33 @@ class ChremaTypeConverters {
     @ColumnTypeConverter
     fun toDebtEntryType(value: String): DebtEntryType =
         runCatching { DebtEntryType.valueOf(value) }.getOrDefault(DebtEntryType.ADJUSTMENT)
+
+    @ColumnTypeConverter
+    fun fromRecurringKind(value: RecurringKind): String = value.name
+
+    @ColumnTypeConverter
+    fun toRecurringKind(value: String): RecurringKind =
+        runCatching { RecurringKind.valueOf(value) }.getOrDefault(RecurringKind.BILL)
+
+    @ColumnTypeConverter
+    fun fromRecurringFrequencyUnit(value: RecurringFrequencyUnit): String = value.name
+
+    @ColumnTypeConverter
+    fun toRecurringFrequencyUnit(value: String): RecurringFrequencyUnit =
+        runCatching { RecurringFrequencyUnit.valueOf(value) }.getOrDefault(RecurringFrequencyUnit.MONTH)
+
+    @ColumnTypeConverter
+    fun fromRecurringStatus(value: RecurringStatus): String = value.name
+
+    @ColumnTypeConverter
+    fun toRecurringStatus(value: String): RecurringStatus =
+        runCatching { RecurringStatus.valueOf(value) }.getOrDefault(RecurringStatus.ACTIVE)
+
+    @ColumnTypeConverter
+    fun fromRecurringOccurrenceAction(value: RecurringOccurrenceAction): String = value.name
+
+    @ColumnTypeConverter
+    fun toRecurringOccurrenceAction(value: String): RecurringOccurrenceAction =
+        runCatching { RecurringOccurrenceAction.valueOf(value) }
+            .getOrDefault(RecurringOccurrenceAction.PAID)
 }

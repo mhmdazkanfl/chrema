@@ -134,6 +134,7 @@ fun EntryProviderScope<NavKey>.transactionDetailEntry(
     onNavigateBack: () -> Unit,
     onEditTransaction: (Long) -> Unit,
     onDuplicateTransaction: (Long) -> Unit,
+    onMakeRecurring: (Long) -> Unit,
     onAccountClick: (Long) -> Unit,
 ) {
     entry<TransactionDetailNavKey> { (transactionId) ->
@@ -154,6 +155,7 @@ fun EntryProviderScope<NavKey>.transactionDetailEntry(
             onNavigateBack = onNavigateBack,
             onEditTransaction = { onEditTransaction(transactionId) },
             onDuplicateTransaction = { onDuplicateTransaction(transactionId) },
+            onMakeRecurring = { onMakeRecurring(transactionId) },
             onAccountClick = onAccountClick,
             onOpenDeleteDialog = detailViewModel::onOpenDeleteDialog,
             onDismissDeleteDialog = detailViewModel::onDismissDeleteDialog,

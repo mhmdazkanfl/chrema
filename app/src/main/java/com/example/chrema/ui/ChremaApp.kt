@@ -55,6 +55,10 @@ import com.example.chrema.feature.liabilities.addLiabilityEntry
 import com.example.chrema.feature.liabilities.editLiabilityEntry
 import com.example.chrema.feature.liabilities.liabilitiesEntry
 import com.example.chrema.feature.liabilities.liabilityDetailEntry
+import com.example.chrema.feature.recurring.addRecurringEntry
+import com.example.chrema.feature.recurring.editRecurringEntry
+import com.example.chrema.feature.recurring.recurringBillsEntry
+import com.example.chrema.feature.recurring.recurringDetailEntry
 import com.example.chrema.feature.transactions.addTransactionEntry
 import com.example.chrema.feature.transactions.editTransactionEntry
 import com.example.chrema.feature.transactions.manageCategoriesEntry
@@ -67,6 +71,7 @@ import com.example.chrema.navigation.AddAssetNavKey
 import com.example.chrema.navigation.AddBudgetNavKey
 import com.example.chrema.navigation.AddDebtNavKey
 import com.example.chrema.navigation.AddLiabilityNavKey
+import com.example.chrema.navigation.AddRecurringNavKey
 import com.example.chrema.navigation.AddTransactionNavKey
 import com.example.chrema.navigation.AssetDetailNavKey
 import com.example.chrema.navigation.AssetsNavKey
@@ -78,6 +83,7 @@ import com.example.chrema.navigation.EditAssetNavKey
 import com.example.chrema.navigation.EditBudgetNavKey
 import com.example.chrema.navigation.EditDebtNavKey
 import com.example.chrema.navigation.EditLiabilityNavKey
+import com.example.chrema.navigation.EditRecurringNavKey
 import com.example.chrema.navigation.EditTransactionNavKey
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.InvestmentsNavKey
@@ -87,6 +93,7 @@ import com.example.chrema.navigation.ManageAccountGroupsNavKey
 import com.example.chrema.navigation.ManageCategoriesNavKey
 import com.example.chrema.navigation.Navigator
 import com.example.chrema.navigation.RecurringBillsNavKey
+import com.example.chrema.navigation.RecurringDetailNavKey
 import com.example.chrema.navigation.ReportsAnalyticsNavKey
 import com.example.chrema.navigation.SettingsNavKey
 import com.example.chrema.navigation.TOP_LEVEL_NAV_KEYS
@@ -162,6 +169,14 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                     isMenuExpanded = false
                     navigator.navigate(DebtDetailNavKey(debtId))
                 },
+                onNavigateToRecurringBills = {
+                    isMenuExpanded = false
+                    navigator.navigate(RecurringBillsNavKey)
+                },
+                onRecurringClick = { recurringId ->
+                    isMenuExpanded = false
+                    navigator.navigate(RecurringDetailNavKey(recurringId))
+                },
                 onNavigateToTransactions = {
                     isMenuExpanded = false
                     navigator.navigate(TransactionsNavKey)
@@ -210,6 +225,11 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 onDuplicateTransaction = { transactionId ->
                     navigator.navigate(
                         AddTransactionNavKey(duplicateFromTransactionId = transactionId),
+                    )
+                },
+                onMakeRecurring = { transactionId ->
+                    navigator.navigate(
+                        AddRecurringNavKey(fromTransactionId = transactionId),
                     )
                 },
                 onAccountClick = { accountId ->
@@ -342,10 +362,27 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 titleRes = R.string.nav_investments,
                 iconRes = R.drawable.ic_investments,
             )
-            placeholderEntry<RecurringBillsNavKey>(
-                titleRes = R.string.nav_recurring_bills,
-                iconRes = R.drawable.ic_recurring_bills_outlined,
+            recurringBillsEntry(
+                onAddRecurring = {
+                    isMenuExpanded = false
+                    navigator.navigate(AddRecurringNavKey())
+                },
+                onRecurringClick = { recurringId ->
+                    isMenuExpanded = false
+                    navigator.navigate(RecurringDetailNavKey(recurringId))
+                },
             )
+            recurringDetailEntry(
+                onNavigateBack = navigator::goBack,
+                onEditRecurring = { recurringId ->
+                    navigator.navigate(EditRecurringNavKey(recurringId))
+                },
+                onOpenTransaction = { transactionId ->
+                    navigator.navigate(TransactionDetailNavKey(transactionId))
+                },
+            )
+            addRecurringEntry(onNavigateBack = navigator::goBack)
+            editRecurringEntry(onNavigateBack = navigator::goBack)
             placeholderEntry<ReportsAnalyticsNavKey>(
                 titleRes = R.string.nav_reports_analytics,
                 iconRes = R.drawable.ic_reports_analytics_outlined,
