@@ -37,11 +37,13 @@ import com.example.chrema.core.format.formatAprPercent
 import com.example.chrema.core.format.formatCurrency
 import com.example.chrema.core.format.formatSignedCurrency
 import com.example.chrema.data.local.entity.AssetCategory
+import com.example.chrema.data.local.entity.DebtDirection
 import com.example.chrema.data.local.entity.LiabilityCategory
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
 import java.util.Locale
+import kotlin.math.abs
 
 @Composable
 internal fun SensitiveAmountText(
@@ -389,6 +391,92 @@ internal fun HomeLiabilityEntryRow(
     ) {
         Text(
             text = entry.name,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun HomeDebtEntryRow(
+    entry: HomeDebtEntry,
+    shapes: ListItemShapes,
+    isBalanceVisible: Boolean,
+    locale: Locale,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val extended = ChremaThemeDefaults.extendedColors
+    val isReceivable = entry.direction == DebtDirection.RECEIVABLE
+    val signedAmount = if (isReceivable) entry.remainingAmount else entry.remainingAmount.negate()
+    val formattedAmount = remember(signedAmount, locale) {
+        formatSignedCurrency(amount = signedAmount, locale = locale)
+    }
+    val dueText = entry.daysUntilDue?.let { days ->
+        when {
+            days < 0L -> {
+                val overdueDays = abs(days).toInt().coerceAtLeast(1)
+                pluralStringResource(R.plurals.debts_overdue_days, overdueDays, overdueDays)
+            }
+            days == 0L -> stringResource(R.string.debts_due_today)
+            days == 1L -> stringResource(R.string.debts_due_tomorrow)
+            days <= 7L -> pluralStringResource(R.plurals.debts_due_in_days, days.toInt(), days.toInt())
+            else -> null
+        }
+    }
+    val subtitle = buildString {
+        append(entry.counterpartyName)
+        if (dueText != null) {
+            append(" · ")
+            append(dueText)
+        }
+        if (!entry.includeInNetWorth) {
+            append(" · ")
+            append(stringResource(R.string.debts_badge_excluded))
+        }
+    }
+    val subtitleColor = when {
+        (entry.daysUntilDue != null) && (entry.daysUntilDue < 0L) -> MaterialTheme.colorScheme.error
+        (entry.daysUntilDue != null) && (entry.daysUntilDue <= 7L) -> extended.warning
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
+        supportingContent = {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = subtitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            SensitiveAmountText(
+                isVisible = isBalanceVisible,
+                formattedAmount = formattedAmount,
+                style = MaterialTheme.typography.titleSmallEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (isReceivable) extended.income else extended.expense,
+                label = "homeDebtBalanceVisibility",
+            )
+        },
+    ) {
+        Text(
+            text = entry.title,
             style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,

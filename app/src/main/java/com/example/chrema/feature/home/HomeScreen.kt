@@ -48,6 +48,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
     onAssetClick: (Long) -> Unit,
     onNavigateToLiabilities: () -> Unit,
     onLiabilityClick: (Long) -> Unit,
+    onNavigateToDebtsReceivables: () -> Unit,
+    onDebtClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -68,6 +70,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
             onAssetClick = onAssetClick,
             onNavigateToLiabilities = onNavigateToLiabilities,
             onLiabilityClick = onLiabilityClick,
+            onNavigateToDebtsReceivables = onNavigateToDebtsReceivables,
+            onDebtClick = onDebtClick,
             onNavigateToTransactions = onNavigateToTransactions,
             onTransactionClick = onTransactionClick,
             onAddTransaction = onAddTransaction,
@@ -89,6 +93,8 @@ fun HomeScreen(
     onAssetClick: (Long) -> Unit,
     onNavigateToLiabilities: () -> Unit,
     onLiabilityClick: (Long) -> Unit,
+    onNavigateToDebtsReceivables: () -> Unit,
+    onDebtClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -105,7 +111,8 @@ fun HomeScreen(
                 userName = uiState.userName,
                 isBalanceVisible = uiState.isBalanceVisible,
                 isScrolled = isScrolled,
-                showBalanceToggle = uiState.hasAccounts || uiState.hasAssets || uiState.hasLiabilities,
+                showBalanceToggle = uiState.hasAccounts || uiState.hasAssets ||
+                    uiState.hasLiabilities || uiState.hasDebtsReceivables,
                 onToggleBalanceVisibility = onToggleBalanceVisibility,
             )
 
@@ -123,6 +130,7 @@ fun HomeScreen(
                 val accountsTitle = stringResource(R.string.home_accounts_title)
                 val assetsTitle = stringResource(R.string.home_assets_title)
                 val liabilitiesTitle = stringResource(R.string.home_liabilities_title)
+                val debtsTitle = stringResource(R.string.home_debts_title)
                 val todayTxTitle = stringResource(R.string.home_today_transactions_title)
 
                 LazyColumn(
@@ -311,6 +319,53 @@ fun HomeScreen(
                                         start = spacing.screenHorizontal,
                                         end = spacing.screenHorizontal,
                                         bottom = if (index == uiState.liabilityEntries.lastIndex) {
+                                            spacing.sectionGap
+                                        } else {
+                                            ListItemDefaults.SegmentedGap
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+
+                    if (uiState.debtEntries.isNotEmpty()) {
+                        item(key = "home_debts_header", contentType = "section_header") {
+                            HomeSectionHeader(
+                                title = debtsTitle,
+                                actionLabel = seeAllLabel,
+                                actionContentDescription = "$seeAllLabel $debtsTitle",
+                                onActionClick = onNavigateToDebtsReceivables,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.sectionHeaderActionEnd,
+                                        top = spacing.xs,
+                                        bottom = spacing.sectionHeaderGap,
+                                    ),
+                            )
+                        }
+
+                        itemsIndexed(
+                            items = uiState.debtEntries,
+                            key = { _, debt -> "home_debt_${debt.id}" },
+                            contentType = { _, _ -> "debt_entry" },
+                        ) { index, debt ->
+                            HomeDebtEntryRow(
+                                entry = debt,
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = uiState.debtEntries.size,
+                                ),
+                                isBalanceVisible = uiState.isBalanceVisible,
+                                locale = locale,
+                                onClick = { onDebtClick(debt.id) },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.screenHorizontal,
+                                        bottom = if (index == uiState.debtEntries.lastIndex) {
                                             spacing.sectionGap
                                         } else {
                                             ListItemDefaults.SegmentedGap

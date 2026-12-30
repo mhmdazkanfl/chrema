@@ -4,6 +4,10 @@ import androidx.room3.ColumnTypeConverter
 import com.example.chrema.data.local.entity.AssetCategory
 import com.example.chrema.data.local.entity.AssetLiquidity
 import com.example.chrema.data.local.entity.BudgetPeriod
+import com.example.chrema.data.local.entity.DebtCategory
+import com.example.chrema.data.local.entity.DebtDirection
+import com.example.chrema.data.local.entity.DebtEntryType
+import com.example.chrema.data.local.entity.DebtStatus
 import com.example.chrema.data.local.entity.LiabilityCategory
 import com.example.chrema.data.local.entity.LiabilityEntryType
 import com.example.chrema.data.local.entity.LiabilityType
@@ -64,4 +68,32 @@ class ChremaTypeConverters {
     @ColumnTypeConverter
     fun toLiabilityEntryType(value: String): LiabilityEntryType =
         runCatching { LiabilityEntryType.valueOf(value) }.getOrDefault(LiabilityEntryType.ADJUSTMENT)
+
+    @ColumnTypeConverter
+    fun fromDebtDirection(value: DebtDirection): String = value.name
+
+    @ColumnTypeConverter
+    fun toDebtDirection(value: String): DebtDirection =
+        runCatching { DebtDirection.valueOf(value) }.getOrDefault(DebtDirection.RECEIVABLE)
+
+    @ColumnTypeConverter
+    fun fromDebtCategory(value: DebtCategory): String = value.name
+
+    @ColumnTypeConverter
+    fun toDebtCategory(value: String): DebtCategory =
+        runCatching { DebtCategory.valueOf(value) }.getOrDefault(DebtCategory.OTHER)
+
+    @ColumnTypeConverter
+    fun fromDebtStatus(value: DebtStatus): String = value.name
+
+    @ColumnTypeConverter
+    fun toDebtStatus(value: String): DebtStatus =
+        runCatching { DebtStatus.valueOf(value) }.getOrDefault(DebtStatus.OPEN)
+
+    @ColumnTypeConverter
+    fun fromDebtEntryType(value: DebtEntryType): String = value.name
+
+    @ColumnTypeConverter
+    fun toDebtEntryType(value: String): DebtEntryType =
+        runCatching { DebtEntryType.valueOf(value) }.getOrDefault(DebtEntryType.ADJUSTMENT)
 }

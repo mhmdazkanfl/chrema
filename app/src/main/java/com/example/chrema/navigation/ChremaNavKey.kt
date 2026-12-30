@@ -89,6 +89,18 @@ data class LiabilityDetailNavKey(val liabilityId: Long) : NavKey
 data object DebtsReceivablesNavKey : NavKey
 
 @Serializable
+data class AddDebtNavKey(
+    val initialDirection: String? = null,
+    val initialCounterparty: String? = null,
+) : NavKey
+
+@Serializable
+data class EditDebtNavKey(val debtId: Long) : NavKey
+
+@Serializable
+data class DebtDetailNavKey(val debtId: Long) : NavKey
+
+@Serializable
 data object InvestmentsNavKey : NavKey
 
 @Serializable

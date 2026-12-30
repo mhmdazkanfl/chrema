@@ -905,4 +905,228 @@
     <string name="liability_adjust_save">Save update</string>
     <string name="liability_delete_dialog_title">Delete liability?</string>
     <string name="liability_delete_dialog_message">This permanently deletes the liability and its payment log. Your accounts and existing transactions will remain untouched.</string>
+
+    <!-- Debts & Receivables -->
+    <string name="debts_title">Debts &amp; Receivables</string>
+    <string name="debts_add_button">Add record</string>
+    <string name="debts_empty_title">No debts or receivables yet</string>
+    <string name="debts_empty_subtitle">Track money you lent to others or borrowed from friends, family, and clients with partial repayments and due dates.</string>
+    <string name="debts_empty_cta">Add debt or receivable</string>
+    <string name="debts_hero_net_position_label">Net position</string>
+    <string name="debts_hero_net_lender_hint">Others owe you more overall</string>
+    <string name="debts_hero_net_borrower_hint">You owe more overall</string>
+    <string name="debts_hero_net_even_hint">All squared up</string>
+    <string name="debts_hero_receivable_label">Owed to you</string>
+    <string name="debts_hero_payable_label">You owe</string>
+    <string name="debts_hero_settlement_progress_label">%1$s settled</string>
+    <string name="debts_hero_settlement_progress_amount">%1$s recorded</string>
+    <plurals name="debts_hero_open_count">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d open</item>
+    </plurals>
+    <plurals name="debts_hero_overdue_badge">
+        <item quantity="one">%d overdue</item>
+        <item quantity="other">%d overdue</item>
+    </plurals>
+    <plurals name="debts_hero_net_worth_excluded">
+        <item quantity="one">%1$d excluded from net worth · %2$s net impact</item>
+        <item quantity="other">%1$d excluded from net worth · %2$s net impact</item>
+    </plurals>
+    <plurals name="debts_attention_overdue_summary">
+        <item quantity="one">%1$d overdue · %2$s past due</item>
+        <item quantity="other">%1$d overdue · %2$s past due</item>
+    </plurals>
+    <string name="debts_attention_next_due_label">Next due</string>
+    <string name="debts_attention_next_due_value">%1$s · %2$s</string>
+    <string name="debts_people_title">People</string>
+    <string name="debts_people_subtitle">Tap a person to filter</string>
+    <string name="debts_people_subtitle_filtered">Filtered · tap again to reset</string>
+    <string name="debts_people_clear">Clear</string>
+    <string name="debts_people_owes_you">Owes you</string>
+    <string name="debts_people_you_owe">You owe</string>
+    <string name="debts_people_even">Even</string>
+    <string name="debts_people_both_sides">%1$s owed · %2$s you owe</string>
+    <plurals name="debts_people_show_all">
+        <item quantity="one">Show %d person</item>
+        <item quantity="other">Show all %d people</item>
+    </plurals>
+    <string name="debts_people_show_less">Show fewer</string>
+    <plurals name="debts_people_item_count">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d open</item>
+    </plurals>
+    <string name="debts_direction_all">All</string>
+    <string name="debts_direction_receivable">Owed to me</string>
+    <string name="debts_direction_payable">I owe</string>
+    <string name="debts_status_open">Open</string>
+    <string name="debts_status_overdue">Overdue</string>
+    <string name="debts_status_settled">Settled</string>
+    <string name="debts_status_all">All</string>
+    <string name="debts_list_section_title">Records</string>
+    <string name="debts_list_filtered_empty_title">No matching records</string>
+    <string name="debts_list_filtered_empty_subtitle">Clear active filters to view all your debts and receivables.</string>
+    <string name="debts_clear_filters">Clear filters</string>
+    <string name="debts_badge_settled">Settled</string>
+    <string name="debts_badge_forgiven">Forgiven</string>
+    <string name="debts_badge_excluded">Excluded</string>
+    <string name="debts_due_today">Due today</string>
+    <string name="debts_due_tomorrow">Due tomorrow</string>
+    <plurals name="debts_due_in_days">
+        <item quantity="one">Due in %d day</item>
+        <item quantity="other">Due in %d days</item>
+    </plurals>
+    <plurals name="debts_overdue_days">
+        <item quantity="one">Overdue %d day</item>
+        <item quantity="other">Overdue %d days</item>
+    </plurals>
+    <string name="debts_progress_short">%1$s settled</string>
+    <string name="debts_category_shared_expense">Shared Expense</string>
+    <string name="debts_category_personal_loan">Personal Loan</string>
+    <string name="debts_category_family_friend">Family &amp; Friends</string>
+    <string name="debts_category_work_reimbursement">Reimbursement</string>
+    <string name="debts_category_rent_deposit">Rent &amp; Deposit</string>
+    <string name="debts_category_business">Business</string>
+    <string name="debts_category_other">Other</string>
+    <string name="debts_sort_due_date">Due date</string>
+    <string name="debts_sort_due_date_desc">Overdue and soonest due first</string>
+    <string name="debts_sort_amount">Amount</string>
+    <string name="debts_sort_amount_desc">Sort by remaining balance</string>
+    <string name="debts_sort_counterparty">Person</string>
+    <string name="debts_sort_counterparty_desc">Sort alphabetically by person</string>
+    <string name="debts_sort_progress">Progress</string>
+    <string name="debts_sort_progress_desc">Sort by settlement progress</string>
+    <string name="debts_sort_recent">Recent</string>
+    <string name="debts_sort_recent_desc">Sort by most recently updated</string>
+    <string name="debts_sort_field_description">Sort debts and receivables by %1$s</string>
+    <string name="debts_sort_order_due_asc">Sorted overdue and soonest due first</string>
+    <string name="debts_sort_order_due_desc">Sorted latest due date first</string>
+    <string name="debts_sort_order_amount_desc">Sorted highest remaining balance first</string>
+    <string name="debts_sort_order_amount_asc">Sorted lowest remaining balance first</string>
+    <string name="debts_sort_order_person_asc">Sorted A to Z by person</string>
+    <string name="debts_sort_order_person_desc">Sorted Z to A by person</string>
+    <string name="debts_sort_order_progress_desc">Sorted closest to settled first</string>
+    <string name="debts_sort_order_progress_asc">Sorted least settled first</string>
+    <string name="debts_sort_order_recent_desc">Sorted newest first</string>
+    <string name="debts_sort_order_recent_asc">Sorted oldest first</string>
+
+    <!-- Home Debts & Receivables section -->
+    <string name="home_debts_title">Debts &amp; Receivables</string>
+
+    <!-- Add / Edit Debt or Receivable -->
+    <string name="add_debt_title">Add debt or receivable</string>
+    <string name="edit_debt_title">Edit record</string>
+    <string name="debt_form_counterparty_label">Person or counterparty</string>
+    <string name="debt_form_counterparty_placeholder">e.g. Alex Rivera, Mom, Design Client</string>
+    <string name="debt_form_counterparty_error_blank">Enter who this is with</string>
+    <string name="debt_form_counterparty_clear">Clear person</string>
+    <string name="debt_form_counterparty_suggestions">Show recent people</string>
+    <string name="debt_form_title_label">Description</string>
+    <string name="debt_form_title_placeholder_receivable">e.g. Dinner split, Concert tickets</string>
+    <string name="debt_form_title_placeholder_payable">e.g. Hotel split, Rent bridge</string>
+    <string name="debt_form_title_error_blank">Enter a short description</string>
+    <string name="debt_form_amount_label">Amount</string>
+    <string name="debt_form_remaining_amount_label">Remaining balance</string>
+    <string name="debt_form_amount_error_invalid">Enter an amount greater than zero</string>
+    <string name="debt_form_remaining_error_invalid">Enter a valid non-negative balance</string>
+    <string name="debt_form_category_label">Category</string>
+    <string name="debt_form_occurred_date_label">Date</string>
+    <string name="debt_form_optional_supporting">Optional</string>
+    <string name="debt_form_due_date_label">Due date</string>
+    <string name="debt_form_due_date_none">No due date</string>
+    <string name="debt_form_due_preset_clear">Clear</string>
+    <string name="debt_form_account_label">Link to account</string>
+    <string name="debt_form_account_none">Don\u2019t link an account</string>
+    <string name="debt_form_account_supporting_receivable">Optional · Creates an expense transaction to reflect lending from the selected account</string>
+    <string name="debt_form_account_supporting_payable">Optional · Creates an income transaction to reflect borrowing into the selected account</string>
+    <string name="debt_form_include_net_worth_title">Include in net worth</string>
+    <string name="debt_form_include_net_worth_receivable_desc">Adds remaining receivable balance to your net worth</string>
+    <string name="debt_form_include_net_worth_payable_desc">Subtracts remaining payable balance from your net worth</string>
+    <string name="debt_form_note_label">Notes</string>
+    <string name="debt_form_note_placeholder">e.g. Agreed to settle after payday</string>
+    <string name="debt_form_save_receivable">Save receivable</string>
+    <string name="debt_form_save_payable">Save debt</string>
+    <string name="debt_form_save_changes">Save changes</string>
+
+    <!-- Debt Detail -->
+    <string name="debt_detail_title">Record details</string>
+    <string name="debt_detail_edit">Edit record</string>
+    <string name="debt_detail_delete">Delete record</string>
+    <string name="debt_detail_remaining_receivable">Remaining owed to you</string>
+    <string name="debt_detail_remaining_payable">Remaining you owe</string>
+    <string name="debt_detail_of_original">of %1$s total</string>
+    <string name="debt_detail_collected_progress">%1$s collected · %2$s received</string>
+    <string name="debt_detail_repaid_progress">%1$s repaid · %2$s paid</string>
+    <string name="debt_detail_forgiven_banner">Remaining balance forgiven on %1$s</string>
+    <string name="debt_detail_settled_banner">Fully settled on %1$s</string>
+    <string name="debt_detail_action_collect">Record collection</string>
+    <string name="debt_detail_action_repay">Record repayment</string>
+    <string name="debt_detail_action_adjust">Add / adjust</string>
+    <string name="debt_detail_peer_title">More with %1$s</string>
+    <plurals name="debt_detail_peer_summary">
+        <item quantity="one">%1$d other open record · Net %2$s</item>
+        <item quantity="other">%1$d other open records · Net %2$s</item>
+    </plurals>
+    <string name="debt_detail_peer_new_action">Add another</string>
+    <string name="debt_detail_details_title">Details</string>
+    <string name="debt_detail_counterparty_label">Person</string>
+    <string name="debt_detail_category_label">Category</string>
+    <string name="debt_detail_original_amount_label">Total principal</string>
+    <string name="debt_detail_settled_amount_label">Settled so far</string>
+    <string name="debt_detail_occurred_label">Created on</string>
+    <string name="debt_detail_due_label">Due date</string>
+    <string name="debt_detail_note_label">Notes</string>
+    <string name="debt_detail_not_set">Not set</string>
+    <string name="debt_detail_history_title">Activity &amp; settlements</string>
+    <string name="debt_detail_history_initial_receivable">Lent opening amount</string>
+    <string name="debt_detail_history_initial_payable">Borrowed opening amount</string>
+    <string name="debt_detail_history_settlement_receivable">Collection received</string>
+    <string name="debt_detail_history_settlement_payable">Repayment made</string>
+    <string name="debt_detail_history_addition_receivable">Lent additional amount</string>
+    <string name="debt_detail_history_addition_payable">Borrowed additional amount</string>
+    <string name="debt_detail_history_forgiven">Remaining forgiven</string>
+    <string name="debt_detail_history_adjustment">Balance adjusted</string>
+    <string name="debt_detail_history_balance_after">Bal. %1$s</string>
+    <string name="debt_detail_history_delete">Delete activity entry</string>
+
+    <!-- Settlement Sheet -->
+    <string name="debt_settlement_sheet_title_receivable">Record collection</string>
+    <string name="debt_settlement_sheet_title_payable">Record repayment</string>
+    <string name="debt_settlement_sheet_subtitle_receivable">Log money received from %1$s toward %2$s.</string>
+    <string name="debt_settlement_sheet_subtitle_payable">Log money repaid to %1$s toward %2$s.</string>
+    <string name="debt_settlement_amount_label">Amount</string>
+    <string name="debt_settlement_amount_error">Enter an amount greater than zero</string>
+    <string name="debt_settlement_preset_25">25%</string>
+    <string name="debt_settlement_preset_50">50%</string>
+    <string name="debt_settlement_preset_full">Settle in full</string>
+    <string name="debt_settlement_remaining_preview">Remaining after this entry: %1$s</string>
+    <string name="debt_settlement_fully_settled_preview">This settles the balance in full</string>
+    <string name="debt_settlement_date_label">Date</string>
+    <string name="debt_settlement_account_label_receivable">Deposit to account</string>
+    <string name="debt_settlement_account_label_payable">Pay from account</string>
+    <string name="debt_settlement_account_supporting_receivable">Optional · Also records an income transaction and credits the selected account</string>
+    <string name="debt_settlement_account_supporting_payable">Optional · Also records an expense transaction and deducts from the selected account</string>
+    <string name="debt_settlement_note_label">Note</string>
+    <string name="debt_settlement_note_placeholder">e.g. Bank transfer or cash</string>
+    <string name="debt_settlement_save_receivable">Save collection</string>
+    <string name="debt_settlement_save_payable">Save repayment</string>
+
+    <!-- Adjust / Add / Forgive Sheet -->
+    <string name="debt_adjust_sheet_title">Update balance</string>
+    <string name="debt_adjust_sheet_subtitle">Add another amount, reconcile the balance, or forgive what remains for %1$s.</string>
+    <string name="debt_adjust_mode_add">Add more</string>
+    <string name="debt_adjust_mode_set">Set balance</string>
+    <string name="debt_adjust_mode_forgive">Forgive</string>
+    <string name="debt_adjust_amount_add_label">Additional amount</string>
+    <string name="debt_adjust_amount_set_label">New remaining balance</string>
+    <string name="debt_adjust_amount_error">Enter a valid amount</string>
+    <string name="debt_adjust_resulting_balance">Resulting balance: %1$s</string>
+    <string name="debt_adjust_forgive_description">Writes off the remaining %1$s without recording a cash transaction. You can undo this later by deleting the entry from history.</string>
+    <string name="debt_adjust_date_label">Date</string>
+    <string name="debt_adjust_note_label">Note</string>
+    <string name="debt_adjust_note_placeholder">e.g. Added parking fee or waived remainder</string>
+    <string name="debt_adjust_save">Save update</string>
+    <string name="debt_adjust_save_forgive">Forgive remainder</string>
+
+    <string name="debt_delete_dialog_title">Delete record?</string>
+    <string name="debt_delete_dialog_message">This permanently deletes the record and its activity log. Your accounts and existing transactions will remain untouched.</string>
 </resources>

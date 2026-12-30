@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.chrema.SHARING_STOP_TIMEOUT_MILLIS
 import com.example.chrema.chremaViewModelFactory
 import com.example.chrema.data.local.entity.AssetCategory
+import com.example.chrema.data.local.entity.DebtDirection
+import com.example.chrema.data.local.entity.DebtStatus
 import com.example.chrema.data.local.entity.LiabilityCategory
 import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.AccountGroup
@@ -14,11 +16,13 @@ import com.example.chrema.data.repository.AccountsOverview
 import com.example.chrema.data.repository.AccountsRepository
 import com.example.chrema.data.repository.Asset
 import com.example.chrema.data.repository.AssetsRepository
+import com.example.chrema.data.repository.DebtsRepository
 import com.example.chrema.data.repository.LiabilitiesRepository
 import com.example.chrema.data.repository.Liability
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
+import com.example.chrema.data.repository.dueDate
 import com.example.chrema.data.repository.localDate
 import com.example.chrema.ui.PeriodDateFilter
 import com.example.chrema.ui.matches
@@ -34,9 +38,11 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 private const val MAX_HOME_ASSET_ROWS = 3
 private const val MAX_HOME_LIABILITY_ROWS = 3
+private const val MAX_HOME_DEBT_ROWS = 3
 
 @Immutable
 sealed interface HomeAccountEntry {
@@ -79,6 +85,17 @@ data class HomeLiabilityEntry(
 )
 
 @Immutable
+data class HomeDebtEntry(
+    val id: Long,
+    val direction: DebtDirection,
+    val counterpartyName: String,
+    val title: String,
+    val remainingAmount: BigDecimal,
+    val daysUntilDue: Long?,
+    val includeInNetWorth: Boolean,
+)
+
+@Immutable
 data class HomeUiState(
     val isLoading: Boolean = true,
     val userName: String = "",
@@ -97,6 +114,8 @@ data class HomeUiState(
     val totalAssetCount: Int = 0,
     val liabilityEntries: List<HomeLiabilityEntry> = emptyList(),
     val totalLiabilityCount: Int = 0,
+    val debtEntries: List<HomeDebtEntry> = emptyList(),
+    val totalDebtCount: Int = 0,
     val todayTransactions: List<TransactionRecord> = emptyList(),
     val totalTransactionCount: Int = 0,
 ) {
@@ -108,6 +127,9 @@ data class HomeUiState(
 
     val hasLiabilities: Boolean
         get() = totalLiabilityCount > 0
+
+    val hasDebtsReceivables: Boolean
+        get() = totalDebtCount > 0
 }
 
 private data class HomeBaseSnapshot(
@@ -117,6 +139,8 @@ private data class HomeBaseSnapshot(
     val totalAssetCount: Int,
     val liabilityEntries: List<HomeLiabilityEntry>,
     val totalLiabilityCount: Int,
+    val debtEntries: List<HomeDebtEntry>,
+    val totalDebtCount: Int,
     val todayTransactions: List<TransactionRecord>,
     val totalTransactionCount: Int,
     val rawNetWorthHistory: List<NetWorthPoint>,
@@ -127,6 +151,7 @@ class HomeViewModel(
     transactionsRepository: TransactionsRepository,
     assetsRepository: AssetsRepository,
     liabilitiesRepository: LiabilitiesRepository,
+    debtsRepository: DebtsRepository,
 ) : ViewModel() {
 
     private val isBalanceVisible = MutableStateFlow(true)
@@ -142,7 +167,8 @@ class HomeViewModel(
         transactionsFlow,
         assetsRepository.observeAssets(),
         liabilitiesRepository.observeLiabilities(),
-    ) { overview, transactions, assets, liabilities ->
+        debtsRepository.observeDebts(),
+    ) { overview, transactions, assets, liabilities, debts ->
         val today = LocalDate.now()
         val zoneId = ZoneId.systemDefault()
         val allAccounts = overview.allAccounts()
@@ -172,6 +198,25 @@ class HomeViewModel(
                     includeInNetWorth = liability.includeInNetWorth,
                 )
             }
+        val openDebts = debts.filter { (it.status == DebtStatus.OPEN) && (it.remainingAmount > BigDecimal.ZERO) }
+        val topDebts = openDebts
+            .map { debt ->
+                val daysUntilDue = debt.dueDate(zoneId)?.let { ChronoUnit.DAYS.between(today, it) }
+                HomeDebtEntry(
+                    id = debt.id,
+                    direction = debt.direction,
+                    counterpartyName = debt.counterpartyName,
+                    title = debt.title,
+                    remainingAmount = debt.remainingAmount,
+                    daysUntilDue = daysUntilDue,
+                    includeInNetWorth = debt.includeInNetWorth,
+                )
+            }
+            .sortedWith(
+                compareBy<HomeDebtEntry> { it.daysUntilDue ?: Long.MAX_VALUE }
+                    .thenByDescending { it.remainingAmount },
+            )
+            .take(MAX_HOME_DEBT_ROWS)
         HomeBaseSnapshot(
             accountEntries = overview.toHomeAccountEntries(),
             totalAccountCount = allAccounts.size,
@@ -179,6 +224,8 @@ class HomeViewModel(
             totalAssetCount = assets.size,
             liabilityEntries = topLiabilities,
             totalLiabilityCount = liabilities.size,
+            debtEntries = topDebts,
+            totalDebtCount = debts.size,
             todayTransactions = transactions.filter { tx -> tx.localDate(zoneId) == today },
             totalTransactionCount = transactions.size,
             rawNetWorthHistory = buildNetWorthHistory(
@@ -186,6 +233,7 @@ class HomeViewModel(
                 transactions = transactions,
                 includedAssets = assets,
                 includedLiabilities = liabilities,
+                includedDebts = debts,
                 today = today,
                 zoneId = zoneId,
             ),
@@ -231,6 +279,8 @@ class HomeViewModel(
             totalAssetCount = base.totalAssetCount,
             liabilityEntries = base.liabilityEntries,
             totalLiabilityCount = base.totalLiabilityCount,
+            debtEntries = base.debtEntries,
+            totalDebtCount = base.totalDebtCount,
             todayTransactions = base.todayTransactions,
             totalTransactionCount = base.totalTransactionCount,
         )
@@ -259,6 +309,7 @@ class HomeViewModel(
                 transactionsRepository = container.transactionsRepository,
                 assetsRepository = container.assetsRepository,
                 liabilitiesRepository = container.liabilitiesRepository,
+                debtsRepository = container.debtsRepository,
             )
         }
     }

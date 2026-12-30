@@ -9,10 +9,12 @@ import com.example.chrema.data.local.ChremaDatabase
 import com.example.chrema.data.repository.AccountsRepository
 import com.example.chrema.data.repository.AssetsRepository
 import com.example.chrema.data.repository.BudgetsRepository
+import com.example.chrema.data.repository.DebtsRepository
 import com.example.chrema.data.repository.LiabilitiesRepository
 import com.example.chrema.data.repository.OfflineAccountsRepository
 import com.example.chrema.data.repository.OfflineAssetsRepository
 import com.example.chrema.data.repository.OfflineBudgetsRepository
+import com.example.chrema.data.repository.OfflineDebtsRepository
 import com.example.chrema.data.repository.OfflineLiabilitiesRepository
 import com.example.chrema.data.repository.OfflineTransactionsRepository
 import com.example.chrema.data.repository.TransactionsRepository
@@ -25,6 +27,7 @@ interface AppContainer {
     val budgetsRepository: BudgetsRepository
     val assetsRepository: AssetsRepository
     val liabilitiesRepository: LiabilitiesRepository
+    val debtsRepository: DebtsRepository
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -61,6 +64,13 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val liabilitiesRepository: LiabilitiesRepository by lazy {
         OfflineLiabilitiesRepository(
             liabilityDao = database.liabilityDao(),
+            transactionsRepository = transactionsRepository,
+        )
+    }
+
+    override val debtsRepository: DebtsRepository by lazy {
+        OfflineDebtsRepository(
+            debtDao = database.debtDao(),
             transactionsRepository = transactionsRepository,
         )
     }

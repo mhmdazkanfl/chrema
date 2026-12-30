@@ -13,6 +13,7 @@ import com.example.chrema.data.local.dao.AccountDao
 import com.example.chrema.data.local.dao.AccountGroupDao
 import com.example.chrema.data.local.dao.AssetDao
 import com.example.chrema.data.local.dao.BudgetDao
+import com.example.chrema.data.local.dao.DebtDao
 import com.example.chrema.data.local.dao.LiabilityDao
 import com.example.chrema.data.local.dao.TransactionCategoryDao
 import com.example.chrema.data.local.dao.TransactionDao
@@ -22,6 +23,8 @@ import com.example.chrema.data.local.entity.AssetEntity
 import com.example.chrema.data.local.entity.AssetValuationEntity
 import com.example.chrema.data.local.entity.BudgetCategoryCrossRef
 import com.example.chrema.data.local.entity.BudgetEntity
+import com.example.chrema.data.local.entity.DebtEntryEntity
+import com.example.chrema.data.local.entity.DebtRecordEntity
 import com.example.chrema.data.local.entity.LiabilityEntity
 import com.example.chrema.data.local.entity.LiabilityEntryEntity
 import com.example.chrema.data.local.entity.TransactionCategoryEntity
@@ -39,8 +42,10 @@ import com.example.chrema.data.local.entity.TransactionEntity
         AssetValuationEntity::class,
         LiabilityEntity::class,
         LiabilityEntryEntity::class,
+        DebtRecordEntity::class,
+        DebtEntryEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 @ColumnTypeConverters(ChremaTypeConverters::class)
@@ -52,6 +57,7 @@ abstract class ChremaDatabase : RoomDatabase() {
     abstract fun budgetDao(): BudgetDao
     abstract fun assetDao(): AssetDao
     abstract fun liabilityDao(): LiabilityDao
+    abstract fun debtDao(): DebtDao
 
     companion object {
         private const val DATABASE_NAME = "chrema.db"
@@ -425,6 +431,76 @@ abstract class ChremaDatabase : RoomDatabase() {
             )
         }
 
+        private val MIGRATION_10_11: Migration = Migration(startVersion = 10, endVersion = 11) { connection ->
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `debt_records` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `direction` TEXT NOT NULL,
+                    `counterparty_name` TEXT NOT NULL COLLATE NOCASE,
+                    `title` TEXT NOT NULL COLLATE NOCASE,
+                    `category` TEXT NOT NULL,
+                    `original_amount` TEXT NOT NULL,
+                    `remaining_amount` TEXT NOT NULL,
+                    `status` TEXT NOT NULL,
+                    `occurred_at` INTEGER NOT NULL,
+                    `due_at` INTEGER,
+                    `include_in_net_worth` INTEGER NOT NULL,
+                    `note` TEXT NOT NULL,
+                    `settled_at` INTEGER,
+                    `updated_at` INTEGER NOT NULL,
+                    `created_at` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_records_direction` ON `debt_records` (`direction`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_records_counterparty_name` ON `debt_records` (`counterparty_name`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_records_status` ON `debt_records` (`status`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_records_due_at` ON `debt_records` (`due_at`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_records_created_at` ON `debt_records` (`created_at`)",
+            )
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `debt_entries` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `debt_id` INTEGER NOT NULL,
+                    `entry_type` TEXT NOT NULL,
+                    `amount` TEXT NOT NULL,
+                    `balance_after` TEXT NOT NULL,
+                    `recorded_at` INTEGER NOT NULL,
+                    `account_id` INTEGER,
+                    `transaction_id` INTEGER,
+                    `note` TEXT NOT NULL,
+                    `created_at` INTEGER NOT NULL,
+                    FOREIGN KEY(`debt_id`) REFERENCES `debt_records`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(`account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                    FOREIGN KEY(`transaction_id`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_entries_debt_id` ON `debt_entries` (`debt_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_entries_recorded_at` ON `debt_entries` (`recorded_at`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_entries_account_id` ON `debt_entries` (`account_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_debt_entries_transaction_id` ON `debt_entries` (`transaction_id`)",
+            )
+        }
+
         private val DATABASE_CALLBACK = object : Callback() {
             override suspend fun onCreate(connection: SQLiteConnection) {
                 seedDefaultCategories(connection)
@@ -448,6 +524,7 @@ abstract class ChremaDatabase : RoomDatabase() {
                     MIGRATION_7_8,
                     MIGRATION_8_9,
                     MIGRATION_9_10,
+                    MIGRATION_10_11,
                 )
                 .build()
     }

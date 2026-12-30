@@ -3,8 +3,10 @@
 - Android personal finance app (`com.example.chrema`) for tracking expenses, income, budgets, and accounts.
 - `minSdk = 35`, `compileSdk = 37`, `targetSdk = 37`, Jetpack Navigation 3, Room 3, Jetpack Compose.
 
+## Design Guidelines (Default, Flexible)
+- **Material 3 Expressive design & components**: Follow the Material 3 Expressive design guidelines as the default to keep the UI consistent across the app, and prioritize expressive Material 3 component variants over baseline counterparts (falling back to baseline only when an expressive variant is unavailable or genuinely unsuitable for the UX). These guidelines are **not strictly enforced**—when building custom UI/UX with Material 3 Expressive as the foundation, it is okay to intentionally drift from the guidelines to adjust for specific UX needs.
+
 ## Non-Negotiable Rules
-- **Material 3 Expressive components**: Prioritize expressive Material 3 variants over baseline counterparts; use baseline components only when an expressive variant is unavailable or genuinely unsuitable for the UX.
 - **Material 3 Expressive motion**: Apply fluid, interruptible expressive motion to every app transition and UI/state change (Nav3 screen transitions, tab/period/filter switches, expand/collapse, visibility toggles, list updates via `animateItem`, and state/color/progress/shape changes) rather than abrupt snaps—except during direct 1:1 gesture tracking (e.g., chart scrubbing) or live text input. Always drive animations with `MaterialTheme.motionScheme` (`MotionScheme.expressive()`) springs instead of hardcoded `tween` durations:
   - Use **spatial specs** (`fast`/`default`/`slowSpatialSpec()`) for position, size, scale, and shape changes; use **effects specs** (`fast`/`default`/`slowEffectsSpec()`) for opacity and color changes (no overshoot).
   - Match speed to element scale (`fast` for micro-interactions/controls, `default` for cards/sections/sheets, `slow` for hero or full-screen transitions) and defer animated transforms/alpha to `Modifier.graphicsLayer { ... }` to keep frames smooth.

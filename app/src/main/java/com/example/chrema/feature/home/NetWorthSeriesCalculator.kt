@@ -4,13 +4,16 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.example.chrema.R
 import com.example.chrema.core.format.formatDateSkeleton
+import com.example.chrema.data.local.entity.DebtDirection
 import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.Asset
+import com.example.chrema.data.repository.DebtRecord
 import com.example.chrema.data.repository.Liability
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.acquiredDate
 import com.example.chrema.data.repository.localDate
+import com.example.chrema.data.repository.occurredDate
 import com.example.chrema.data.repository.startedDate
 import com.example.chrema.ui.chart.ChartAxisTick
 import com.example.chrema.ui.chart.selectUniformAxisIndices
@@ -143,12 +146,16 @@ internal fun buildNetWorthHistory(
     transactions: List<TransactionRecord>,
     includedAssets: List<Asset> = emptyList(),
     includedLiabilities: List<Liability> = emptyList(),
+    includedDebts: List<DebtRecord> = emptyList(),
     today: LocalDate,
     zoneId: ZoneId = ZoneId.systemDefault(),
 ): List<NetWorthPoint> {
     val activeAssets = includedAssets.filter { it.includeInNetWorth }
     val activeLiabilities = includedLiabilities.filter { it.includeInNetWorth }
-    if (accounts.isEmpty() && transactions.isEmpty() && activeAssets.isEmpty() && activeLiabilities.isEmpty()) {
+    val activeDebts = includedDebts.filter { it.includeInNetWorth }
+    if (accounts.isEmpty() && transactions.isEmpty() && activeAssets.isEmpty() &&
+        activeLiabilities.isEmpty() && activeDebts.isEmpty()
+    ) {
         return emptyList()
     }
 
@@ -159,7 +166,7 @@ internal fun buildNetWorthHistory(
         zoneId = zoneId,
     )
 
-    if (activeAssets.isEmpty() && activeLiabilities.isEmpty()) {
+    if (activeAssets.isEmpty() && activeLiabilities.isEmpty() && activeDebts.isEmpty()) {
         return accountPoints
     }
 
@@ -173,7 +180,12 @@ internal fun buildNetWorthHistory(
         today = today,
         zoneId = zoneId,
     )
-    if (assetTimelines.isEmpty() && liabilityTimelines.isEmpty()) {
+    val debtTimelines = buildDebtTimelines(
+        debts = activeDebts,
+        today = today,
+        zoneId = zoneId,
+    )
+    if (assetTimelines.isEmpty() && liabilityTimelines.isEmpty() && debtTimelines.isEmpty()) {
         return accountPoints
     }
 
@@ -190,6 +202,9 @@ internal fun buildNetWorthHistory(
     liabilityTimelines.forEach { timeline ->
         timeline.dates.forEach { dateSet.add(it) }
     }
+    debtTimelines.forEach { timeline ->
+        timeline.dates.forEach { dateSet.add(it) }
+    }
     dateSet.add(today)
 
     val earliestDate = dateSet.minOrNull() ?: today
@@ -203,6 +218,12 @@ internal fun buildNetWorthHistory(
         val firstLiabilityDate = timeline.dates.first()
         if (firstLiabilityDate.isAfter(earliestDate)) {
             dateSet.add(firstLiabilityDate.minusDays(1))
+        }
+    }
+    debtTimelines.forEach { timeline ->
+        val firstDebtDate = timeline.dates.first()
+        if (firstDebtDate.isAfter(earliestDate)) {
+            dateSet.add(firstDebtDate.minusDays(1))
         }
     }
 
@@ -222,9 +243,16 @@ internal fun buildNetWorthHistory(
         for (i in liabilityTimelines.indices) {
             liabilitiesTotal = liabilitiesTotal.add(liabilityTimelines[i].valueAt(date))
         }
+        var debtsNetTotal = BigDecimal.ZERO
+        for (i in debtTimelines.indices) {
+            debtsNetTotal = debtsNetTotal.add(debtTimelines[i].valueAt(date))
+        }
         NetWorthPoint(
             date = date,
-            amount = lastKnownAccountBalance.add(assetsTotal).subtract(liabilitiesTotal),
+            amount = lastKnownAccountBalance
+                .add(assetsTotal)
+                .add(debtsNetTotal)
+                .subtract(liabilitiesTotal),
         )
     }
 }
@@ -338,6 +366,39 @@ private fun buildLiabilityTimelines(
         val started = liability.startedDate(zoneId)
         if (!started.isAfter(today)) {
             byDate[started] = liability.currentBalance.coerceAtLeast(BigDecimal.ZERO)
+        }
+    }
+    if (byDate.isEmpty()) {
+        null
+    } else {
+        val sortedEntries = byDate.entries.sortedBy { it.key }
+        BalanceTimelineSeries(
+            dates = sortedEntries.map { it.key },
+            values = sortedEntries.map { it.value },
+        )
+    }
+}
+
+private fun buildDebtTimelines(
+    debts: List<DebtRecord>,
+    today: LocalDate,
+    zoneId: ZoneId,
+): List<BalanceTimelineSeries> = debts.mapNotNull { debt ->
+    val isReceivable = debt.direction == DebtDirection.RECEIVABLE
+    val byDate = LinkedHashMap<LocalDate, BigDecimal>()
+    for (i in debt.entries.indices) {
+        val entry = debt.entries[i]
+        val date = entry.localDate(zoneId)
+        if (!date.isAfter(today)) {
+            val amount = entry.balanceAfter.coerceAtLeast(BigDecimal.ZERO)
+            byDate[date] = if (isReceivable) amount else amount.negate()
+        }
+    }
+    if (byDate.isEmpty()) {
+        val occurred = debt.occurredDate(zoneId)
+        if (!occurred.isAfter(today)) {
+            val amount = debt.remainingAmount.coerceAtLeast(BigDecimal.ZERO)
+            byDate[occurred] = if (isReceivable) amount else amount.negate()
         }
     }
     if (byDate.isEmpty()) {
