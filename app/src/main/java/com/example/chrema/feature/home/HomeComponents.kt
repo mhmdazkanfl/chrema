@@ -33,8 +33,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.chrema.R
+import com.example.chrema.core.format.formatAprPercent
 import com.example.chrema.core.format.formatCurrency
+import com.example.chrema.core.format.formatSignedCurrency
 import com.example.chrema.data.local.entity.AssetCategory
+import com.example.chrema.data.local.entity.LiabilityCategory
 import com.example.chrema.ui.ChremaTopAppBar
 import com.example.chrema.ui.theme.ChremaThemeDefaults
 import java.math.BigDecimal
@@ -296,6 +299,91 @@ internal fun HomeAssetEntryRow(
                 ),
                 color = MaterialTheme.colorScheme.onSurface,
                 label = "homeAssetValueVisibility",
+            )
+        },
+    ) {
+        Text(
+            text = entry.name,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+internal fun HomeLiabilityEntryRow(
+    entry: HomeLiabilityEntry,
+    shapes: ListItemShapes,
+    isBalanceVisible: Boolean,
+    locale: Locale,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val extended = ChremaThemeDefaults.extendedColors
+    val formattedBalance = remember(entry.currentBalance, locale) {
+        formatSignedCurrency(amount = entry.currentBalance.negate(), locale = locale)
+    }
+    val formattedApr = remember(entry.interestRateApr, locale) {
+        entry.interestRateApr
+            ?.takeIf { it > BigDecimal.ZERO }
+            ?.let { formatAprPercent(it, locale) }
+    }
+    val categoryLabel = stringResource(
+        when (entry.category) {
+            LiabilityCategory.MORTGAGE -> R.string.liabilities_category_mortgage
+            LiabilityCategory.AUTO_LOAN -> R.string.liabilities_category_auto_loan
+            LiabilityCategory.CREDIT_CARD -> R.string.liabilities_category_credit_card
+            LiabilityCategory.STUDENT_LOAN -> R.string.liabilities_category_student_loan
+            LiabilityCategory.PERSONAL_LOAN -> R.string.liabilities_category_personal_loan
+            LiabilityCategory.BNPL -> R.string.liabilities_category_bnpl
+            LiabilityCategory.BUSINESS_LOAN -> R.string.liabilities_category_business_loan
+            LiabilityCategory.TAX -> R.string.liabilities_category_tax
+            LiabilityCategory.OTHER -> R.string.liabilities_category_other
+        },
+    )
+    val subtitle = buildString {
+        append(categoryLabel)
+        if (formattedApr != null) {
+            append(" · ")
+            append(stringResource(R.string.liabilities_apr_badge, formattedApr))
+        }
+        if (!entry.includeInNetWorth) {
+            append(" · ")
+            append(stringResource(R.string.liabilities_excluded_badge))
+        }
+    }
+
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
+        contentPadding = ChremaThemeDefaults.spacing.listItemContentPadding,
+        supportingContent = {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        trailingContent = {
+            SensitiveAmountText(
+                isVisible = isBalanceVisible,
+                formattedAmount = formattedBalance,
+                style = MaterialTheme.typography.titleSmallEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                color = extended.expense,
+                label = "homeLiabilityBalanceVisibility",
             )
         },
     ) {

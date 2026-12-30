@@ -77,6 +77,15 @@ data class AssetDetailNavKey(val assetId: Long) : NavKey
 data object LiabilitiesNavKey : NavKey
 
 @Serializable
+data object AddLiabilityNavKey : NavKey
+
+@Serializable
+data class EditLiabilityNavKey(val liabilityId: Long) : NavKey
+
+@Serializable
+data class LiabilityDetailNavKey(val liabilityId: Long) : NavKey
+
+@Serializable
 data object DebtsReceivablesNavKey : NavKey
 
 @Serializable

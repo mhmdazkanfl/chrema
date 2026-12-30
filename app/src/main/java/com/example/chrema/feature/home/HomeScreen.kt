@@ -46,6 +46,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
     onAddAccount: () -> Unit,
     onNavigateToAssets: () -> Unit,
     onAssetClick: (Long) -> Unit,
+    onNavigateToLiabilities: () -> Unit,
+    onLiabilityClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -64,6 +66,8 @@ fun EntryProviderScope<NavKey>.homeEntry(
             onAddAccount = onAddAccount,
             onNavigateToAssets = onNavigateToAssets,
             onAssetClick = onAssetClick,
+            onNavigateToLiabilities = onNavigateToLiabilities,
+            onLiabilityClick = onLiabilityClick,
             onNavigateToTransactions = onNavigateToTransactions,
             onTransactionClick = onTransactionClick,
             onAddTransaction = onAddTransaction,
@@ -83,6 +87,8 @@ fun HomeScreen(
     onAddAccount: () -> Unit,
     onNavigateToAssets: () -> Unit,
     onAssetClick: (Long) -> Unit,
+    onNavigateToLiabilities: () -> Unit,
+    onLiabilityClick: (Long) -> Unit,
     onNavigateToTransactions: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAddTransaction: () -> Unit,
@@ -99,7 +105,7 @@ fun HomeScreen(
                 userName = uiState.userName,
                 isBalanceVisible = uiState.isBalanceVisible,
                 isScrolled = isScrolled,
-                showBalanceToggle = uiState.hasAccounts || uiState.hasAssets,
+                showBalanceToggle = uiState.hasAccounts || uiState.hasAssets || uiState.hasLiabilities,
                 onToggleBalanceVisibility = onToggleBalanceVisibility,
             )
 
@@ -116,6 +122,7 @@ fun HomeScreen(
                 val seeAllLabel = stringResource(R.string.home_see_all)
                 val accountsTitle = stringResource(R.string.home_accounts_title)
                 val assetsTitle = stringResource(R.string.home_assets_title)
+                val liabilitiesTitle = stringResource(R.string.home_liabilities_title)
                 val todayTxTitle = stringResource(R.string.home_today_transactions_title)
 
                 LazyColumn(
@@ -257,6 +264,53 @@ fun HomeScreen(
                                         start = spacing.screenHorizontal,
                                         end = spacing.screenHorizontal,
                                         bottom = if (index == uiState.assetEntries.lastIndex) {
+                                            spacing.sectionGap
+                                        } else {
+                                            ListItemDefaults.SegmentedGap
+                                        },
+                                    ),
+                            )
+                        }
+                    }
+
+                    if (uiState.liabilityEntries.isNotEmpty()) {
+                        item(key = "home_liabilities_header", contentType = "section_header") {
+                            HomeSectionHeader(
+                                title = liabilitiesTitle,
+                                actionLabel = seeAllLabel,
+                                actionContentDescription = "$seeAllLabel $liabilitiesTitle",
+                                onActionClick = onNavigateToLiabilities,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.sectionHeaderActionEnd,
+                                        top = spacing.xs,
+                                        bottom = spacing.sectionHeaderGap,
+                                    ),
+                            )
+                        }
+
+                        itemsIndexed(
+                            items = uiState.liabilityEntries,
+                            key = { _, liability -> "home_liability_${liability.id}" },
+                            contentType = { _, _ -> "liability_entry" },
+                        ) { index, liability ->
+                            HomeLiabilityEntryRow(
+                                entry = liability,
+                                shapes = ListItemDefaults.segmentedShapes(
+                                    index = index,
+                                    count = uiState.liabilityEntries.size,
+                                ),
+                                isBalanceVisible = uiState.isBalanceVisible,
+                                locale = locale,
+                                onClick = { onLiabilityClick(liability.id) },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(
+                                        start = spacing.screenHorizontal,
+                                        end = spacing.screenHorizontal,
+                                        bottom = if (index == uiState.liabilityEntries.lastIndex) {
                                             spacing.sectionGap
                                         } else {
                                             ListItemDefaults.SegmentedGap

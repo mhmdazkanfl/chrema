@@ -5,24 +5,25 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
 ## Layer & Dependency Rules
 - Unidirectional dependencies: `feature/*` -> `ui/`, `data/`, `core/`, `navigation/`.
 - **Zero cross-feature imports**: features never import from sibling `feature/*` packages. Shared UI lives in `ui/components/` or `ui/chart/`; shared formatting lives in `core/format/`.
-- Navigation 3 entry builders live in each feature's root package (`AccountsNavigation.kt`, `TransactionsNavigation.kt`, `BudgetsNavigation.kt`, `AssetsNavigation.kt`) so `ui/ChremaApp.kt` wires routes without reaching into subpackages.
-- Room DB schema version is `9`; do not alter entities or schema version without an explicit migration plan.
+- Navigation 3 entry builders live in each feature's root package (`AccountsNavigation.kt`, `TransactionsNavigation.kt`, `BudgetsNavigation.kt`, `AssetsNavigation.kt`, `LiabilitiesNavigation.kt`) so `ui/ChremaApp.kt` wires routes without reaching into subpackages.
+- Room DB schema version is `10`; do not alter entities or schema version without an explicit migration plan.
 - No test source files (`app/src/test` and `app/src/androidTest` remain empty for now).
 
 ## Package Map (`app/src/main/java/com/example/chrema/`)
 - `MainActivity.kt`, `ChremaApplication.kt`, `AppContainer.kt` (`SHARING_STOP_TIMEOUT_MILLIS`, `chremaViewModelFactory`)
 - `core/format/`
-  - `CurrencyFormatter.kt` — `ThreadLocal`-cached currency & percent formatters (`formatCurrency`, `formatSignedCurrency`, `formatSignedPercent`, `formatWholePercent`)
+  - `CurrencyFormatter.kt` — `ThreadLocal`-cached currency & percent formatters (`formatCurrency`, `formatSignedCurrency`, `formatSignedPercent`, `formatWholePercent`, `formatAprPercent`)
   - `CurrencyInputFormatter.kt` — `CurrencyInputFormatters`, `rememberCurrencyInputFormatters`, `parseCurrencyInput`, `BigDecimal.toCurrencyInputString`
   - `DateFormatterCache.kt` — `ConcurrentHashMap`-backed date formatters & `rememberAppLocale()` (`LocalLocale.current.platformLocale`)
 - `data/local/`
   - `ChremaDatabase.kt`, `ChremaTypeConverters.kt`
-  - `entity/` — `AccountEntity.kt`, `AccountGroupEntity.kt`, `AssetEntity.kt`, `BudgetEntity.kt`, `TransactionCategoryEntity.kt`, `TransactionEntity.kt`
-  - `dao/` — `AccountDao.kt`, `AccountGroupDao.kt`, `AssetDao.kt`, `BudgetDao.kt`, `TransactionCategoryDao.kt`, `TransactionDao.kt` (`COLLATE NOCASE ASC`, SQL projections)
-  - `model/` — `AccountGroupWithAccounts.kt`, `AccountWithGroup.kt`, `AssetWithValuations.kt`, `BudgetWithCategories.kt`, `TransactionWithAccounts.kt`
+  - `entity/` — `AccountEntity.kt`, `AccountGroupEntity.kt`, `AssetEntity.kt`, `BudgetEntity.kt`, `LiabilityEntity.kt`, `TransactionCategoryEntity.kt`, `TransactionEntity.kt`
+  - `dao/` — `AccountDao.kt`, `AccountGroupDao.kt`, `AssetDao.kt`, `BudgetDao.kt`, `LiabilityDao.kt`, `TransactionCategoryDao.kt`, `TransactionDao.kt` (`COLLATE NOCASE ASC`, SQL projections)
+  - `model/` — `AccountGroupWithAccounts.kt`, `AccountWithGroup.kt`, `AssetWithValuations.kt`, `BudgetWithCategories.kt`, `LiabilityWithEntries.kt`, `TransactionWithAccounts.kt`
 - `data/repository/`
   - `AccountsRepository.kt`, `AccountModels.kt`
   - `AssetsRepository.kt`, `AssetModels.kt` (`Asset.acquiredDate`, `Asset.valuedDate`, `AssetValuation.localDate`)
+  - `LiabilitiesRepository.kt`, `LiabilityModels.kt` (`Liability.startedDate`, `Liability.updatedDate`, `Liability.targetPayoffDate`, `LiabilityEntry.localDate`)
   - `TransactionsRepository.kt`, `TransactionModels.kt` (`TransactionRecord.localDate`)
   - `BudgetsRepository.kt`, `BudgetModels.kt`
 - `navigation/` — `ChremaNavKey.kt`, `NavigationState.kt`, `Navigator.kt` (Nav3 multi-stack)
@@ -62,6 +63,13 @@ Concise map for navigating `com.example.chrema` with minimal context reads.
   - `list/` — `AssetsScreen.kt`, `AssetsOverviewComponents.kt`, `AssetsViewModel.kt`, `AssetsUiState.kt`, `AssetsPreviews.kt`
   - `detail/` — `AssetDetailScreen.kt`, `AssetDetailSections.kt`, `AssetDetailViewModel.kt`, `AssetDetailUiState.kt`, `QuickUpdateValuationSheet.kt`
   - `form/` — `AddAssetScreen.kt`, `AddAssetFormSections.kt`, `AddAssetViewModel.kt`, `AddAssetUiState.kt`
+- `feature/liabilities/`
+  - `LiabilitiesNavigation.kt`
+  - `analytics/` — `LiabilityAnalyticsModels.kt`, `LiabilityAnalyticsEngine.kt`
+  - `components/` — `LiabilityDisplayTokens.kt`, `LiabilityAllocationCard.kt`, `LiabilityBalanceChartCard.kt`, `LiabilityPayoffStrategyCard.kt`
+  - `list/` — `LiabilitiesScreen.kt`, `LiabilitiesOverviewComponents.kt`, `LiabilitiesViewModel.kt`, `LiabilitiesUiState.kt`, `LiabilitiesPreviews.kt`
+  - `detail/` — `LiabilityDetailScreen.kt`, `LiabilityDetailSections.kt`, `LiabilityDetailViewModel.kt`, `LiabilityDetailUiState.kt`, `RecordPaymentSheet.kt`, `AdjustBalanceSheet.kt`
+  - `form/` — `AddLiabilityScreen.kt`, `AddLiabilityFormSections.kt`, `DueDayPickerSheet.kt`, `AddLiabilityViewModel.kt`, `AddLiabilityUiState.kt`
 
 ## Performance Contracts & Guidelines
 ### Hard Contracts (enforced by `run-eval.ps1`)

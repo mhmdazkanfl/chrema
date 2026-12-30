@@ -13,6 +13,7 @@ import com.example.chrema.data.local.dao.AccountDao
 import com.example.chrema.data.local.dao.AccountGroupDao
 import com.example.chrema.data.local.dao.AssetDao
 import com.example.chrema.data.local.dao.BudgetDao
+import com.example.chrema.data.local.dao.LiabilityDao
 import com.example.chrema.data.local.dao.TransactionCategoryDao
 import com.example.chrema.data.local.dao.TransactionDao
 import com.example.chrema.data.local.entity.AccountEntity
@@ -21,6 +22,8 @@ import com.example.chrema.data.local.entity.AssetEntity
 import com.example.chrema.data.local.entity.AssetValuationEntity
 import com.example.chrema.data.local.entity.BudgetCategoryCrossRef
 import com.example.chrema.data.local.entity.BudgetEntity
+import com.example.chrema.data.local.entity.LiabilityEntity
+import com.example.chrema.data.local.entity.LiabilityEntryEntity
 import com.example.chrema.data.local.entity.TransactionCategoryEntity
 import com.example.chrema.data.local.entity.TransactionEntity
 
@@ -34,8 +37,10 @@ import com.example.chrema.data.local.entity.TransactionEntity
         BudgetCategoryCrossRef::class,
         AssetEntity::class,
         AssetValuationEntity::class,
+        LiabilityEntity::class,
+        LiabilityEntryEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true,
 )
 @ColumnTypeConverters(ChremaTypeConverters::class)
@@ -46,6 +51,7 @@ abstract class ChremaDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun budgetDao(): BudgetDao
     abstract fun assetDao(): AssetDao
+    abstract fun liabilityDao(): LiabilityDao
 
     companion object {
         private const val DATABASE_NAME = "chrema.db"
@@ -354,6 +360,71 @@ abstract class ChremaDatabase : RoomDatabase() {
             )
         }
 
+        private val MIGRATION_9_10: Migration = Migration(startVersion = 9, endVersion = 10) { connection ->
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `liabilities` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `name` TEXT NOT NULL COLLATE NOCASE,
+                    `category` TEXT NOT NULL,
+                    `type` TEXT NOT NULL,
+                    `lender` TEXT NOT NULL,
+                    `current_balance` TEXT NOT NULL,
+                    `original_amount` TEXT,
+                    `credit_limit` TEXT,
+                    `interest_rate_apr` TEXT,
+                    `minimum_payment` TEXT,
+                    `due_day_of_month` INTEGER,
+                    `started_at` INTEGER NOT NULL,
+                    `target_payoff_at` INTEGER,
+                    `include_in_net_worth` INTEGER NOT NULL,
+                    `note` TEXT NOT NULL,
+                    `updated_at` INTEGER NOT NULL,
+                    `created_at` INTEGER NOT NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_liabilities_category` ON `liabilities` (`category`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_liabilities_created_at` ON `liabilities` (`created_at`)",
+            )
+            connection.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `liability_entries` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `liability_id` INTEGER NOT NULL,
+                    `entry_type` TEXT NOT NULL,
+                    `amount` TEXT NOT NULL,
+                    `principal_amount` TEXT,
+                    `interest_amount` TEXT,
+                    `balance_after` TEXT NOT NULL,
+                    `recorded_at` INTEGER NOT NULL,
+                    `account_id` INTEGER,
+                    `transaction_id` INTEGER,
+                    `note` TEXT NOT NULL,
+                    `created_at` INTEGER NOT NULL,
+                    FOREIGN KEY(`liability_id`) REFERENCES `liabilities`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                    FOREIGN KEY(`account_id`) REFERENCES `accounts`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL,
+                    FOREIGN KEY(`transaction_id`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                )
+                """.trimIndent(),
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_liability_entries_liability_id` ON `liability_entries` (`liability_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_liability_entries_recorded_at` ON `liability_entries` (`recorded_at`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_liability_entries_account_id` ON `liability_entries` (`account_id`)",
+            )
+            connection.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_liability_entries_transaction_id` ON `liability_entries` (`transaction_id`)",
+            )
+        }
+
         private val DATABASE_CALLBACK = object : Callback() {
             override suspend fun onCreate(connection: SQLiteConnection) {
                 seedDefaultCategories(connection)
@@ -376,6 +447,7 @@ abstract class ChremaDatabase : RoomDatabase() {
                     MIGRATION_6_7,
                     MIGRATION_7_8,
                     MIGRATION_8_9,
+                    MIGRATION_9_10,
                 )
                 .build()
     }

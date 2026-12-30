@@ -47,6 +47,10 @@ import com.example.chrema.feature.budgets.budgetDetailEntry
 import com.example.chrema.feature.budgets.budgetsEntry
 import com.example.chrema.feature.budgets.editBudgetEntry
 import com.example.chrema.feature.home.homeEntry
+import com.example.chrema.feature.liabilities.addLiabilityEntry
+import com.example.chrema.feature.liabilities.editLiabilityEntry
+import com.example.chrema.feature.liabilities.liabilitiesEntry
+import com.example.chrema.feature.liabilities.liabilityDetailEntry
 import com.example.chrema.feature.transactions.addTransactionEntry
 import com.example.chrema.feature.transactions.editTransactionEntry
 import com.example.chrema.feature.transactions.manageCategoriesEntry
@@ -57,6 +61,7 @@ import com.example.chrema.navigation.AccountsNavKey
 import com.example.chrema.navigation.AddAccountNavKey
 import com.example.chrema.navigation.AddAssetNavKey
 import com.example.chrema.navigation.AddBudgetNavKey
+import com.example.chrema.navigation.AddLiabilityNavKey
 import com.example.chrema.navigation.AddTransactionNavKey
 import com.example.chrema.navigation.AssetDetailNavKey
 import com.example.chrema.navigation.AssetsNavKey
@@ -65,10 +70,12 @@ import com.example.chrema.navigation.DebtsReceivablesNavKey
 import com.example.chrema.navigation.EditAccountNavKey
 import com.example.chrema.navigation.EditAssetNavKey
 import com.example.chrema.navigation.EditBudgetNavKey
+import com.example.chrema.navigation.EditLiabilityNavKey
 import com.example.chrema.navigation.EditTransactionNavKey
 import com.example.chrema.navigation.HomeNavKey
 import com.example.chrema.navigation.InvestmentsNavKey
 import com.example.chrema.navigation.LiabilitiesNavKey
+import com.example.chrema.navigation.LiabilityDetailNavKey
 import com.example.chrema.navigation.ManageAccountGroupsNavKey
 import com.example.chrema.navigation.ManageCategoriesNavKey
 import com.example.chrema.navigation.Navigator
@@ -131,6 +138,14 @@ fun ChremaApp(modifier: Modifier = Modifier) {
                 onAssetClick = { assetId ->
                     isMenuExpanded = false
                     navigator.navigate(AssetDetailNavKey(assetId))
+                },
+                onNavigateToLiabilities = {
+                    isMenuExpanded = false
+                    navigator.navigate(LiabilitiesNavKey)
+                },
+                onLiabilityClick = { liabilityId ->
+                    isMenuExpanded = false
+                    navigator.navigate(LiabilityDetailNavKey(liabilityId))
                 },
                 onNavigateToTransactions = {
                     isMenuExpanded = false
@@ -267,10 +282,24 @@ fun ChremaApp(modifier: Modifier = Modifier) {
             )
             addAssetEntry(onNavigateBack = navigator::goBack)
             editAssetEntry(onNavigateBack = navigator::goBack)
-            placeholderEntry<LiabilitiesNavKey>(
-                titleRes = R.string.nav_liabilities,
-                iconRes = R.drawable.ic_liabilities_outlined,
+            liabilitiesEntry(
+                onAddLiability = {
+                    isMenuExpanded = false
+                    navigator.navigate(AddLiabilityNavKey)
+                },
+                onLiabilityClick = { liabilityId ->
+                    isMenuExpanded = false
+                    navigator.navigate(LiabilityDetailNavKey(liabilityId))
+                },
             )
+            liabilityDetailEntry(
+                onNavigateBack = navigator::goBack,
+                onEditLiability = { liabilityId ->
+                    navigator.navigate(EditLiabilityNavKey(liabilityId))
+                },
+            )
+            addLiabilityEntry(onNavigateBack = navigator::goBack)
+            editLiabilityEntry(onNavigateBack = navigator::goBack)
             placeholderEntry<DebtsReceivablesNavKey>(
                 titleRes = R.string.nav_debts_receivables,
                 iconRes = R.drawable.ic_debts_receivables_outlined,

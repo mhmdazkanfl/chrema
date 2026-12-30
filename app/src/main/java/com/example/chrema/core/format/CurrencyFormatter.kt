@@ -16,6 +16,10 @@ private val wholePercentFormatterCache = ThreadLocal.withInitial {
     mutableMapOf<Locale, NumberFormat>()
 }
 
+private val aprPercentFormatterCache = ThreadLocal.withInitial {
+    mutableMapOf<Locale, NumberFormat>()
+}
+
 private fun cachedCurrencyFormatter(locale: Locale): NumberFormat {
     val map = currencyFormatterCache.get() ?: return createCurrencyFormatter(locale)
     return map.getOrPut(locale) { createCurrencyFormatter(locale) }
@@ -47,6 +51,17 @@ private fun cachedWholePercentFormatter(locale: Locale): NumberFormat {
 private fun createWholePercentFormatter(locale: Locale): NumberFormat =
     NumberFormat.getPercentInstance(locale).apply {
         maximumFractionDigits = 0
+    }
+
+private fun cachedAprPercentFormatter(locale: Locale): NumberFormat {
+    val map = aprPercentFormatterCache.get() ?: return createAprPercentFormatter(locale)
+    return map.getOrPut(locale) { createAprPercentFormatter(locale) }
+}
+
+private fun createAprPercentFormatter(locale: Locale): NumberFormat =
+    NumberFormat.getPercentInstance(locale).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 2
     }
 
 fun formatCurrency(
@@ -84,3 +99,8 @@ fun formatWholePercent(
     ratio: Float,
     locale: Locale = Locale.getDefault(),
 ): String = cachedWholePercentFormatter(locale).format(ratio.toDouble())
+
+fun formatAprPercent(
+    aprPercent: BigDecimal,
+    locale: Locale = Locale.getDefault(),
+): String = cachedAprPercentFormatter(locale).format(aprPercent.toDouble() / 100.0)

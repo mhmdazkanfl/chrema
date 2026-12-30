@@ -7,12 +7,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.chrema.SHARING_STOP_TIMEOUT_MILLIS
 import com.example.chrema.chremaViewModelFactory
 import com.example.chrema.data.local.entity.AssetCategory
+import com.example.chrema.data.local.entity.LiabilityCategory
 import com.example.chrema.data.repository.Account
 import com.example.chrema.data.repository.AccountGroup
 import com.example.chrema.data.repository.AccountsOverview
 import com.example.chrema.data.repository.AccountsRepository
 import com.example.chrema.data.repository.Asset
 import com.example.chrema.data.repository.AssetsRepository
+import com.example.chrema.data.repository.LiabilitiesRepository
+import com.example.chrema.data.repository.Liability
 import com.example.chrema.data.repository.TransactionRecord
 import com.example.chrema.data.repository.TransactionType
 import com.example.chrema.data.repository.TransactionsRepository
@@ -33,6 +36,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 private const val MAX_HOME_ASSET_ROWS = 3
+private const val MAX_HOME_LIABILITY_ROWS = 3
 
 @Immutable
 sealed interface HomeAccountEntry {
@@ -65,6 +69,16 @@ data class HomeAssetEntry(
 )
 
 @Immutable
+data class HomeLiabilityEntry(
+    val id: Long,
+    val name: String,
+    val category: LiabilityCategory,
+    val currentBalance: BigDecimal,
+    val interestRateApr: BigDecimal?,
+    val includeInNetWorth: Boolean,
+)
+
+@Immutable
 data class HomeUiState(
     val isLoading: Boolean = true,
     val userName: String = "",
@@ -81,6 +95,8 @@ data class HomeUiState(
     val totalAccountCount: Int = 0,
     val assetEntries: List<HomeAssetEntry> = emptyList(),
     val totalAssetCount: Int = 0,
+    val liabilityEntries: List<HomeLiabilityEntry> = emptyList(),
+    val totalLiabilityCount: Int = 0,
     val todayTransactions: List<TransactionRecord> = emptyList(),
     val totalTransactionCount: Int = 0,
 ) {
@@ -89,6 +105,9 @@ data class HomeUiState(
 
     val hasAssets: Boolean
         get() = totalAssetCount > 0
+
+    val hasLiabilities: Boolean
+        get() = totalLiabilityCount > 0
 }
 
 private data class HomeBaseSnapshot(
@@ -96,6 +115,8 @@ private data class HomeBaseSnapshot(
     val totalAccountCount: Int,
     val assetEntries: List<HomeAssetEntry>,
     val totalAssetCount: Int,
+    val liabilityEntries: List<HomeLiabilityEntry>,
+    val totalLiabilityCount: Int,
     val todayTransactions: List<TransactionRecord>,
     val totalTransactionCount: Int,
     val rawNetWorthHistory: List<NetWorthPoint>,
@@ -105,6 +126,7 @@ class HomeViewModel(
     accountsRepository: AccountsRepository,
     transactionsRepository: TransactionsRepository,
     assetsRepository: AssetsRepository,
+    liabilitiesRepository: LiabilitiesRepository,
 ) : ViewModel() {
 
     private val isBalanceVisible = MutableStateFlow(true)
@@ -119,7 +141,8 @@ class HomeViewModel(
         accountsRepository.observeAccountsOverview(),
         transactionsFlow,
         assetsRepository.observeAssets(),
-    ) { overview, transactions, assets ->
+        liabilitiesRepository.observeLiabilities(),
+    ) { overview, transactions, assets, liabilities ->
         val today = LocalDate.now()
         val zoneId = ZoneId.systemDefault()
         val allAccounts = overview.allAccounts()
@@ -135,17 +158,34 @@ class HomeViewModel(
                     includeInNetWorth = asset.includeInNetWorth,
                 )
             }
+        val activeLiabilities = liabilities.filter { it.currentBalance > BigDecimal.ZERO }
+        val topLiabilities = activeLiabilities
+            .sortedByDescending(Liability::currentBalance)
+            .take(MAX_HOME_LIABILITY_ROWS)
+            .map { liability ->
+                HomeLiabilityEntry(
+                    id = liability.id,
+                    name = liability.name,
+                    category = liability.category,
+                    currentBalance = liability.currentBalance,
+                    interestRateApr = liability.interestRateApr,
+                    includeInNetWorth = liability.includeInNetWorth,
+                )
+            }
         HomeBaseSnapshot(
             accountEntries = overview.toHomeAccountEntries(),
             totalAccountCount = allAccounts.size,
             assetEntries = topAssets,
             totalAssetCount = assets.size,
+            liabilityEntries = topLiabilities,
+            totalLiabilityCount = liabilities.size,
             todayTransactions = transactions.filter { tx -> tx.localDate(zoneId) == today },
             totalTransactionCount = transactions.size,
             rawNetWorthHistory = buildNetWorthHistory(
                 accounts = allAccounts,
                 transactions = transactions,
                 includedAssets = assets,
+                includedLiabilities = liabilities,
                 today = today,
                 zoneId = zoneId,
             ),
@@ -189,6 +229,8 @@ class HomeViewModel(
             totalAccountCount = base.totalAccountCount,
             assetEntries = base.assetEntries,
             totalAssetCount = base.totalAssetCount,
+            liabilityEntries = base.liabilityEntries,
+            totalLiabilityCount = base.totalLiabilityCount,
             todayTransactions = base.todayTransactions,
             totalTransactionCount = base.totalTransactionCount,
         )
@@ -216,6 +258,7 @@ class HomeViewModel(
                 accountsRepository = container.accountsRepository,
                 transactionsRepository = container.transactionsRepository,
                 assetsRepository = container.assetsRepository,
+                liabilitiesRepository = container.liabilitiesRepository,
             )
         }
     }

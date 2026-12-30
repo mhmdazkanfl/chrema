@@ -4,6 +4,9 @@ import androidx.room3.ColumnTypeConverter
 import com.example.chrema.data.local.entity.AssetCategory
 import com.example.chrema.data.local.entity.AssetLiquidity
 import com.example.chrema.data.local.entity.BudgetPeriod
+import com.example.chrema.data.local.entity.LiabilityCategory
+import com.example.chrema.data.local.entity.LiabilityEntryType
+import com.example.chrema.data.local.entity.LiabilityType
 import com.example.chrema.data.repository.TransactionType
 import java.math.BigDecimal
 
@@ -40,4 +43,25 @@ class ChremaTypeConverters {
     @ColumnTypeConverter
     fun toAssetLiquidity(value: String): AssetLiquidity =
         runCatching { AssetLiquidity.valueOf(value) }.getOrDefault(AssetLiquidity.ILLIQUID)
+
+    @ColumnTypeConverter
+    fun fromLiabilityCategory(value: LiabilityCategory): String = value.name
+
+    @ColumnTypeConverter
+    fun toLiabilityCategory(value: String): LiabilityCategory =
+        runCatching { LiabilityCategory.valueOf(value) }.getOrDefault(LiabilityCategory.OTHER)
+
+    @ColumnTypeConverter
+    fun fromLiabilityType(value: LiabilityType): String = value.name
+
+    @ColumnTypeConverter
+    fun toLiabilityType(value: String): LiabilityType =
+        runCatching { LiabilityType.valueOf(value) }.getOrDefault(LiabilityType.INSTALLMENT)
+
+    @ColumnTypeConverter
+    fun fromLiabilityEntryType(value: LiabilityEntryType): String = value.name
+
+    @ColumnTypeConverter
+    fun toLiabilityEntryType(value: String): LiabilityEntryType =
+        runCatching { LiabilityEntryType.valueOf(value) }.getOrDefault(LiabilityEntryType.ADJUSTMENT)
 }
