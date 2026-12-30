@@ -24,6 +24,7 @@ import kotlin.math.abs
 @Immutable
 internal data class DebtDirectionPalette(
     val accent: Color,
+    val onAccent: Color,
     val container: Color,
     val onContainer: Color,
 )
@@ -38,6 +39,7 @@ internal fun debtDirectionPalette(
     if (isClosed) {
         return DebtDirectionPalette(
             accent = colorScheme.onSurfaceVariant,
+            onAccent = colorScheme.surface,
             container = colorScheme.surfaceContainerHigh,
             onContainer = colorScheme.onSurfaceVariant,
         )
@@ -45,11 +47,13 @@ internal fun debtDirectionPalette(
     return when (direction) {
         DebtDirection.RECEIVABLE -> DebtDirectionPalette(
             accent = extended.income,
+            onAccent = extended.onIncome,
             container = extended.incomeContainer,
             onContainer = extended.onIncomeContainer,
         )
         DebtDirection.PAYABLE -> DebtDirectionPalette(
             accent = extended.expense,
+            onAccent = extended.onExpense,
             container = extended.expenseContainer,
             onContainer = extended.onExpenseContainer,
         )

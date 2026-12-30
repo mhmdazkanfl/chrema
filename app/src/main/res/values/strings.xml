@@ -1109,6 +1109,19 @@
     <string name="debt_settlement_note_placeholder">e.g. Bank transfer or cash</string>
     <string name="debt_settlement_save_receivable">Save collection</string>
     <string name="debt_settlement_save_payable">Save repayment</string>
+    <string name="debt_settlement_context_receivable">From %1$s · %2$s</string>
+    <string name="debt_settlement_context_payable">To %1$s · %2$s</string>
+    <string name="debt_settlement_of_remaining">of %1$s</string>
+    <string name="debt_settlement_clear_amount">Clear amount</string>
+    <string name="debt_settlement_dismiss">Close</string>
+    <string name="debt_settlement_remaining_after_label">Remaining after</string>
+    <string name="debt_settlement_remaining_left">%1$s left</string>
+    <string name="debt_settlement_covering_percent">Covers %1$s</string>
+    <string name="debt_settlement_settled_badge">Settles in full</string>
+    <string name="debt_settlement_account_none_short">None</string>
+    <string name="debt_settlement_account_optional_hint">Optional · Link account</string>
+    <string name="debt_settlement_account_linked_receivable">Credits account as income</string>
+    <string name="debt_settlement_account_linked_payable">Deducts account as expense</string>
 
     <!-- Adjust / Add / Forgive Sheet -->
     <string name="debt_adjust_sheet_title">Update balance</string>
