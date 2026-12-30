@@ -776,12 +776,23 @@ private fun SettlementHeroAmountCard(
                             }
 
                             else -> {
-                                Text(
-                                    text = stringResource(R.string.debt_settlement_remaining_after_label),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier.height(24.dp),
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = spacing.sm),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.debt_settlement_remaining_after_label),
+                                            style = MaterialTheme.typography.labelSmallEmphasized,
+                                            color = colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

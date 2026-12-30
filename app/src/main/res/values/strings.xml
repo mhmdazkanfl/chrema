@@ -1139,6 +1139,18 @@
     <string name="debt_adjust_note_placeholder">e.g. Added parking fee or waived remainder</string>
     <string name="debt_adjust_save">Save update</string>
     <string name="debt_adjust_save_forgive">Forgive remainder</string>
+    <string name="debt_adjust_current_balance">Now %1$s</string>
+    <string name="debt_adjust_delta_adding">Adds to balance</string>
+    <string name="debt_adjust_delta_increasing">Increases balance</string>
+    <string name="debt_adjust_delta_reducing">Reduces balance</string>
+    <string name="debt_adjust_delta_clearing">Clears balance</string>
+    <string name="debt_adjust_delta_unchanged">No change</string>
+    <string name="debt_adjust_new_balance_short">New %1$s</string>
+    <string name="debt_adjust_forgive_badge">Balance write-off</string>
+    <string name="debt_adjust_forgive_summary">Writes off the remainder without recording a cash transaction. You can undo this later from history.</string>
+    <string name="debt_adjust_forgive_impact_badge">Marks as forgiven</string>
+    <string name="debt_adjust_account_linked_receivable">Deducts account as expense</string>
+    <string name="debt_adjust_account_linked_payable">Credits account as income</string>
 
     <string name="debt_delete_dialog_title">Delete record?</string>
     <string name="debt_delete_dialog_message">This permanently deletes the record and its activity log. Your accounts and existing transactions will remain untouched.</string>

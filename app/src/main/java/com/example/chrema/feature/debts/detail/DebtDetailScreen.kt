@@ -265,6 +265,7 @@ fun DebtDetailScreen(
     if (uiState.isAdjustSheetOpen && (summary != null)) {
         AdjustDebtBottomSheet(
             direction = summary.debt.direction,
+            counterpartyName = summary.debt.counterpartyName,
             title = summary.debt.title,
             currentRemaining = summary.debt.remainingAmount,
             mode = uiState.adjustMode,
